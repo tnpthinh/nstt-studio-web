@@ -1131,3 +1131,77 @@ body.nstt-game-layout.dark .kawaii-game-ribbon .r-cat.active {
 body.dark .gft-btn, .nikki-stage-card.bg-starry .gft-btn {
   background: rgba(38, 28, 42, 0.82); border-color: rgba(255, 255, 255, 0.2); color: #f8e8f0;
 }
+
+/* ═══ v14 120HZ SILKY SMOOTH GPU MOTION & ZERO-LAG SCROLLING ═══ */
+html { scroll-behavior: smooth; }
+.w-scroll-list, .worn-strip, .modal-body, .nstt-right-ribbon {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.item-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 54px;
+  transition: background 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.16s var(--ease) !important;
+}
+.gal-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 138px;
+}
+
+@keyframes artReveal {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes modalPop {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes toastPop {
+  from { opacity: 0; transform: translate(-50%, 14px) scale(0.94); }
+  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes shimmerBg {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+#imgHeroArtwork.art-enter {
+  animation: artReveal 0.26s var(--ease) both;
+  will-change: transform, opacity;
+}
+.modal-backdrop:not(.hidden) .modal-card {
+  animation: modalPop 0.22s var(--ease) both;
+  will-change: transform, opacity;
+}
+.toast:not(.hidden) {
+  animation: toastPop 0.22s var(--ease) both;
+  will-change: transform, opacity;
+}
+.thumb {
+  background: linear-gradient(90deg, var(--bg) 25%, var(--bg2) 50%, var(--bg) 75%) !important;
+  background-size: 200% 100% !important;
+  animation: shimmerBg 2.2s infinite linear;
+}
+.thumb img { position: relative; z-index: 1; transition: transform 0.2s var(--ease); }
+.item-row:hover .thumb img { transform: scale(1.07); }
+
+/* Tactile Spring Press on Every Interactive Control */
+button, .hdr-pill, .w-tab, .r-cat, .gft-btn, .worn-chip, .home-bento, .he-card, .suit-card {
+  transition: transform 0.16s var(--ease), background 0.18s var(--ease), border-color 0.18s var(--ease), box-shadow 0.18s var(--ease), opacity 0.18s var(--ease);
+}
+button:active, .hdr-pill:active, .gft-btn:active, .r-cat:active, .home-bento:active {
+  transform: scale(0.96) !important;
+}
+.worn-chip { will-change: transform; }
+.he-tile strong { transition: transform 0.15s var(--ease); }
+
+/* Ultra-Clean Thin Scrollbars */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

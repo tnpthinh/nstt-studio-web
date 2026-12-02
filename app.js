@@ -69,6 +69,23 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n || 0).toLocaleString("vi-VN");
+function debounce(fn, ms = 90) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+function animateScore(el, target, suffix = "") {
+  if (!el) return;
+  const to = Math.round(target || 0);
+  const from = Number(el.dataset.numVal ?? to);
+  el.dataset.numVal = String(to);
+  if (from === to || Math.abs(to - from) < 2) { el.textContent = fmt(to) + suffix; return; }
+  const start = performance.now(), dur = 240;
+  cancelAnimationFrame(el._raf);
+  const step = (now) => {
+    const p = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * eased) + suffix;
+    if (p < 1) el._raf = requestAnimationFrame(step);
+  };
+  el._raf = requestAnimationFrame(step);
+}
 const iconUrl = (id) => `https://hoaithaoo.github.io/annie-nikki.homes-items/items-icon/${id}.png`;
 const fullUrl = (id) => `https://hoaithaoo.github.io/annie-nikki.homes-items/items/${id}_full.png`;
 const FALLBACK_SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fce8f1"/><path d="M24 14l8 5 8-5 4 10-6 7 12 21H14l12-21-6-7 4-10z" fill="none" stroke="#ee6c97" stroke-width="3" stroke-linejoin="round"/></svg>');
@@ -448,11 +465,11 @@ function renderScores() {
   const sim = computeTotals(state.outfit, state.currentWeights, $("chkNoSkin").checked);
   state.lastSim = sim;
 
-  $("valBaseScore").textContent = fmt(sim.baseScore);
-  $("valMaxScore").textContent = fmt(sim.maxScore);
+  animateScore($("valBaseScore"), sim.baseScore);
+  animateScore($("valMaxScore"), sim.maxScore);
   $("valMinScore").textContent = fmt(sim.minScore);
   $("valAvgScore").textContent = fmt(sim.avgScore);
-  $("valMaxScore2").textContent = `${fmt(sim.maxScore)} đ`;
+  animateScore($("valMaxScore2"), sim.maxScore, " đ");
   $("valAccMeta").textContent = `${state.outfit.length} món · ${sim.accCount} PK (${sim.accMult.toFixed(2)}×)`;
   $("lblPoseAdvice").textContent = sim.poseAdvice;
   $("lblTimingGuide").textContent = `🎯 ${sim.timingGuide}`;
@@ -507,6 +524,9 @@ function showPreview(item) {
   state.selectedItem = item;
   const img = $("imgHeroArtwork");
   img.dataset.fb = "0";
+  img.classList.remove("art-enter");
+  void img.offsetWidth;
+  img.classList.add("art-enter");
   img.onerror = () => window.__nsttImgErr(img, item.id, 1);
   img.src = fullUrl(item.id);
 
@@ -1142,7 +1162,7 @@ function initUI() {
   $("selCategory").addEventListener("change", (e) => { state.activeCategory = e.target.value; $("txtGlobalSearch").value = ""; populateStages(); });
   $("selChapter").addEventListener("change", populateStages);
   $("selStage").addEventListener("change", (e) => selectStage(e.target.value));
-  $("txtGlobalSearch").addEventListener("input", () => { if (!$("view-dressing").classList.contains("active")) switchView("dressing"); populateStages(); });
+  $("txtGlobalSearch").addEventListener("input", debounce(() => { if (!$("view-dressing").classList.contains("active")) switchView("dressing"); populateStages(); }, 90));
 
   document.querySelectorAll(".w-tab").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll(".w-tab").forEach((x) => x.classList.remove("active")); b.classList.add("active");
@@ -1310,7 +1330,7 @@ function initUI() {
       pillWrap.appendChild(btn);
     });
   }
-  $("txtIngameItemSearch")?.addEventListener("input", renderWardrobeDrawer);
+  $("txtIngameItemSearch")?.addEventListener("input", debounce(renderWardrobeDrawer, 90));
   $("btnClearItemSearch")?.addEventListener("click", () => {
     if ($("txtIngameItemSearch")) $("txtIngameItemSearch").value = "";
     state.searchStyleFilters = [];
@@ -1333,7 +1353,7 @@ function initUI() {
   });
   $("btnResetDaily").addEventListener("click", () => { const d = loadDiary(); d.dailyDone = []; saveDiary(d); renderEventsView(); });
 
-  $("txtBrowseSearch").addEventListener("input", renderBrowseGallery);
+  $("txtBrowseSearch").addEventListener("input", debounce(renderBrowseGallery, 90));
   $("selBrowseCat").addEventListener("change", renderBrowseGallery);
   $("chkBrowseOwned").addEventListener("change", renderBrowseGallery);
   $("btnExportWardrobe").addEventListener("click", () => {
