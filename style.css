@@ -1330,3 +1330,55 @@ body.dark .gw-card-name { color: #f8e8f0; }
   .gw-body { grid-template-columns: 64px 1fr; }
   .gw-cards-grid { grid-template-columns: 1fr; }
 }
+
+/* ═══ v16 TRÀN VIỀN (FULL-BLEED) · ĐỔI FONT · MÀU/ẢNH NỀN TOÀN TRANG · NHẠC BGM ═══ */
+body.layout-full .content {
+  max-width: none !important;
+  width: 100% !important;
+  padding: 10px 14px 18px !important;
+}
+body.layout-full .game-topbar { padding: 0 14px !important; }
+body.layout-full .game-room {
+  height: calc(100vh - 118px) !important;
+  gap: 12px !important;
+}
+body.layout-full .gw-cards-grid {
+  max-height: calc(100vh - 196px) !important;
+}
+
+/* 4 Kiểu Font Chữ Tùy Chỉnh */
+body.font-kawaii, body.font-kawaii h1, body.font-kawaii h2, body.font-kawaii h3, body.font-kawaii .sf-val, body.font-kawaii .hh-clock, body.font-kawaii .stage-ribbon-title {
+  font-family: 'Quicksand', 'Be Vietnam Pro', sans-serif !important;
+}
+body.font-classic, body.font-classic h1, body.font-classic h2, body.font-classic h3, body.font-classic .stage-ribbon-title {
+  font-family: 'Lora', 'Playfair Display', Georgia, serif !important;
+}
+body.font-modern, body.font-modern h1, body.font-modern h2, body.font-modern h3, body.font-modern .sf-val, body.font-modern .stage-ribbon-title {
+  font-family: 'Nunito', 'Be Vietnam Pro', sans-serif !important;
+}
+
+/* Nền ảnh toàn trang với độ trong mờ dịu để chữ luôn sắc nét */
+body.has-page-wallpaper {
+  background-size: cover !important;
+  background-position: center !important;
+  background-attachment: fixed !important;
+}
+body.has-page-wallpaper .clean-card,
+body.has-page-wallpaper .nstt-wardrobe-card,
+body.has-page-wallpaper .game-wardrobe-shell,
+body.has-page-wallpaper .stage-bar,
+body.has-page-wallpaper .home-hero,
+body.has-page-wallpaper .home-bento {
+  background: color-mix(in srgb, var(--panel2) 86%, transparent) !important;
+  backdrop-filter: blur(14px) !important;
+}
+
+.color-dot-input {
+  width: 34px; height: 28px; border: 1.5px solid var(--line); border-radius: 8px;
+  background: transparent; cursor: pointer; padding: 1px;
+}
+#btnQuickMusic.playing {
+  background: linear-gradient(135deg, var(--accent), var(--accent-deep)) !important;
+  color: #fff !important; border-color: transparent !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+}

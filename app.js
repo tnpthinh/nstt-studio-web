@@ -1369,6 +1369,126 @@ function initUI() {
   applyFs(localStorage.getItem("nstt_fs") || "md");
   $("fontSizeBtns")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) applyFs(b.dataset.fs); });
 
+  // ═══ v16 TRÀN VIỀN · ĐỔI FONT · MÀU/ẢNH NỀN TOÀN TRANG · NHẠC NỀN BGM ═══
+  const applyLayout = (mode) => {
+    const isFull = mode !== "boxed";
+    document.body.classList.toggle("layout-full", isFull);
+    localStorage.setItem("nstt_layout", isFull ? "full" : "boxed");
+    document.querySelectorAll("#layoutModeBtns button").forEach((b) => b.classList.toggle("active", b.dataset.layout === (isFull ? "full" : "boxed")));
+  };
+  applyLayout(localStorage.getItem("nstt_layout") || "full");
+  $("layoutModeBtns")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { applyLayout(b.dataset.layout); showToast(b.dataset.layout === "full" ? "🖥️ Đã bật chế độ Tràn viền!" : "🖥️ Đã chuyển bố cục Gọn giữa"); } });
+
+  const applyFont = (f) => {
+    document.body.classList.remove("font-kawaii", "font-classic", "font-modern");
+    if (f && f !== "default") document.body.classList.add("font-" + f);
+    if ($("selFontFamily")) $("selFontFamily").value = f || "default";
+    localStorage.setItem("nstt_font", f || "default");
+  };
+  applyFont(localStorage.getItem("nstt_font") || "default");
+  $("selFontFamily")?.addEventListener("change", (e) => { applyFont(e.target.value); showToast("🔠 Đã đổi kiểu font chữ!"); });
+
+  const applyPageColor = (hex) => {
+    if (hex) {
+      document.body.style.setProperty("--bg", hex);
+      document.body.style.backgroundColor = hex;
+      if ($("inpPageBgColor")) $("inpPageBgColor").value = hex;
+      localStorage.setItem("nstt_page_bg_color", hex);
+    } else {
+      document.body.style.removeProperty("--bg");
+      document.body.style.backgroundColor = "";
+      localStorage.removeItem("nstt_page_bg_color");
+    }
+  };
+  if (localStorage.getItem("nstt_page_bg_color")) applyPageColor(localStorage.getItem("nstt_page_bg_color"));
+  $("inpPageBgColor")?.addEventListener("input", (e) => applyPageColor(e.target.value));
+  $("btnResetPageBg")?.addEventListener("click", () => { applyPageColor(""); showToast("🎨 Đã khôi phục màu nền mặc định!"); });
+
+  const applyPageWallpaper = (dataUrl) => {
+    if (dataUrl) {
+      document.body.classList.add("has-page-wallpaper");
+      document.body.style.backgroundImage = `linear-gradient(180deg, rgba(255,248,252,0.38), rgba(255,248,252,0.48)), url("${dataUrl}")`;
+      $("btnResetPageWallpaper")?.classList.remove("hidden");
+      try { localStorage.setItem("nstt_page_wallpaper", dataUrl); } catch {}
+    } else {
+      document.body.classList.remove("has-page-wallpaper");
+      document.body.style.backgroundImage = "";
+      $("btnResetPageWallpaper")?.classList.add("hidden");
+      localStorage.removeItem("nstt_page_wallpaper");
+    }
+  };
+  if (localStorage.getItem("nstt_page_wallpaper")) applyPageWallpaper(localStorage.getItem("nstt_page_wallpaper"));
+  $("filePageWallpaper")?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { applyPageWallpaper(rd.result); showToast("🖼️ Đã đặt ảnh nền toàn trang!"); };
+    rd.readAsDataURL(f); e.target.value = "";
+  });
+  $("btnResetPageWallpaper")?.addEventListener("click", () => { applyPageWallpaper(""); showToast("🖼️ Đã xóa ảnh nền toàn trang!"); });
+
+  // Gentle Boutique Web Audio BGM + Custom MP3 Player
+  const bgm = { playing: false, ctx: null, timer: null, step: 0, audioEl: null, vol: 0.4, track: "musicbox" };
+  const MELODIES = {
+    musicbox: { bpm: 126, type: "sine", notes: [523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33, 440, 523.25, 659.25, 880, 783.99, 659.25, 523.25, 587.33] },
+    piano:    { bpm: 92,  type: "triangle", notes: [349.23, 440, 523.25, 659.25, 329.63, 392, 493.88, 659.25, 293.66, 349.23, 440, 523.25, 261.63, 329.63, 392, 523.25] }
+  };
+  const playSynthNote = (freq, type) => {
+    if (!bgm.ctx) return;
+    const now = bgm.ctx.currentTime;
+    const osc = bgm.ctx.createOscillator(), gain = bgm.ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    const peak = Math.max(0.002, bgm.vol * 0.16);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(peak, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+    osc.connect(gain); gain.connect(bgm.ctx.destination);
+    osc.start(now); osc.stop(now + 1.15);
+  };
+  const stopBgm = () => {
+    bgm.playing = false;
+    clearInterval(bgm.timer); bgm.timer = null;
+    if (bgm.audioEl) bgm.audioEl.pause();
+    $("btnQuickMusic")?.classList.remove("playing");
+    if ($("btnToggleMusic")) $("btnToggleMusic").textContent = "▶ Bật Nhạc";
+  };
+  const startBgm = () => {
+    stopBgm();
+    bgm.playing = true;
+    $("btnQuickMusic")?.classList.add("playing");
+    if ($("btnToggleMusic")) $("btnToggleMusic").textContent = "⏸ Tạm Dừng";
+    if (bgm.track === "custom" && bgm.audioEl) {
+      bgm.audioEl.volume = bgm.vol;
+      bgm.audioEl.play().catch(() => showToast("⚠️ Hãy chọn file nhạc MP3 trước!"));
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!bgm.ctx && AC) bgm.ctx = new AC();
+    if (bgm.ctx?.state === "suspended") bgm.ctx.resume();
+    const mel = MELODIES[bgm.track] || MELODIES.musicbox;
+    const ms = Math.round(60000 / mel.bpm);
+    bgm.step = 0;
+    playSynthNote(mel.notes[0], mel.type);
+    bgm.timer = setInterval(() => {
+      bgm.step = (bgm.step + 1) % mel.notes.length;
+      playSynthNote(mel.notes[bgm.step], mel.type);
+    }, ms);
+  };
+  const toggleBgm = () => { if (bgm.playing) { stopBgm(); showToast("🔇 Đã tắt nhạc nền"); } else { startBgm(); showToast("🎵 Đang phát nhạc nền NSTT!"); } };
+  $("btnQuickMusic")?.addEventListener("click", toggleBgm);
+  $("btnToggleMusic")?.addEventListener("click", toggleBgm);
+  $("selMusicTrack")?.addEventListener("change", (e) => { bgm.track = e.target.value; if (bgm.playing) startBgm(); });
+  $("rngMusicVol")?.addEventListener("input", (e) => { bgm.vol = Number(e.target.value) / 100; if (bgm.audioEl) bgm.audioEl.volume = bgm.vol; });
+  $("fileCustomAudio")?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    if (!bgm.audioEl) { bgm.audioEl = new Audio(); bgm.audioEl.loop = true; }
+    bgm.audioEl.src = URL.createObjectURL(f);
+    bgm.track = "custom";
+    if ($("selMusicTrack")) $("selMusicTrack").value = "custom";
+    startBgm();
+    showToast(`🎧 Đang phát: ${f.name}`);
+    e.target.value = "";
+  });
+
   // Quick Stage Dress-Up & Floating Game Tools (Tìm · Bộ · Nền · Xóa · Gợi ý)
   const openWTab = (tab) => {
     state.activeWTab = tab;

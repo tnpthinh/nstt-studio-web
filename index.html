@@ -10,10 +10,10 @@
   <title>Ngôi Sao Thời Trang • Phòng Thay Đồ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,700;1,500&family=Nunito:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
-<body class="nstt-game-layout">
+<body class="nstt-game-layout layout-full">
   <div class="app-shell">
     <!-- ═══ THANH TRÊN SIÊU GỌN — GOM TOÀN BỘ TÙY CHỈNH VÀO 1 NÚT CÀI ĐẶT ⚙️ ═══ -->
     <header class="game-topbar">
@@ -51,7 +51,8 @@
           <span id="lblSidebarWardrobe" class="hidden">Nạp clothes_date</span>
           <input id="fileClothesDate" type="file" hidden />
         </label>
-        <button class="btn-icon-sm" id="btnOpenSettings" title="Cài đặt giao diện, nền sân khấu & tùy chỉnh">
+        <button class="btn-icon-sm" id="btnQuickMusic" title="Bật / tắt nhạc nền NSTT">🎵</button>
+        <button class="btn-icon-sm" id="btnOpenSettings" title="Cài đặt giao diện, font, nhạc & nền">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
       </div>
@@ -656,9 +657,25 @@
           </div>
         </div>
 
-        <!-- 3. Cỡ chữ & Hiển thị -->
+        <!-- 3. Bố Cục Tràn Viền · Đổi Font · Cỡ Chữ -->
         <div class="set-sec">
-          <div class="set-lbl">🔠 Cỡ Chữ &amp; Hiển Thị</div>
+          <div class="set-lbl">🖥️ Bố Cục · Font Chữ · Cỡ Chữ</div>
+          <div class="set-row">
+            <span>Bố cục trang web</span>
+            <div class="font-size-btns" id="layoutModeBtns">
+              <button class="btn-soft sm-btn active" data-layout="full">Tràn viền</button>
+              <button class="btn-soft sm-btn" data-layout="boxed">Gọn giữa</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span>Kiểu chữ (Font)</span>
+            <select id="selFontFamily" class="clean-select sm" style="max-width:210px">
+              <option value="default">Chuẩn NSTT (Be Vietnam + Playfair)</option>
+              <option value="kawaii">Dễ Thương Bo Tròn (Quicksand)</option>
+              <option value="classic">Tiểu Thư Cổ Điển (Lora Serif)</option>
+              <option value="modern">Hiện Đại Gọn (Nunito)</option>
+            </select>
+          </div>
           <div class="set-row">
             <span>Kích thước chữ</span>
             <div class="font-size-btns" id="fontSizeBtns">
@@ -667,14 +684,58 @@
               <button class="btn-soft sm-btn" data-fs="lg">A+</button>
             </div>
           </div>
-          <label class="clean-switch" style="margin-top:8px">
+          <label class="clean-switch" style="margin-top:4px">
             <input type="checkbox" id="chkShowPts" checked />
             <span class="sw-track"></span>
             <span>Hiện điểm từng món trên danh sách</span>
           </label>
         </div>
 
-        <!-- 4. Tủ đồ cá nhân -->
+        <!-- 4. Màu Nền & Ảnh Nền Toàn Trang -->
+        <div class="set-sec">
+          <div class="set-lbl">🎨 Màu Nền &amp; Hình Nền Toàn Trang</div>
+          <div class="set-row">
+            <span>Màu nền tùy chọn</span>
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="color" id="inpPageBgColor" value="#fdf5f8" class="color-dot-input" title="Chọn màu nền toàn trang" />
+              <button class="btn-soft sm-btn" id="btnResetPageBg">↺ Mặc định</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span>Ảnh nền toàn trang (từ máy)</span>
+            <div style="display:flex;gap:6px">
+              <label class="btn-soft sm-btn" for="filePageWallpaper" style="cursor:pointer">🖼️ Chọn ảnh<input type="file" id="filePageWallpaper" accept="image/*" hidden /></label>
+              <button class="btn-soft sm-btn hidden" id="btnResetPageWallpaper">✕ Xóa</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Nhạc Nền (BGM) -->
+        <div class="set-sec">
+          <div class="set-lbl">🎵 Nhạc Nền Phòng Thay Đồ (BGM)</div>
+          <div class="set-row">
+            <span>Trạng thái nhạc</span>
+            <button id="btnToggleMusic" class="btn-primary sm-btn">▶ Bật Nhạc</button>
+          </div>
+          <div class="set-row">
+            <span>Giai điệu</span>
+            <select id="selMusicTrack" class="clean-select sm" style="max-width:210px">
+              <option value="musicbox">🌸 Hộp Nhạc Nikki (Êm dịu)</option>
+              <option value="piano">🌙 Piano Đêm Tinh Tú</option>
+              <option value="custom">🎧 File nhạc riêng từ máy</option>
+            </select>
+          </div>
+          <div class="set-row">
+            <span>Âm lượng</span>
+            <input type="range" id="rngMusicVol" min="0" max="100" value="40" class="nc-range" style="max-width:165px" />
+          </div>
+          <div class="set-row">
+            <span>Tải nhạc MP3 / WAV yêu thích</span>
+            <label class="btn-soft sm-btn" for="fileCustomAudio" style="cursor:pointer">📤 Chọn file nhạc<input type="file" id="fileCustomAudio" accept="audio/*" hidden /></label>
+          </div>
+        </div>
+
+        <!-- 6. Tủ đồ cá nhân -->
         <div class="set-sec">
           <div class="set-lbl">📥 Quản Lý Tủ Đồ</div>
           <div class="set-row">
@@ -690,6 +751,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
