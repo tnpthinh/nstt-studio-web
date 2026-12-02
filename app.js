@@ -346,18 +346,13 @@ function renderGems(w10) {
   const active = [];
   let maxW = 0;
   w10.forEach((w, i) => { if (w > 0) { active.push({ i, w, a: ATTRS[i] }); if (w > maxW) maxW = w; } });
-  const barsWrap = document.createElement("div"); barsWrap.className = "nc-weight-bars";
   active.forEach(({ w, a }) => {
     const pct = maxW > 0 ? Math.round((w / maxW) * 100) : 100;
-    const row = document.createElement("div"); row.className = "nc-wbar-row";
-    row.innerHTML = `
-      <span class="nc-wbar-lbl" style="color:${a.color}">${a.vn}</span>
-      <div class="nc-wbar-track"><div class="nc-wbar-fill" style="width:${pct}%;background:${a.color}"></div></div>
-      <span class="nc-wbar-pct" style="color:${a.color}">${pct}%</span>
-    `;
-    barsWrap.appendChild(row);
+    const sp = document.createElement("span");
+    sp.className = "attr-gem"; sp.style.color = a.color; sp.style.background = a.bg;
+    sp.textContent = `${a.vn} ${pct}%`;
+    wrap.appendChild(sp);
   });
-  wrap.appendChild(barsWrap);
 
   // Sync NikkiCalc Advanced Skills Mode attribute pin dropdowns
   ["selSkillAttr1", "selSkillAttr2"].forEach((id, idx) => {
@@ -434,31 +429,20 @@ function showPreview(item) {
 function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
   const row = document.createElement("div");
   row.className = "item-row" + (state.selectedItem?.id === it.id ? " selected" : "");
-  const own = state.ownedIds ? (it.isOwned ? "✅ " : "❌ ") : "";
+  const own = state.ownedIds ? (it.isOwned ? "✓ " : "✕ ") : "";
   const showPts = $("chkShowPts") ? $("chkShowPts").checked : true;
   const isSkillSwap = isEq && state.skillMeta?.swappedSlots?.has(it.slot);
 
-  // Top-2 active attribute pills (NikkiCalc style)
-  const topAttrs = [];
-  ATTRS.forEach((a, i) => {
-    if (it.grades[i]) topAttrs.push({ a, g: it.grades[i], v: (GRADE_VAL[it.grades[i]] || 0) * (state.currentWeights[i] || 1) });
-  });
-  topAttrs.sort((x, y) => y.v - x.v);
-  const pillsHtml = topAttrs.slice(0, 2).map((x) => `<span class="w-attr-pill" style="background:${x.a.color}">${x.a.vn.split(" ")[0]} ${x.g}</span>`).join("");
-
   row.innerHTML = `
-    <div class="thumb"><img src="${iconUrl(it.id)}" loading="lazy" alt="" />${isEq ? '<span class="thumb-check">✔</span>' : ''}</div>
+    <div class="thumb"><img src="${iconUrl(it.id)}" loading="lazy" alt="" /></div>
     <div class="row-meta">
-      <div class="row-top"><span class="slot-badge">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn}</span><span class="hearts">${"♥".repeat(Math.min(6, it.rarity || 0))}</span><span class="muted" style="font-size:10px">#${it.id}</span></div>
-      <div class="row-name">${own}${it.name}${isSkillSwap ? '<span class="skill-swap-tag">🎯 Skill</span>' : ''}</div>
-      <div class="w-attr-pills">${pillsHtml}</div>
+      <div class="row-name">${own}${it.name}${isSkillSwap ? '<span class="skill-swap-tag">Skill</span>' : ''}</div>
+      <div class="row-sub">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn} · #${it.id}</div>
     </div>
     <div class="row-right">
-      ${showPts ? `<span class="score-tag">+${fmt(it.score)}</span>` : ''}
-      <div style="display:flex;gap:4px;align-items:center">
-        <button class="w-copy-btn" title="Copy tên món để dán vào game">📋</button>
-        ${showSwap && !isEq ? '<button class="btn-swap">Mặc</button>' : ''}
-      </div>
+      ${showPts ? `<span class="score-tag">${fmt(it.score)}</span>` : ''}
+      <button class="w-copy-btn" title="Copy tên món">📋</button>
+      ${showSwap && !isEq ? '<button class="btn-swap">Mặc</button>' : ''}
     </div>
   `;
   row.addEventListener("click", (e) => {

@@ -608,3 +608,146 @@ button, input, select { font: inherit; color: inherit; }
 .hdr-pill:hover { transform: translateY(-1px); border-color: var(--accent); box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 14%, transparent); }
 .gal-card { transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), border-color 0.2s; }
 .gal-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--accent); }
+
+/* ═══ v7 ZEN MINIMALIST — THOÁNG, SẠCH, DỄ NHÌN TỐI ĐA ═══ */
+body {
+  background: var(--bg) !important;
+}
+.sidebar {
+  background: var(--panel2) !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-right: 1px solid var(--line) !important;
+  padding: 20px 14px !important;
+  gap: 20px !important;
+}
+.top-header {
+  height: 58px !important;
+  background: color-mix(in srgb, var(--bg) 88%, transparent) !important;
+  border-bottom: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.content {
+  padding: 20px 26px 40px !important;
+  max-width: 1220px !important;
+}
+.stage-bar, .clean-card, .nstt-wardrobe-card, .nikki-stage-card {
+  background: var(--panel2) !important;
+  backdrop-filter: none !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03) !important;
+}
+.stage-bar {
+  padding: 10px 14px !important;
+  border-radius: 14px !important;
+}
+.game-room {
+  gap: 20px !important;
+  height: calc(100vh - 150px) !important;
+  min-height: 580px !important;
+}
+
+/* Sân khấu trái: Thoáng, tập trung 100% vào ảnh & điểm */
+.nikki-stage-card {
+  padding: 20px 22px !important;
+  gap: 14px !important;
+}
+.stage-ribbon {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 0 10px !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+}
+.stage-ribbon-title { font-size: 18px !important; }
+.attr-gems {
+  justify-content: flex-start !important;
+  gap: 6px !important;
+}
+.attr-gem {
+  font-size: 11px !important;
+  padding: 3px 9px !important;
+  font-weight: 700 !important;
+}
+.pedestal-glow {
+  width: 210px !important; height: 210px !important;
+  animation: none !important;
+  opacity: 0.45 !important;
+}
+.pedestal-glow::after { display: none !important; }
+#imgHeroArtwork {
+  max-height: 270px !important;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.09)) !important;
+}
+.pedestal-info {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 6px 0 0 !important;
+}
+.sf-box {
+  background: var(--bg) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+  padding: 10px 12px !important;
+}
+.sf-box.gold {
+  background: color-mix(in srgb, var(--gold) 8%, var(--bg)) !important;
+}
+.sf-val { font-size: 21px !important; }
+.btn-stage-skill, .btn-primary {
+  box-shadow: none !important;
+}
+.stage-tip-line {
+  font-size: 11.5px !important;
+  opacity: 0.85;
+}
+
+/* Tủ đồ phải: Danh sách 2 dòng siêu gọn, sạch sẽ như Notion/Apple */
+.wardrobe-body { padding: 14px !important; gap: 10px !important; }
+.w-scroll-list { gap: 4px !important; }
+.group-hdr {
+  background: transparent !important;
+  padding: 10px 4px 4px !important;
+  margin-top: 2px !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase;
+  color: var(--muted) !important;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 !important;
+}
+.item-row {
+  grid-template-columns: 42px 1fr auto !important;
+  padding: 7px 10px !important;
+  border-radius: 11px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.item-row:hover {
+  transform: none !important;
+  background: var(--bg) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+.item-row.selected {
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel2)) !important;
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line)) !important;
+  box-shadow: none !important;
+}
+.thumb { width: 42px !important; height: 42px !important; border-radius: 9px !important; background: var(--bg) !important; }
+.thumb img { width: 36px !important; height: 36px !important; }
+.row-name { font-size: 13px !important; font-weight: 600 !important; }
+.row-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.w-copy-btn { opacity: 0; border-color: transparent; background: transparent; padding: 3px 5px; }
+.item-row:hover .w-copy-btn, .item-row.selected .w-copy-btn { opacity: 0.85; }
+.w-copy-btn:hover { opacity: 1 !important; background: var(--panel2); border-color: var(--line); }
+.nstt-right-ribbon {
+  background: var(--bg) !important;
+  border-left: 1px solid var(--line) !important;
+  padding: 8px 5px !important;
+}
+.r-cat.active { box-shadow: none !important; }
