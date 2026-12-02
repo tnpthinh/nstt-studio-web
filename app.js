@@ -71,6 +71,77 @@ const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n || 0).toLocaleString("vi-VN");
 const iconUrl = (id) => `https://hoaithaoo.github.io/annie-nikki.homes-items/items-icon/${id}.png`;
 const fullUrl = (id) => `https://hoaithaoo.github.io/annie-nikki.homes-items/items/${id}_full.png`;
+const FALLBACK_SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#fce8f1"/><path d="M24 14l8 5 8-5 4 10-6 7 12 21H14l12-21-6-7 4-10z" fill="none" stroke="#ee6c97" stroke-width="3" stroke-linejoin="round"/></svg>');
+
+window.__nsttImgErr = (img, id, isFull) => {
+  const step = Number(img.dataset.fb || 0);
+  const chain = isFull
+    ? [iconUrl(id), `https://ln.nikkis.info/img/icons/${id}.png`, `https://my.nikkis.info/img/icons/${id}.png`, FALLBACK_SVG]
+    : [fullUrl(id), `https://ln.nikkis.info/img/icons/${id}.png`, `https://my.nikkis.info/img/icons/${id}.png`, FALLBACK_SVG];
+  if (step < chain.length) {
+    img.dataset.fb = String(step + 1);
+    img.src = chain[step];
+  } else {
+    img.onerror = null;
+  }
+};
+
+const I18N = {
+  vi: {
+    attrs: ["Quý Phái","Đơn Giản","Thanh Lịch","Năng Động","Trưởng Thành","Dễ Thương","Gợi Cảm","Trong Sáng","Giữ Ấm","Mát Mẻ"],
+    nav: { dressing:"Phối Đồ", skills:"Kỹ Năng", custom:"Tự Nhập", arena17:"17 Thi Đấu", events:"Sự Kiện", wardrobe:"Kho Đồ" },
+    cats: { all:"Tất cả", hair:"Tóc", dress:"Đầm", coat:"Khoác", top:"Áo", bottom:"Quần", hosiery:"Vớ", shoes:"Giày", accessory:"T.sức", makeup:"Mặt", spirit:"Hồn" },
+    tabs: { outfit:"Đang mặc", alts:"Thay thế", suits:"✨ Bộ", search:"🔍 Tìm" },
+    btns: { bg:"🖼️ Đổi nền", opt:"✨ Tối ưu", clear:"🧹 Tháo", skills:"Kỹ năng & Da ▸", base:"Điểm Gốc", searchStage:"Tìm 3.044 ải VN...", searchItem:"Nhập tên quần áo hoặc tên bộ..." }
+  },
+  en: {
+    attrs: ["Gorgeous","Simple","Elegant","Lively","Mature","Cute","Sexy","Pure","Warm","Cool"],
+    nav: { dressing:"Dress Up", skills:"Skills", custom:"Custom", arena17:"17 Arena", events:"Events", wardrobe:"Wardrobe" },
+    cats: { all:"All", hair:"Hair", dress:"Dress", coat:"Coat", top:"Top", bottom:"Bottom", hosiery:"Hosiery", shoes:"Shoes", accessory:"Acc", makeup:"Makeup", spirit:"Spirit" },
+    tabs: { outfit:"Worn", alts:"Top 20", suits:"✨ Suits", search:"🔍 Search" },
+    btns: { bg:"🖼️ BG", opt:"✨ Best", clear:"🧹 Clear", skills:"Skills & Skin ▸", base:"Base Score", searchStage:"Search 3,044 stages...", searchItem:"Search item or suit name..." }
+  },
+  zh: {
+    attrs: ["华丽","简约","优雅","活泼","成熟","可爱","性感","清纯","保暖","清凉"],
+    nav: { dressing:"换装", skills:"技能", custom:"自定义", arena17:"搭配赛", events:"活动", wardrobe:"衣柜" },
+    cats: { all:"全部", hair:"发型", dress:"连衣裙", coat:"外套", top:"上衣", bottom:"下装", hosiery:"袜子", shoes:"鞋子", accessory:"饰品", makeup:"妆容", spirit:"萤光" },
+    tabs: { outfit:"已穿", alts:"替换", suits:"✨ 套装", search:"🔍 搜索" },
+    btns: { bg:"🖼️ 换背景", opt:"✨ 最优", clear:"🧹 卸下", skills:"技能与肤色 ▸", base:"基础分", searchStage:"搜索 3,044 关卡...", searchItem:"输入服装或套装名称..." }
+  }
+};
+
+function applyLang(lang) {
+  const dict = I18N[lang] || I18N.vi;
+  state.lang = lang;
+  localStorage.setItem("nstt_lang", lang);
+  ATTRS.forEach((a, i) => { a.vn = dict.attrs[i]; });
+  document.querySelectorAll(".gt-nav .nav-item").forEach((b) => { if (dict.nav[b.dataset.view]) b.textContent = dict.nav[b.dataset.view]; });
+  document.querySelectorAll("#catRibbon .r-cat").forEach((b) => { const em = b.querySelector("em"); if (em && dict.cats[b.dataset.cat]) em.textContent = dict.cats[b.dataset.cat]; });
+  if ($("tabBtnOutfit")) $("tabBtnOutfit").innerHTML = `${dict.tabs.outfit} (<span id="cntOutfit">${state.outfit.length}</span>)`;
+  if ($("tabBtnAlts")) $("tabBtnAlts").textContent = dict.tabs.alts;
+  if ($("tabBtnSuits")) $("tabBtnSuits").textContent = dict.tabs.suits;
+  if ($("tabBtnSearch")) $("tabBtnSearch").textContent = dict.tabs.search;
+  if ($("btnCycleBg")) $("btnCycleBg").textContent = dict.btns.bg;
+  if ($("btnEquipOptimal")) $("btnEquipOptimal").textContent = dict.btns.opt;
+  if ($("btnUnequipAll")) $("btnUnequipAll").textContent = dict.btns.clear;
+  if ($("btnGoSkills")) $("btnGoSkills").textContent = dict.btns.skills;
+  if ($("txtGlobalSearch")) $("txtGlobalSearch").placeholder = dict.btns.searchStage;
+  if ($("txtIngameItemSearch")) $("txtIngameItemSearch").placeholder = dict.btns.searchItem;
+  const poles = document.querySelectorAll(".nc-slider-row");
+  poles.forEach((row, i) => {
+    const l = row.querySelector(".nc-pole.left"), r = row.querySelector(".nc-pole.right");
+    if (l) l.textContent = dict.attrs[i * 2];
+    if (r) r.textContent = dict.attrs[i * 2 + 1];
+  });
+  const stylePills = document.querySelectorAll("#ingameStylePills .igs-pill");
+  stylePills.forEach((btn, i) => { if (dict.attrs[i]) btn.textContent = dict.attrs[i]; });
+  document.querySelectorAll("#langPickerBtns button").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
+  if (state.stages.length) {
+    renderGems(state.currentWeights);
+    renderScores();
+    if (state.selectedItem) showPreview(state.selectedItem);
+  }
+}
 
 function showToast(msg) {
   const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
@@ -409,8 +480,9 @@ function showPreview(item) {
   if (!item) return;
   state.selectedItem = item;
   const img = $("imgHeroArtwork");
+  img.dataset.fb = "0";
+  img.onerror = () => window.__nsttImgErr(img, item.id, 1);
   img.src = fullUrl(item.id);
-  img.onerror = () => { img.onerror = null; img.src = iconUrl(item.id); };
 
   $("lblPreviewSlot").textContent = item.slotVn;
   $("lblPreviewName").textContent = item.name;
@@ -468,7 +540,7 @@ function renderWornStrip() {
     const chip = document.createElement("div");
     chip.className = "worn-chip" + (state.selectedItem?.id === it.id ? " active" : "");
     chip.title = `${it.slotVn}: ${it.name} (+${fmt(it.score)}đ) — Bấm xem · × để gỡ`;
-    chip.innerHTML = `<img src="${iconUrl(it.id)}" loading="lazy" alt="" /><button class="w-unequip" title="Gỡ món này">×</button>`;
+    chip.innerHTML = `<img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" loading="lazy" alt="" /><button class="w-unequip" title="Gỡ món này">×</button>`;
     chip.addEventListener("click", (e) => {
       if (e.target.classList.contains("w-unequip")) { e.stopPropagation(); unequipSlot(it.slot); return; }
       showPreview(it);
@@ -488,7 +560,7 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
   const isSkillSwap = isEq && state.skillMeta?.swappedSlots?.has(it.slot);
 
   row.innerHTML = `
-    <div class="thumb"><img src="${iconUrl(it.id)}" loading="lazy" alt="" /></div>
+    <div class="thumb"><img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" loading="lazy" alt="" /></div>
     <div class="row-meta">
       <div class="row-name">${own}${it.name}${isSkillSwap ? '<span class="skill-swap-tag">Skill</span>' : ''}</div>
       <div class="row-sub">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn} · #${it.id}</div>
@@ -558,7 +630,7 @@ function renderSuitsTab(frag, onlyOwned) {
           <div><div class="suit-title">🔍 Bộ theo từ khóa "${$("txtIngameItemSearch").value.trim()}"</div><div class="suit-sub">${matchedItems.length} món khớp · Ước tính ${fmt(totalSc)}đ</div></div>
           <button class="btn-primary sm-btn">👗 Mặc cả bộ</button>
         </div>
-        <div class="suit-thumbs">${matchedItems.slice(0, 10).map((x) => `<img src="${iconUrl(x.id)}" title="${x.slotVn}: ${x.name}" />`).join("")}</div>
+        <div class="suit-thumbs">${matchedItems.slice(0, 10).map((x) => `<img src="${iconUrl(x.id)}" onerror="__nsttImgErr(this,${x.id},0)" title="${x.slotVn}: ${x.name}" />`).join("")}</div>
       `;
       card.querySelector("button").addEventListener("click", () => equipFullSuit(matchedItems, $("txtIngameItemSearch").value.trim()));
       frag.appendChild(card);
@@ -581,7 +653,7 @@ function renderSuitsTab(frag, onlyOwned) {
           <div><div class="suit-title">${o.title}</div><div class="suit-sub">${suitItems.length} món · Gốc ${fmt(o.base)} · MAX ${fmt(o.max)}</div></div>
           <button class="btn-primary sm-btn">👗 Mặc cả bộ</button>
         </div>
-        <div class="suit-thumbs">${suitItems.slice(0, 10).map((x) => `<img src="${iconUrl(x.id)}" title="${x.slotVn}: ${x.name}" />`).join("")}</div>
+        <div class="suit-thumbs">${suitItems.slice(0, 10).map((x) => `<img src="${iconUrl(x.id)}" onerror="__nsttImgErr(this,${x.id},0)" title="${x.slotVn}: ${x.name}" />`).join("")}</div>
       `;
       card.querySelector("button").addEventListener("click", () => equipFullSuit(suitItems, o.title));
       frag.appendChild(card);
@@ -600,7 +672,7 @@ function renderSuitsTab(frag, onlyOwned) {
         <div><div class="suit-title">${ps.name}</div><div class="suit-sub">${ps.sub} · ${built.length} món</div></div>
         <button class="btn-primary sm-btn">👗 Mặc cả bộ</button>
       </div>
-      <div class="suit-thumbs">${built.slice(0, 10).map((x) => `<img src="${iconUrl(x.id)}" title="${x.slotVn}: ${x.name}" />`).join("")}</div>
+      <div class="suit-thumbs">${built.slice(0, 10).map((x) => `<img src="${iconUrl(x.id)}" onerror="__nsttImgErr(this,${x.id},0)" title="${x.slotVn}: ${x.name}" />`).join("")}</div>
     `;
     card.querySelector("button").addEventListener("click", () => equipFullSuit(built, ps.name));
     frag.appendChild(card);
@@ -875,7 +947,7 @@ function renderBrowseGallery() {
   list.forEach((it) => {
     const own = state.ownedIds?.has(it.id);
     const c = document.createElement("div"); c.className = "gal-card" + (own ? " owned" : "");
-    c.innerHTML = `<img src="${iconUrl(it.id)}" loading="lazy" alt="" /><span class="slot-badge">${it.slotVn}</span><div class="gal-name">${own ? "✅ " : ""}${it.name}</div><div class="muted">#${it.id}</div>`;
+    c.innerHTML = `<img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" loading="lazy" alt="" /><span class="slot-badge">${it.slotVn}</span><div class="gal-name">${own ? "✅ " : ""}${it.name}</div><div class="muted">#${it.id}</div>`;
     c.addEventListener("click", () => {
       if (!state.ownedIds) state.ownedIds = new Set();
       if (state.ownedIds.has(it.id)) state.ownedIds.delete(it.id); else state.ownedIds.add(it.id);
@@ -998,9 +1070,17 @@ function initUI() {
       else if (val > 0) w[i * 2 + 1] = val;
     }
     if (w.every((x) => x === 0)) { showToast("⚠️ Hãy kéo ít nhất 1 thanh thuộc tính khác 0!"); return; }
-    state.currentWeights = w; $("lblStageTitle").textContent = "Ải Tự Nhập (NikkiCalc)"; $("lblStageSub").textContent = "🎚️ Tùy chỉnh";
-    switchView("dressing"); runOptimization(); showToast("✨ Đã tính bộ đồ tự nhập chuẩn NikkiCalc!");
+    state.currentWeights = w; $("lblStageTitle").textContent = "Ải Tự Nhập"; $("lblStageSub").textContent = "🎚️ Tùy chỉnh";
+    switchView("dressing"); runOptimization(); showToast("✨ Đã tính bộ đồ tự nhập!");
   });
+
+  // Language Picker (Tiếng Việt / English / 中文)
+  $("langPickerBtns")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    applyLang(b.dataset.lang);
+    showToast(b.dataset.lang === "en" ? "🇺🇸 Switched to English!" : b.dataset.lang === "zh" ? "🇨🇳 已切换为中文!" : "🇻🇳 Đã chuyển sang Tiếng Việt!");
+  });
+  applyLang(localStorage.getItem("nstt_lang") || "vi");
 
   $("btnSaveOutfitDiary").addEventListener("click", () => {
     const d = loadDiary(), sim = state.lastSim || { baseScore: 0, maxScore: 0 }, title = $("lblStageTitle").textContent;

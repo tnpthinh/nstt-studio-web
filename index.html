@@ -276,9 +276,9 @@
               </div>
             </div>
 
-            <!-- Nhóm B: Tối ưu Skill (NikkiCalc Advanced Skills Mode), Dáng Đặc Biệt & Phụ Kiện -->
+            <!-- Nhóm B: Tối ưu Skill, Dáng Đặc Biệt & Phụ Kiện -->
             <div class="clean-card">
-              <h3 class="sub-title">🎯 Chế Độ Kỹ Năng Nâng Cao (NikkiCalc) &amp; Bỏ Da</h3>
+              <h3 class="sub-title">🎯 Tối Ưu Kỹ Năng Nâng Cao &amp; Bỏ Da</h3>
               <label class="clean-switch" style="margin:8px 0">
                 <input type="checkbox" id="chkOptSkill" checked />
                 <span class="sw-track"></span>
@@ -313,12 +313,12 @@
           </div>
         </section>
 
-        <!-- ══════════ MỤC 3: TỰ NHẬP ẢI (NIKKICALC DUAL-POLE SLIDERS) ══════════ -->
+        <!-- ══════════ MỤC 3: TỰ NHẬP ẢI (THANH TRƯỢT 2 CHIỀU) ══════════ -->
         <section class="view" id="view-custom">
           <div class="clean-card">
-            <div class="eyebrow">🎚️ NIKKICALC CUSTOM STAGE CALCULATOR</div>
+            <div class="eyebrow">🎚️ TỰ NHẬP TRỌNG SỐ ẢI</div>
             <h2 class="sec-title">Tự Nhập Trọng Số 5 Cặp Thuộc Tính (Thanh Trượt 2 Chiều)</h2>
-            <p class="muted">Kéo sang trái cho thuộc tính bên trái (âm), kéo sang phải cho thuộc tính bên phải (dương) giống hệt <b>nikkicalc.com</b>. Thứ tự chuẩn NSTT: Quý Phái/Đơn Giản · Thanh Lịch/Năng Động · Trưởng Thành/Dễ Thương · Gợi Cảm/Trong Sáng · Giữ Ấm/Mát Mẻ.</p>
+            <p class="muted">Kéo sang trái cho thuộc tính bên trái (âm), kéo sang phải cho thuộc tính bên phải (dương). Thứ tự chuẩn NSTT: Quý Phái/Đơn Giản · Thanh Lịch/Năng Động · Trưởng Thành/Dễ Thương · Gợi Cảm/Trong Sáng · Giữ Ấm/Mát Mẻ.</p>
             <div class="nc-sliders-wrap">
               <div class="nc-slider-row">
                 <span class="nc-pole left">Quý Phái</span>
@@ -477,6 +477,16 @@
         <button class="btn-icon-sm" id="btnCloseSettings" title="Đóng">✕</button>
       </div>
       <div class="modal-body">
+        <!-- 0. Ngôn Ngữ: Tiếng Việt / English / 中文 -->
+        <div class="set-sec">
+          <div class="set-lbl">🌐 Ngôn Ngữ · Language · 语言</div>
+          <div class="font-size-btns" id="langPickerBtns">
+            <button class="btn-soft sm-btn active" data-lang="vi">🇻🇳 Tiếng Việt</button>
+            <button class="btn-soft sm-btn" data-lang="en">🇺🇸 English</button>
+            <button class="btn-soft sm-btn" data-lang="zh">🇨🇳 中文</button>
+          </div>
+        </div>
+
         <!-- 1. Giao diện Vương Quốc & Sáng/Tối -->
         <div class="set-sec">
           <div class="set-lbl">🎨 Giao diện Vương Quốc</div>
@@ -530,7 +540,7 @@
           <label class="clean-switch" style="margin-top:8px">
             <input type="checkbox" id="chkShowPts" checked />
             <span class="sw-track"></span>
-            <span>Hiện điểm từng món trên danh sách (kiểu NikkiCalc)</span>
+            <span>Hiện điểm từng món trên danh sách</span>
           </label>
         </div>
 
@@ -550,6 +560,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
