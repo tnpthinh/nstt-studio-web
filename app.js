@@ -437,14 +437,188 @@ function renderBrowseGallery() {
     list.push(it);
     if (list.length >= 96) break;
   }
-  grid.innerHTML = list.map((it) => `
-    <div class="gal-card">
+  grid.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  list.forEach((it) => {
+    const isOwn = state.ownedIds ? state.ownedIds.has(it.id) : false;
+    const card = document.createElement("div");
+    card.className = "gal-card" + (isOwn ? " owned" : "");
+    card.innerHTML = `
       <img src="${iconUrl(it.id)}" loading="lazy" alt="" />
       <span class="slot-badge">${it.slotVn} · ${"★".repeat(Math.min(6, it.rarity || 0))}</span>
-      <div class="gal-name">${state.ownedIds ? (state.ownedIds.has(it.id) ? "✅ " : "❌ ") : ""}${it.name}</div>
+      <div class="gal-name">${state.ownedIds ? (isOwn ? "✅ " : "⬜ ") : "➕ "}${it.name}</div>
       <div class="muted">#${it.id}</div>
-    </div>
-  `).join("");
+    `;
+    card.addEventListener("click", () => {
+      if (!state.ownedIds) state.ownedIds = new Set();
+      if (state.ownedIds.has(it.id)) state.ownedIds.delete(it.id);
+      else state.ownedIds.add(it.id);
+      saveOwnedToStorage();
+      updateWardrobeLabels();
+      renderBrowseGallery();
+    });
+    frag.appendChild(card);
+  });
+  grid.appendChild(frag);
+}
+
+/* ═══ NIKKI DIARY: DIAMOND PLANNER, DAILY CHECKLIST & SAVED OUTFITS ═══ */
+const DAILY_TASKS = [
+  { id: "checkin", label: "📅 Điểm danh nhận thưởng ngày", reward: "+Vàng/KC" },
+  { id: "daily65", label: "⭐ Hoàn thành Nhiệm vụ hàng ngày", reward: "+65 KC" },
+  { id: "arena5",  label: "🏆 Đấu 5 lượt Khu Thi Đấu", reward: "+25 Xu Sao" },
+  { id: "guild5",  label: "🤝 Làm 5 lượt Hội Stylist (Ủy Thác)", reward: "+Xu Hội" },
+  { id: "tym",     label: "💖 Nhận & Tặng Tim bạn bè", reward: "+50 Tim" },
+  { id: "kbc",     label: "🗳️ Bình chọn Khu Bình Chọn (KBC)", reward: "+KC/Vàng" },
+  { id: "pav",     label: "🎁 Rút miễn phí các Lầu Mê Huyền", reward: "Free" }
+];
+
+function saveOwnedToStorage() {
+  try {
+    if (state.ownedIds && state.ownedIds.size > 0) {
+      localStorage.setItem("nstt_owned_ids", JSON.stringify([...state.ownedIds]));
+      localStorage.setItem("nstt_wardrobe_name", state.wardrobeName || `Tủ tự tích (${state.ownedIds.size} món)`);
+    } else {
+      localStorage.removeItem("nstt_owned_ids");
+      localStorage.removeItem("nstt_wardrobe_name");
+    }
+  } catch {}
+}
+
+function updateWardrobeLabels() {
+  if (state.ownedIds && state.ownedIds.size > 0) {
+    $("lblSidebarWardrobe").textContent = `Tủ: ${fmt(state.ownedIds.size)} món`;
+    $("lblWardrobePill").textContent = `👗 Tủ đồ: ${fmt(state.ownedIds.size)} món`;
+    $("btnClearWardrobe").classList.remove("hidden");
+  } else {
+    $("lblSidebarWardrobe").textContent = "Nạp clothes_date";
+    $("lblWardrobePill").textContent = "🏆 Full Đồ Top 1";
+    $("btnClearWardrobe").classList.add("hidden");
+  }
+}
+
+function loadDiaryState() {
+  try {
+    const d = JSON.parse(localStorage.getItem("nstt_diary_v1") || "{}");
+    return {
+      diamonds: Number(d.diamonds ?? 3500),
+      daily65: d.daily65 !== false,
+      monthly60: Boolean(d.monthly60),
+      share15: d.share15 !== false,
+      goals: Array.isArray(d.goals) ? d.goals : [
+        { id: 1, name: "Sự kiện lớn (Hell Event)", cost: 10000 },
+        { id: 2, name: "Bộ trang phục yêu thích", cost: 3800 }
+      ],
+      dailyDate: d.dailyDate || "",
+      dailyDone: Array.isArray(d.dailyDone) ? d.dailyDone : [],
+      savedOutfits: Array.isArray(d.savedOutfits) ? d.savedOutfits : []
+    };
+  } catch {
+    return { diamonds: 3500, daily65: true, monthly60: false, share15: true, goals: [], dailyDate: "", dailyDone: [], savedOutfits: [] };
+  }
+}
+
+function saveDiaryState(d) {
+  try { localStorage.setItem("nstt_diary_v1", JSON.stringify(d)); } catch {}
+}
+
+function renderDiaryView() {
+  const d = loadDiaryState();
+  const today = new Date().toISOString().slice(0, 10);
+  if (d.dailyDate !== today) { d.dailyDate = today; d.dailyDone = []; saveDiaryState(d); }
+
+  $("txtMyDiamonds").value = d.diamonds;
+  $("chkDaily65").checked = d.daily65;
+  $("chkMonthly60").checked = d.monthly60;
+  $("chkShare15").checked = d.share15;
+
+  const perDay = (d.daily65 ? 65 : 0) + (d.monthly60 ? 60 : 0) + (d.share15 ? 15 : 0);
+  $("lblDiaPerDay").textContent = `+${fmt(perDay)} KC / ngày`;
+  $("lblDiaPerWeek").textContent = `≈ ${fmt(perDay * 7)} KC / tuần · ${fmt(perDay * 30)} KC / tháng`;
+
+  // Event Goals
+  const gWrap = $("eventGoalsList");
+  gWrap.innerHTML = "";
+  d.goals.forEach((g) => {
+    const need = Math.max(0, g.cost - d.diamonds);
+    const pct = Math.min(100, Math.round((d.diamonds / Math.max(1, g.cost)) * 100));
+    const days = perDay > 0 ? Math.ceil(need / perDay) : 999;
+    const eta = need === 0 ? "✅ ĐÃ ĐỦ KIM CƯƠNG!" : (perDay > 0 ? `⏳ Còn thiếu ${fmt(need)} KC (~${days} ngày)` : `⏳ Thiếu ${fmt(need)} KC`);
+    const card = document.createElement("div");
+    card.className = "goal-card";
+    card.innerHTML = `
+      <div class="goal-top">
+        <span>🎀 ${g.name}</span>
+        <div><span style="color:var(--gold)">${fmt(g.cost)} KC</span> <button class="goal-del" title="Xóa">✕</button></div>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--accent)"></div></div>
+      <div class="goal-meta"><span>${eta}</span><span>${pct}%</span></div>
+    `;
+    card.querySelector(".goal-del").addEventListener("click", () => {
+      d.goals = d.goals.filter((x) => x.id !== g.id);
+      saveDiaryState(d); renderDiaryView();
+    });
+    gWrap.appendChild(card);
+  });
+
+  // Daily Checklist
+  const dl = $("dailyChecklist");
+  dl.innerHTML = "";
+  const doneSet = new Set(d.dailyDone);
+  $("lblDailyProgress").textContent = `Đã xong ${doneSet.size}/${DAILY_TASKS.length} việc hôm nay (${today})`;
+  DAILY_TASKS.forEach((t) => {
+    const isDone = doneSet.has(t.id);
+    const row = document.createElement("div");
+    row.className = "daily-item" + (isDone ? " done" : "");
+    row.innerHTML = `
+      <div class="daily-left"><span>${isDone ? "✅" : "⬜"}</span><span class="daily-text">${t.label}</span></div>
+      <span class="daily-reward">${t.reward}</span>
+    `;
+    row.addEventListener("click", () => {
+      if (doneSet.has(t.id)) doneSet.delete(t.id); else doneSet.add(t.id);
+      d.dailyDone = [...doneSet];
+      saveDiaryState(d); renderDiaryView();
+    });
+    dl.appendChild(row);
+  });
+
+  // Saved Outfits
+  const so = $("savedOutfitsList");
+  so.innerHTML = "";
+  if (!d.savedOutfits.length) {
+    so.innerHTML = `<div class="muted" style="padding:14px 4px">Chưa lưu bộ đồ nào. Ở trang Phối Đồ, bấm <strong>⭐ Lưu vào Sổ</strong> để lưu nhanh!</div>`;
+    return;
+  }
+  d.savedOutfits.forEach((sv) => {
+    const row = document.createElement("div");
+    row.className = "item-row";
+    row.style.gridTemplateColumns = "1fr auto";
+    row.innerHTML = `
+      <div class="row-meta">
+        <div class="row-name">⭐ ${sv.title}</div>
+        <div class="muted">Gốc: ${fmt(sv.base)} · 🔥 MAX: ${fmt(sv.max)} · ${sv.count} món</div>
+      </div>
+      <div class="row-right">
+        <button class="btn-swap">Mở</button>
+        <button class="goal-del">✕</button>
+      </div>
+    `;
+    row.querySelector(".btn-swap").addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.currentWeights = sv.weights;
+      $("lblStageEyebrow").textContent = "⭐ BỘ ĐỒ ĐÃ LƯU TRONG SỔ";
+      $("lblStageTitle").textContent = sv.title;
+      switchView("optimizer");
+      runOptimization();
+      showToast(`📂 Đã mở lại "${sv.title}"!`);
+    });
+    row.querySelector(".goal-del").addEventListener("click", (e) => {
+      e.stopPropagation();
+      d.savedOutfits = d.savedOutfits.filter((x) => x.id !== sv.id);
+      saveDiaryState(d); renderDiaryView();
+    });
+    so.appendChild(row);
+  });
 }
 
 function runOptimization() {
@@ -501,6 +675,7 @@ function switchView(name) {
   $("sidebar").classList.remove("open");
   if (name === "arena17") renderArena17View();
   if (name === "wardrobe") renderBrowseGallery();
+  if (name === "diary") renderDiaryView();
 }
 
 function initUI() {
@@ -522,8 +697,8 @@ function initUI() {
   });
   $("btnMenuToggle").addEventListener("click", () => $("sidebar").classList.toggle("open"));
 
-  // 7 Nation Themes
-  const nationClasses = ["nation-apple", "nation-lilith", "nation-cloud", "nation-pigeon", "nation-north", "nation-wasteland"];
+  // 7 Nation Themes + Nikki Diary Mint
+  const nationClasses = ["nation-diary", "nation-apple", "nation-lilith", "nation-cloud", "nation-pigeon", "nation-north", "nation-wasteland"];
   const applyNation = (cls) => {
     nationClasses.forEach((c) => document.body.classList.remove(c));
     if (cls) document.body.classList.add(cls);
@@ -637,6 +812,63 @@ function initUI() {
   $("selBrowseCat").addEventListener("change", renderBrowseGallery);
   $("chkBrowseOwned").addEventListener("change", renderBrowseGallery);
 
+  // Save Outfit to Nikki Diary
+  $("btnSaveOutfitDiary").addEventListener("click", () => {
+    const d = loadDiaryState();
+    const sim = state.lastSim || { baseScore: 0, maxScore: 0 };
+    const title = $("lblStageTitle").textContent;
+    d.savedOutfits.unshift({ id: Date.now(), title, base: sim.baseScore, max: sim.maxScore, count: state.outfit.length, weights: [...state.currentWeights] });
+    d.savedOutfits = d.savedOutfits.slice(0, 30);
+    saveDiaryState(d);
+    showToast(`⭐ Đã lưu "${title}" vào Sổ của tôi!`);
+  });
+
+  // Diary Diamond Planner & Daily Checklist events
+  const syncDiaryInputs = () => {
+    const d = loadDiaryState();
+    d.diamonds = Math.max(0, Number($("txtMyDiamonds").value || 0));
+    d.daily65 = $("chkDaily65").checked;
+    d.monthly60 = $("chkMonthly60").checked;
+    d.share15 = $("chkShare15").checked;
+    saveDiaryState(d);
+    renderDiaryView();
+  };
+  ["txtMyDiamonds", "chkDaily65", "chkMonthly60", "chkShare15"].forEach((id) => $(id).addEventListener("change", syncDiaryInputs));
+  $("btnAddEventGoal").addEventListener("click", () => {
+    const nm = $("txtEventName").value.trim() || "Sự kiện mới";
+    const cost = Math.max(100, Number($("txtEventCost").value || 3000));
+    const d = loadDiaryState();
+    d.goals.unshift({ id: Date.now(), name: nm, cost });
+    saveDiaryState(d);
+    $("txtEventName").value = "";
+    renderDiaryView();
+    showToast(`🎯 Đã thêm mục tiêu "${nm}" (${fmt(cost)} KC)!`);
+  });
+  $("btnResetDaily").addEventListener("click", () => {
+    const d = loadDiaryState(); d.dailyDone = []; saveDiaryState(d); renderDiaryView();
+  });
+
+  // Export Wardrobe JSON
+  $("btnExportWardrobe").addEventListener("click", () => {
+    const ids = state.ownedIds ? [...state.ownedIds] : [];
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), count: ids.length, ownedIds: ids }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `nstt_wardrobe_${ids.length}.json`;
+    a.click();
+    showToast(`💾 Đã xuất tủ đồ (${fmt(ids.length)} món)!`);
+  });
+
+  // Restore saved wardrobe from localStorage on startup
+  try {
+    const savedIds = JSON.parse(localStorage.getItem("nstt_owned_ids") || "null");
+    if (Array.isArray(savedIds) && savedIds.length > 0) {
+      state.ownedIds = new Set(savedIds);
+      state.wardrobeName = localStorage.getItem("nstt_wardrobe_name") || `${savedIds.length} món`;
+      updateWardrobeLabels();
+    }
+  } catch {}
+
   // Upload clothes_date
   $("fileClothesDate").addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
@@ -649,17 +881,15 @@ function initUI() {
     if (ids.size < 10) { showToast("⚠️ File không phải clothes_date hợp lệ!"); return; }
     state.ownedIds = ids;
     state.wardrobeName = `${file.name} (${fmt(ids.size)} món)`;
-    $("lblSidebarWardrobe").textContent = `Đã nạp ${fmt(ids.size)} món`;
-    $("lblWardrobePill").textContent = `👗 Tủ đồ: ${fmt(ids.size)} món`;
-    $("btnClearWardrobe").classList.remove("hidden");
+    saveOwnedToStorage();
+    updateWardrobeLabels();
     runOptimization();
     showToast(`✅ Đã nạp ${file.name} (${fmt(ids.size)} món)!`);
   });
   $("btnClearWardrobe").addEventListener("click", () => {
     state.ownedIds = null; state.wardrobeName = "";
-    $("lblSidebarWardrobe").textContent = "Nạp clothes_date";
-    $("lblWardrobePill").textContent = "🏆 Full Đồ Top 1";
-    $("btnClearWardrobe").classList.add("hidden");
+    saveOwnedToStorage();
+    updateWardrobeLabels();
     runOptimization();
     showToast("🏆 Đã quay lại chế độ Full Đồ Top 1 Server!");
   });

@@ -1,0 +1,10 @@
+{
+  "name": "Ngôi Sao Thời Trang • Stylist Studio",
+  "short_name": "NSTT Studio",
+  "description": "Sổ tay phối đồ, tính điểm MAX Nụ Hôn + Mỉm Cười, 17 ải Khu Thi Đấu & kế hoạch tích Kim Cương cho Ngôi Sao Thời Trang VN.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff8fb",
+  "theme_color": "#df77a6",
+  "lang": "vi"
+}

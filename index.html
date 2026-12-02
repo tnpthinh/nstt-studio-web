@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f4a7c6" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="NSTT Studio" />
   <title>Ngôi Sao Thời Trang • Stylist Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,8 +33,9 @@
       </div>
 
       <div class="nav-group">
-        <div class="nav-label">KHO TRANG PHỤC</div>
-        <button class="nav-item" data-view="wardrobe"><span class="ni-ico">👗</span>Tra Cứu Kho Đồ</button>
+        <div class="nav-label">NIKKI DIARY · SỔ CỦA TÔI</div>
+        <button class="nav-item" data-view="diary"><span class="ni-ico">💎</span>Sổ Kim Cương &amp; Việc Ngày</button>
+        <button class="nav-item" data-view="wardrobe"><span class="ni-ico">👗</span>Kho Đồ &amp; Tích Sở Hữu</button>
         <label class="nav-item nav-upload" for="fileClothesDate">
           <span class="ni-ico">📥</span>
           <span id="lblSidebarWardrobe">Nạp clothes_date</span>
@@ -41,9 +45,10 @@
       </div>
 
       <div class="nav-group">
-        <div class="nav-label">7 VƯƠNG QUỐC MIRALAND</div>
+        <div class="nav-label">7 VƯƠNG QUỐC &amp; NHẬT KÝ</div>
         <div class="nation-grid" id="nationGrid">
           <button class="nation-dot active" data-nation="" title="Miraland (Hồng Anh Đào)" style="--dot:#df77a6">🌸</button>
+          <button class="nation-dot" data-nation="nation-diary" title="Nikki Diary (Xanh Ngọc Mint)" style="--dot:#286e5b">🌿</button>
           <button class="nation-dot" data-nation="nation-apple" title="Liên Bang Apple" style="--dot:#6d8a44">🍏</button>
           <button class="nation-dot" data-nation="nation-lilith" title="Vương Quốc Lilith" style="--dot:#c05267">🎀</button>
           <button class="nation-dot" data-nation="nation-cloud" title="Đế Quốc Vân Đoan" style="--dot:#4a7d9d">☁️</button>
@@ -84,6 +89,7 @@
                 <h1 class="hero-title" id="lblStageTitle">Ảo Ảnh Vương</h1>
               </div>
               <div class="hero-actions">
+                <button id="btnSaveOutfitDiary" class="btn-soft">⭐ Lưu vào Sổ</button>
                 <button id="btnCopyReport" class="btn-primary">📋 Copy Báo Cáo</button>
                 <button id="btnOptAcc" class="btn-soft" title="Kiểm tra đường cong Phạt Phụ Kiện">🔥 Tối ưu PK</button>
               </div>
@@ -279,11 +285,88 @@
           </div>
         </section>
 
-        <!-- ══════════ VIEW 4: TRA CỨU KHO ĐỒ (4.115 MÓN TOP) ══════════ -->
+        <!-- ══════════ VIEW 4: SỔ CỦA TÔI (NIKKI DIARY — KIM CƯƠNG · SỰ KIỆN · VIỆC NGÀY · BỘ ĐỒ ĐÃ LƯU) ══════════ -->
+        <section class="view" id="view-diary">
+          <div class="hero-card">
+            <div class="eyebrow">📔 NIKKI DIARY · SỔ TAY CÁ NHÂN</div>
+            <h1 class="hero-title">1. Kim Cương &amp; Kế Hoạch Để Dành Sự Kiện</h1>
+            <p class="muted">Tự động tính số ngày cày đủ Kim Cương và lưu tiến trình ngay trên máy của bạn.</p>
+
+            <div class="diary-dia-grid">
+              <div class="custom-card">
+                <label>💎 Kim cương hiện có</label>
+                <input id="txtMyDiamonds" type="number" class="clean-input num" value="3500" min="0" />
+                <div class="diary-checks">
+                  <label class="owned-toggle"><input type="checkbox" id="chkDaily65" checked /><span>Nhiệm vụ ngày (+65 KC)</span></label>
+                  <label class="owned-toggle"><input type="checkbox" id="chkMonthly60" /><span>Thẻ tháng (+60 KC/ngày)</span></label>
+                  <label class="owned-toggle"><input type="checkbox" id="chkShare15" checked /><span>Share &amp; KBC (+15 KC/ngày)</span></label>
+                </div>
+              </div>
+              <div class="custom-card">
+                <label>📈 Thu nhập dự kiến</label>
+                <div class="kpi-value emerald" id="lblDiaPerDay">+80 KC / ngày</div>
+                <div class="kpi-sub" id="lblDiaPerWeek">≈ 560 KC / tuần · 2.400 KC / tháng</div>
+              </div>
+              <div class="custom-card">
+                <label>🎯 Thêm sự kiện muốn để dành</label>
+                <input id="txtEventName" type="text" class="clean-input" placeholder="VD: Hell Event / Bộ Thiên Sứ..." style="margin-bottom:6px" />
+                <div class="custom-row">
+                  <input id="txtEventCost" type="number" class="clean-input num" placeholder="Giá KC" value="4000" min="100" />
+                  <button id="btnAddEventGoal" class="btn-primary" style="padding:8px 12px">+ Thêm</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="eventGoalsList" class="goals-list"></div>
+          </div>
+
+          <div class="workspace-grid">
+            <!-- Daily Checklist -->
+            <div class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <h3>✅ Việc Hàng Ngày (Tự làm mới mỗi ngày)</h3>
+                  <p class="muted" id="lblDailyProgress">Đã xong 0/7 việc hôm nay</p>
+                </div>
+                <button id="btnResetDaily" class="btn-soft">↺ Làm mới</button>
+              </div>
+              <div id="dailyChecklist" class="daily-list"></div>
+            </div>
+
+            <!-- Saved Outfits Diary -->
+            <div class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <h3>⭐ Bộ Đồ Đã Lưu Trong Sổ</h3>
+                  <p class="muted">Bấm vào bất kỳ bộ nào để nạp lại ngay ở trang Phối Đồ</p>
+                </div>
+              </div>
+              <div id="savedOutfitsList" class="item-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══════════ VIEW 5: TRA CỨU KHO ĐỒ & TÍCH SỞ HỮU (4.115 MÓN TOP) ══════════ -->
         <section class="view" id="view-wardrobe">
           <div class="hero-card">
-            <div class="eyebrow">👗 STYLIST ENCYCLOPEDIA · SERVER VN</div>
-            <h1 class="hero-title">Tra Cứu Kho Trang Phục</h1>
+            <div class="hero-top">
+              <div>
+                <div class="eyebrow">👗 STYLIST ENCYCLOPEDIA · TỦ ĐỒ CÁ NHÂN</div>
+                <h1 class="hero-title">Tra Cứu &amp; Tích Chọn Đồ Đã Có</h1>
+                <p class="muted">Click vào từng món đồ bên dưới để đánh dấu <strong>✅ Đã có</strong> trực tiếp, hoặc nạp file <code>clothes_date</code> từ máy ảo.</p>
+              </div>
+              <div class="hero-actions">
+                <button id="btnExportWardrobe" class="btn-soft">💾 Xuất Tủ Đồ JSON</button>
+              </div>
+            </div>
+            <details class="guide-box">
+              <summary>📖 Cách lấy file <code>clothes_date</code> từ LDPlayer / Điện thoại Android</summary>
+              <ol>
+                <li>Mở trình quản lý file trong máy ảo LDPlayer hoặc dùng app <strong>NSTT Studio.exe</strong> trên PC bấm <strong>📥 Lấy 1 VM</strong>.</li>
+                <li>Đường dẫn file trong game: <code>Android/data/com.vng.ngoisaothoitrang/files/usrdat/clothes_date...</code></li>
+                <li>Bấm nút <strong>📥 Nạp clothes_date</strong> ở thanh bên trái — web tự đọc toàn bộ ID món đồ ngay trên trình duyệt (100% bảo mật, không gửi file lên mạng).</li>
+              </ol>
+            </details>
             <div class="wardrobe-bar">
               <input type="text" id="txtBrowseSearch" class="clean-input" placeholder="🔍 Nhập tên món đồ hoặc mã ID (VD: Sắc Màu Mùa Thu, 13346)..." />
               <select id="selBrowseCat" class="clean-select" style="max-width:200px">
