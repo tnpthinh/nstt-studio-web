@@ -11,76 +11,59 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
-<body>
+<body class="nstt-game-layout">
   <div class="app-shell">
-    <!-- ═══ SIDEBAR GỌN GÀNG — CHIA TỪNG NHÓM, TỪNG MỤC RÕ RÀNG ═══ -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-brand">
-        <div class="brand-crest">👑</div>
-        <div>
-          <div class="brand-name">Ngôi Sao Thời Trang</div>
-          <div class="brand-sub">Phòng Thay Đồ · Server VN</div>
+    <!-- ═══ THANH TRÊN SIÊU GỌN (THAY SIDEBAR CỒNG KỀNH) ═══ -->
+    <header class="game-topbar">
+      <div class="gt-left">
+        <button class="btn-icon mobile-only" id="btnMenuToggle">☰</button>
+        <div class="gt-brand">
+          <span class="gt-logo">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z"/></svg>
+          </span>
+          <span class="gt-title">NSTT Studio</span>
         </div>
+        <nav class="gt-nav" id="sidebar">
+          <button class="nav-item active" data-view="dressing">Phối Đồ</button>
+          <button class="nav-item" data-view="skills">Kỹ Năng</button>
+          <button class="nav-item" data-view="custom">Tự Nhập</button>
+          <button class="nav-item" data-view="arena17">17 Thi Đấu</button>
+          <button class="nav-item" data-view="events">Sự Kiện</button>
+          <button class="nav-item" data-view="wardrobe">Kho Đồ</button>
+        </nav>
       </div>
 
-      <div class="nav-group">
-        <div class="nav-label">PHÒNG THAY ĐỒ</div>
-        <button class="nav-item active" data-view="dressing"><span class="ni-ico">🎀</span>Phòng Thay Đồ (3.044 Ải)</button>
-        <button class="nav-item" data-view="skills"><span class="ni-ico">⚔️</span>Kỹ Năng · Da · So Địch</button>
-        <button class="nav-item" data-view="custom"><span class="ni-ico">🎚️</span>Tự Nhập Ải (NikkiCalc)</button>
-        <button class="nav-item" data-view="arena17"><span class="ni-ico">🏆</span>17 Chủ Đề Khu Thi Đấu</button>
-      </div>
-
-      <div class="nav-group">
-        <div class="nav-label">SỰ KIỆN &amp; TỦ ĐỒ</div>
-        <button class="nav-item" data-view="events"><span class="ni-ico">⏳</span>Sự Kiện &amp; Kim Cương</button>
-        <button class="nav-item" data-view="wardrobe"><span class="ni-ico">👗</span>Kho Đồ &amp; Tích Sở Hữu</button>
-        <label class="nav-item nav-upload" for="fileClothesDate">
-          <span class="ni-ico">📥</span>
-          <span id="lblSidebarWardrobe">Nạp clothes_date</span>
+      <div class="gt-right">
+        <div class="header-search-wrap">
+          <svg class="search-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="text" id="txtGlobalSearch" class="header-search" placeholder="Tìm 3.044 ải VN..." />
+        </div>
+        <button class="hdr-pill" id="btnHeaderCountdown" title="Reset server 05:00 & Sự kiện">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <strong id="hdrResetClock">--:--:--</strong>
+        </button>
+        <label class="hdr-pill upload-pill" for="fileClothesDate" title="Nạp file clothes_date từ game">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span id="lblWardrobePill">Tủ đồ</span>
+          <span id="lblSidebarWardrobe" class="hidden">Nạp clothes_date</span>
           <input id="fileClothesDate" type="file" hidden />
         </label>
-        <button class="nav-item hidden" id="btnClearWardrobe"><span class="ni-ico">✖</span>Quay lại Full Top 1</button>
-      </div>
-
-      <div class="nav-group">
-        <div class="nav-label">GIAO DIỆN VƯƠNG QUỐC</div>
-        <div class="nation-grid" id="nationGrid">
-          <button class="nation-dot active" data-nation="" title="Hồng Anh Đào (Giống Game)" style="--dot:#e56b9f">🌸</button>
-          <button class="nation-dot" data-nation="nation-diary" title="Nikki Diary (Xanh Mint)" style="--dot:#286e5b">🌿</button>
-          <button class="nation-dot" data-nation="nation-apple" title="Liên Bang Apple" style="--dot:#6d8a44">🍏</button>
-          <button class="nation-dot" data-nation="nation-lilith" title="Vương Quốc Lilith" style="--dot:#c05267">🎀</button>
-          <button class="nation-dot" data-nation="nation-cloud" title="Vân Đoan" style="--dot:#4a7d9d">☁️</button>
-          <button class="nation-dot" data-nation="nation-pigeon" title="Bồ Câu" style="--dot:#a94b56">🕊️</button>
-          <button class="nation-dot" data-nation="nation-wasteland" title="Hoang Mạc" style="--dot:#b98a3c">🏜️</button>
+        <button class="hdr-pill hidden" id="btnClearWardrobe" title="Quay lại Full Top 1">✕</button>
+        <div class="nation-grid compact-nations" id="nationGrid" title="Đổi màu giao diện">
+          <button class="nation-dot active" data-nation="" title="Hồng NSTT (Chuẩn Game)" style="--dot:#ee6c97"></button>
+          <button class="nation-dot" data-nation="nation-diary" title="Xanh Mint" style="--dot:#286e5b"></button>
+          <button class="nation-dot" data-nation="nation-cloud" title="Vân Đoan" style="--dot:#4a7d9d"></button>
+          <button class="nation-dot" data-nation="nation-lilith" title="Lilith" style="--dot:#c44e66"></button>
+          <button class="nation-dot" data-nation="nation-wasteland" title="Hoang Mạc" style="--dot:#c6862a"></button>
         </div>
+        <button id="btnDarkToggle" class="btn-icon-sm" title="Chế độ Đêm / Sáng">☾</button>
       </div>
+    </header>
 
-      <div class="sidebar-footer">
-        <button id="btnDarkToggle" class="btn-soft full">🌙 Chế độ Đêm Tinh Tú</button>
-      </div>
-    </aside>
-
-    <!-- ═══ KHUNG CHÍNH ═══ -->
+    <!-- ═══ KHUNG CHÍNH FULL-WIDTH ═══ -->
     <div class="main-wrap">
-      <!-- Top Bar siêu gọn kiểu game: Tìm ải + Đồng hồ Reset + Tủ đồ -->
-      <header class="top-header">
-        <button class="btn-icon mobile-only" id="btnMenuToggle">☰</button>
-        <div class="header-search-wrap">
-          <span class="search-ico">🔍</span>
-          <input type="text" id="txtGlobalSearch" class="header-search" placeholder="Tìm nhanh trong 3.044 ải VN (VD: 8-5, Đấu Hội, Công Viên)..." />
-        </div>
-        <div class="header-pills">
-          <button class="hdr-pill" id="btnHeaderCountdown" title="Mở trang Đếm Ngược Sự Kiện">
-            <span>🌅 Reset 05:00:</span>
-            <strong id="hdrResetClock">--:--:--</strong>
-          </button>
-          <span class="hdr-pill accent" id="lblWardrobePill">🏆 Full Top 1</span>
-        </div>
-      </header>
-
       <main class="content">
         <!-- ══════════ MỤC 1: PHÒNG THAY ĐỒ GIỐNG HỆT GAME NSTT ══════════ -->
         <section class="view active" id="view-dressing">
@@ -164,19 +147,52 @@
                 <div id="wardrobeGroupedList" class="w-scroll-list"></div>
               </div>
 
-              <!-- Thanh Dọc 10 Danh Mục Hồng San Hô Giống Hệt Game NSTT -->
+              <!-- Thanh Dọc 10 Danh Mục Hồng San Hô + Icon SVG Chuẩn Game NSTT -->
               <nav class="nstt-right-ribbon" id="catRibbon" title="10 danh mục tủ đồ Ngôi Sao Thời Trang">
-                <button class="r-cat active" data-cat="all"><span>✨</span><em>Tất cả</em></button>
-                <button class="r-cat" data-cat="hair"><span>💇‍♀️</span><em>Tóc</em></button>
-                <button class="r-cat" data-cat="dress"><span>👗</span><em>Đầm</em></button>
-                <button class="r-cat" data-cat="coat"><span>🧥</span><em>Khoác</em></button>
-                <button class="r-cat" data-cat="top"><span>👚</span><em>Áo</em></button>
-                <button class="r-cat" data-cat="bottom"><span>👖</span><em>Quần</em></button>
-                <button class="r-cat" data-cat="hosiery"><span>🧦</span><em>Vớ</em></button>
-                <button class="r-cat" data-cat="shoes"><span>👠</span><em>Giày</em></button>
-                <button class="r-cat" data-cat="accessory"><span>💎</span><em>T.sức</em></button>
-                <button class="r-cat" data-cat="makeup"><span>💄</span><em>Mặt</em></button>
-                <button class="r-cat" data-cat="spirit"><span>🦋</span><em>Hồn</em></button>
+                <button class="r-cat active" data-cat="all">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l2.2 5.5L20 10.5l-5.8 2L12 18l-2.2-5.5L4 10.5l5.8-2L12 3z"/></svg>
+                  <em>Tất cả</em>
+                </button>
+                <button class="r-cat" data-cat="hair">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 19c-1-3-1.5-6-1-9a7 7 0 0 1 14 0c.5 3 0 6-1 9"/><path d="M8 10c1.5 1.2 6.5 1.2 8 0"/><path d="M9 19c-.5-2-.5-4 0-6M15 19c.5-2 .5-4 0-6"/></svg>
+                  <em>Tóc</em>
+                </button>
+                <button class="r-cat" data-cat="dress">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 4l3 2 3-2 1.5 4L14 11l5 9H5l5-9-2.5-3L9 4z"/></svg>
+                  <em>Đầm</em>
+                </button>
+                <button class="r-cat" data-cat="coat">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 4l4 3 4-3 4 4-2 3-2-1v10H8V10l-2 1-2-3 4-4z"/><path d="M12 7v13"/></svg>
+                  <em>Khoác</em>
+                </button>
+                <button class="r-cat" data-cat="top">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 4c1 2 7 2 8 0l4 4-2.5 3-1.5-1v9H8v-9l-1.5 1L4 8l4-4z"/></svg>
+                  <em>Áo</em>
+                </button>
+                <button class="r-cat" data-cat="bottom">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 5h10l3 14H4L7 5z"/><path d="M12 5v14"/></svg>
+                  <em>Quần</em>
+                </button>
+                <button class="r-cat" data-cat="hosiery">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 4h6v8l3 4a2.5 2.5 0 0 1-2 4h-5a3 3 0 0 1-3-3v-4l1-9z"/></svg>
+                  <em>Vớ</em>
+                </button>
+                <button class="r-cat" data-cat="shoes">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 17h14c1 0 1.5-1 .8-1.8L15 11l-3-5-2 1 1 5-6 3v2z"/><path d="M6 17v3"/></svg>
+                  <em>Giày</em>
+                </button>
+                <button class="r-cat" data-cat="accessory">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 16l2-8 6 4 6-4 2 8H4z"/><circle cx="12" cy="7" r="1.2" fill="currentColor"/></svg>
+                  <em>T.sức</em>
+                </button>
+                <button class="r-cat" data-cat="makeup">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 13h6v7H9z"/><path d="M10 13V7l4-3v9"/></svg>
+                  <em>Mặt</em>
+                </button>
+                <button class="r-cat" data-cat="spirit">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 12C9 6 4 6 4 10s4 5 8 2c4 3 8 2 8-2s-5-4-8 2z"/><path d="M12 12c-2 2-5 6-2 7s2-4 2-7c0 3-1 8 2 7s0-5-2-7z"/></svg>
+                  <em>Hồn</em>
+                </button>
               </nav>
             </div>
           </div>

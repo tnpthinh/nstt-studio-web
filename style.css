@@ -751,3 +751,111 @@ body {
   padding: 8px 5px !important;
 }
 .r-cat.active { box-shadow: none !important; }
+
+/* ═══ v8 AUTHENTIC NSTT GAME EDITION (NO SIDEBAR · SVG ICONS · GAME COLORS) ═══ */
+body.nstt-game-layout {
+  --bg: #fdf5f8;
+  --bg2: #fae6ee;
+  --panel2: #ffffff;
+  --ink: #5a3849;
+  --muted: #987487;
+  --accent: #ee6c97;
+  --accent-deep: #d64b7c;
+  --gold: #cfa052;
+  --line: #f1d8e3;
+  --line-gold: #e8cb99;
+}
+body.nstt-game-layout.dark {
+  --bg: #171116; --bg2: #231921; --panel2: #241a22;
+  --ink: #f8e8f0; --muted: #b898aa; --accent: #f07ea6; --accent-deep: #e05b8b;
+  --line: #3e2b38; --line-gold: #6d5336;
+}
+body.nstt-game-layout .app-shell {
+  flex-direction: column !important;
+  min-height: 100vh;
+}
+.game-topbar {
+  height: 54px; position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 20px; background: var(--panel2); border-bottom: 1px solid var(--line);
+}
+.gt-left, .gt-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gt-brand { display: flex; align-items: center; gap: 8px; margin-right: 6px; white-space: nowrap; }
+.gt-logo {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--accent), var(--accent-deep)); color: #fff;
+}
+.gt-title { font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 700; color: var(--ink); }
+
+.gt-nav { display: flex; align-items: center; gap: 3px; }
+.gt-nav .nav-item {
+  padding: 6px 12px !important; border-radius: 99px !important; font-size: 12.8px !important;
+  font-weight: 600 !important; color: var(--muted); border: 1px solid transparent !important;
+  background: transparent !important; box-shadow: none !important; white-space: nowrap;
+}
+.gt-nav .nav-item:hover { transform: none !important; color: var(--ink); background: var(--bg2) !important; }
+.gt-nav .nav-item.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-deep)) !important;
+  color: #fff !important; border-color: transparent !important;
+}
+.gt-nav .nav-item.active::before { display: none !important; }
+
+.game-topbar .header-search-wrap { width: 195px; max-width: 195px; }
+.game-topbar .header-search { padding: 6px 12px 6px 30px; font-size: 12.2px; background: var(--bg); }
+.game-topbar .search-ico { left: 10px; color: var(--muted); opacity: 0.9; }
+.game-topbar .hdr-pill { padding: 5px 10px; font-size: 11.8px; gap: 5px; background: var(--bg); }
+.game-topbar .upload-pill { background: color-mix(in srgb, var(--accent) 12%, var(--panel2)); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); color: var(--accent-deep); }
+.compact-nations { gap: 5px !important; padding: 0 2px !important; }
+.compact-nations .nation-dot {
+  width: 16px !important; height: 16px !important; background: var(--dot) !important;
+  border: 2px solid var(--panel2) !important; box-shadow: 0 0 0 1px var(--line) !important;
+}
+.compact-nations .nation-dot.active { box-shadow: 0 0 0 2px var(--dot) !important; transform: scale(1.12); }
+.btn-icon-sm {
+  width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--bg); cursor: pointer; display: grid; place-items: center; font-size: 14px;
+}
+.btn-icon-sm:hover { border-color: var(--accent); color: var(--accent-deep); }
+
+body.nstt-game-layout .content { max-width: 1320px !important; padding: 14px 22px 28px !important; }
+body.nstt-game-layout .game-room { height: calc(100vh - 134px) !important; min-height: 560px !important; gap: 16px !important; }
+body.nstt-game-layout .nikki-stage-card {
+  background: linear-gradient(180deg, #fffcfd 0%, var(--bg) 100%) !important;
+  border: 1.5px solid var(--line-gold) !important;
+}
+body.nstt-game-layout.dark .nikki-stage-card {
+  background: linear-gradient(180deg, #271c25 0%, #1d141c 100%) !important;
+}
+
+/* Thanh Dọc 10 Danh Mục Hồng San Hô Chuẩn Hệt Game Ngôi Sao Thời Trang */
+body.nstt-game-layout .nstt-wardrobe-card {
+  grid-template-columns: 1fr 64px !important;
+  border: 1.5px solid var(--line) !important;
+}
+body.nstt-game-layout .nstt-right-ribbon {
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%) !important;
+  border-left: none !important;
+  padding: 6px 4px !important;
+  gap: 2px !important;
+}
+body.nstt-game-layout .r-cat {
+  color: rgba(255, 255, 255, 0.88) !important;
+  border-radius: 10px !important;
+  padding: 6px 2px !important;
+  gap: 2px !important;
+}
+body.nstt-game-layout .r-cat svg { display: block; stroke: currentColor; }
+body.nstt-game-layout .r-cat em { font-size: 9.5px !important; font-weight: 700 !important; letter-spacing: 0.01em; }
+body.nstt-game-layout .r-cat:hover { background: rgba(255, 255, 255, 0.16) !important; color: #fff !important; }
+body.nstt-game-layout .r-cat.active {
+  background: #fff9fb !important;
+  color: var(--accent-deep) !important;
+  box-shadow: 0 3px 10px rgba(120, 20, 60, 0.2) !important;
+}
+
+@media (max-width: 1020px) {
+  .gt-nav { display: none; position: fixed; top: 54px; left: 0; right: 0; background: var(--panel2); padding: 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; z-index: 50; }
+  .gt-nav.open { display: flex; }
+  .mobile-only { display: inline-grid !important; }
+  .compact-nations { display: none !important; }
+}
