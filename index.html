@@ -7,35 +7,37 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="NSTT Studio" />
-  <title>Ngôi Sao Thời Trang • Stylist Studio</title>
+  <title>Ngôi Sao Thời Trang • Phòng Thay Đồ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
-  <div class="sakura-petals" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="sakura-petals" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
   <div class="app-shell">
-    <!-- ═══ LEFT FIXED SIDEBAR (Chuẩn Stylist Encyclopedia · 264px) ═══ -->
+    <!-- ═══ SIDEBAR GỌN GÀNG — CHIA TỪNG NHÓM, TỪNG MỤC RÕ RÀNG ═══ -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div class="brand-crest">👑</div>
         <div>
-          <div class="brand-name">Stylist Studio</div>
-          <div class="brand-sub">Ngôi Sao Thời Trang · VN</div>
+          <div class="brand-name">Ngôi Sao Thời Trang</div>
+          <div class="brand-sub">Phòng Thay Đồ · Server VN</div>
         </div>
       </div>
 
       <div class="nav-group">
-        <div class="nav-label">PHỐI ĐỒ &amp; TÍNH ĐIỂM</div>
-        <button class="nav-item active" data-view="optimizer"><span class="ni-ico">✨</span>Phối Đồ 3.044 Ải</button>
+        <div class="nav-label">PHÒNG THAY ĐỒ</div>
+        <button class="nav-item active" data-view="dressing"><span class="ni-ico">🎀</span>Phòng Thay Đồ (3.044 Ải)</button>
+        <button class="nav-item" data-view="skills"><span class="ni-ico">⚔️</span>Kỹ Năng · Da · So Địch</button>
         <button class="nav-item" data-view="custom"><span class="ni-ico">🎚️</span>Tự Nhập Ải (NikkiCalc)</button>
         <button class="nav-item" data-view="arena17"><span class="ni-ico">🏆</span>17 Chủ Đề Khu Thi Đấu</button>
       </div>
 
       <div class="nav-group">
-        <div class="nav-label">NIKKI DIARY · SỔ CỦA TÔI</div>
-        <button class="nav-item" data-view="diary"><span class="ni-ico">💎</span>Sổ Kim Cương &amp; Việc Ngày</button>
+        <div class="nav-label">SỰ KIỆN &amp; TỦ ĐỒ</div>
+        <button class="nav-item" data-view="events"><span class="ni-ico">⏳</span>Sự Kiện &amp; Kim Cương</button>
         <button class="nav-item" data-view="wardrobe"><span class="ni-ico">👗</span>Kho Đồ &amp; Tích Sở Hữu</button>
         <label class="nav-item nav-upload" for="fileClothesDate">
           <span class="ni-ico">📥</span>
@@ -46,258 +48,285 @@
       </div>
 
       <div class="nav-group">
-        <div class="nav-label">7 VƯƠNG QUỐC &amp; NHẬT KÝ</div>
+        <div class="nav-label">GIAO DIỆN VƯƠNG QUỐC</div>
         <div class="nation-grid" id="nationGrid">
-          <button class="nation-dot active" data-nation="" title="Miraland (Hồng Anh Đào)" style="--dot:#df77a6">🌸</button>
-          <button class="nation-dot" data-nation="nation-diary" title="Nikki Diary (Xanh Ngọc Mint)" style="--dot:#286e5b">🌿</button>
+          <button class="nation-dot active" data-nation="" title="Hồng Anh Đào (Giống Game)" style="--dot:#e56b9f">🌸</button>
+          <button class="nation-dot" data-nation="nation-diary" title="Nikki Diary (Xanh Mint)" style="--dot:#286e5b">🌿</button>
           <button class="nation-dot" data-nation="nation-apple" title="Liên Bang Apple" style="--dot:#6d8a44">🍏</button>
           <button class="nation-dot" data-nation="nation-lilith" title="Vương Quốc Lilith" style="--dot:#c05267">🎀</button>
-          <button class="nation-dot" data-nation="nation-cloud" title="Đế Quốc Vân Đoan" style="--dot:#4a7d9d">☁️</button>
-          <button class="nation-dot" data-nation="nation-pigeon" title="Vương Quốc Bồ Câu" style="--dot:#a94b56">🕊️</button>
-          <button class="nation-dot" data-nation="nation-north" title="Bắc Địa" style="--dot:#6f8153">⚔️</button>
+          <button class="nation-dot" data-nation="nation-cloud" title="Vân Đoan" style="--dot:#4a7d9d">☁️</button>
+          <button class="nation-dot" data-nation="nation-pigeon" title="Bồ Câu" style="--dot:#a94b56">🕊️</button>
           <button class="nation-dot" data-nation="nation-wasteland" title="Hoang Mạc" style="--dot:#b98a3c">🏜️</button>
         </div>
       </div>
 
       <div class="sidebar-footer">
         <button id="btnDarkToggle" class="btn-soft full">🌙 Chế độ Đêm Tinh Tú</button>
-        <div class="sidebar-stats" id="lblSidebarStats">3.044 ải VN · 4.115 món Top</div>
       </div>
     </aside>
 
-    <!-- ═══ MAIN CONTENT AREA ═══ -->
+    <!-- ═══ KHUNG CHÍNH ═══ -->
     <div class="main-wrap">
-      <!-- Clean Minimal Top Header (64px) -->
+      <!-- Top Bar siêu gọn kiểu game: Tìm ải + Đồng hồ Reset + Tủ đồ -->
       <header class="top-header">
         <button class="btn-icon mobile-only" id="btnMenuToggle">☰</button>
         <div class="header-search-wrap">
           <span class="search-ico">🔍</span>
-          <input type="text" id="txtGlobalSearch" class="header-search" placeholder="Tìm nhanh trong 3.044 ải VN (VD: 8-5, Đấu Hội, Công Viên, Mùa Thu)..." />
+          <input type="text" id="txtGlobalSearch" class="header-search" placeholder="Tìm nhanh trong 3.044 ải VN (VD: 8-5, Đấu Hội, Công Viên)..." />
         </div>
-        <div class="header-right">
-          <span class="pill-status" id="lblWardrobePill">🏆 Full Đồ Top 1</span>
+        <div class="header-pills">
+          <button class="hdr-pill" id="btnHeaderCountdown" title="Mở trang Đếm Ngược Sự Kiện">
+            <span>🌅 Reset 05:00:</span>
+            <strong id="hdrResetClock">--:--:--</strong>
+          </button>
+          <span class="hdr-pill accent" id="lblWardrobePill">🏆 Full Top 1</span>
         </div>
       </header>
 
       <main class="content">
-        <!-- ══════════ LIVE EVENT & SERVER RESET COUNTDOWN RIBBON (CẬP NHẬT MỖI GIÂY) ══════════ -->
-        <div class="countdown-banner" id="countdownBanner">
-          <div class="cd-block cd-reset">
-            <div class="cd-tag">🌅 RESET NGÀY SERVER VN (05:00)</div>
-            <div class="cd-clock" id="cdServerReset">--:--:--</div>
-          </div>
-          <div class="cd-divider"></div>
-          <div class="cd-events-strip" id="cdEventsStrip">
-            <!-- Live ticking event countdown pills rendered here -->
-          </div>
-          <button class="btn-soft cd-add-btn" id="btnJumpAddEvent" title="Thêm hoặc chỉnh ngày kết thúc sự kiện">+ Đếm ngược SK</button>
-        </div>
-
-        <!-- ══════════ VIEW 1: PHỐI ĐỒ 3.044 ẢI (CLEAN EDITORIAL LAYOUT) ══════════ -->
-        <section class="view active" id="view-optimizer">
-          <!-- Stage Hero Banner -->
-          <div class="hero-card">
-            <div class="hero-top">
-              <div>
-                <div class="eyebrow" id="lblStageEyebrow">⚔️ ĐẤU HỘI · SERVER VN</div>
-                <h1 class="hero-title" id="lblStageTitle">Ảo Ảnh Vương</h1>
-              </div>
-              <div class="hero-actions">
-                <button id="btnSaveOutfitDiary" class="btn-soft">⭐ Lưu vào Sổ</button>
-                <button id="btnCopyReport" class="btn-primary">📋 Copy Báo Cáo</button>
-                <button id="btnOptAcc" class="btn-soft" title="Kiểm tra đường cong Phạt Phụ Kiện">🔥 Tối ưu PK</button>
-              </div>
-            </div>
-
-            <!-- Clean Mode Pills -->
-            <div class="chip-bar" id="catChips">
-              <button class="chip active" data-cat="⚔️ Đấu Hội">⚔️ Đấu Hội</button>
-              <button class="chip" data-cat="🏆 Khu Thi Đấu">🏆 Khu Thi Đấu</button>
-              <button class="chip" data-cat="🤝 Hội Stylist (Ủy Thác)">🤝 Hội Stylist</button>
-              <button class="chip" data-cat="📖 Quyển 1">📖 Quyển 1</button>
-              <button class="chip" data-cat="📖 Quyển 2">📖 Quyển 2</button>
-              <button class="chip" data-cat="📖 Quyển 3">📖 Quyển 3</button>
-              <button class="chip" data-cat="✨ Hội Dệt Giấc Mơ">✨ Dệt Mơ</button>
-              <button class="chip" data-cat="🎪 Sự kiện & Khác">🎪 Sự Kiện</button>
-            </div>
-
-            <!-- Clean 2-Dropdown Stage Picker -->
-            <div class="picker-row">
-              <select id="selChapter" class="clean-select"></select>
-              <select id="selStage" class="clean-select"></select>
-            </div>
-
-            <!-- 5 Attribute Weight Gems -->
-            <div class="attr-gems" id="attrGemsWrap"></div>
+        <!-- ══════════ MỤC 1: PHÒNG THAY ĐỒ GIỐNG HỆT GAME NSTT ══════════ -->
+        <section class="view active" id="view-dressing">
+          <!-- Thanh chọn ải 1 dòng gọn gàng -->
+          <div class="stage-bar">
+            <select id="selCategory" class="game-select" style="max-width:190px">
+              <option value="⚔️ Đấu Hội">⚔️ Đấu Hội</option>
+              <option value="🏆 Khu Thi Đấu">🏆 Khu Thi Đấu</option>
+              <option value="🤝 Hội Stylist (Ủy Thác)">🤝 Hội Stylist</option>
+              <option value="📖 Quyển 1">📖 Quyển 1</option>
+              <option value="📖 Quyển 2">📖 Quyển 2</option>
+              <option value="📖 Quyển 3">📖 Quyển 3</option>
+              <option value="✨ Hội Dệt Giấc Mơ">✨ Dệt Mơ</option>
+              <option value="🎪 Sự kiện & Khác">🎪 Sự Kiện</option>
+            </select>
+            <select id="selChapter" class="game-select" style="max-width:210px"></select>
+            <select id="selStage" class="game-select" style="flex:1"></select>
+            <button id="btnSaveOutfitDiary" class="btn-soft" title="Lưu bộ đồ này vào Sổ">⭐ Lưu</button>
+            <button id="btnCopyReport" class="btn-primary">📋 Copy</button>
           </div>
 
-          <!-- 3-Column Clean Score KPI Strip -->
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-label">👗 ĐIỂM GỐC BỘ ĐỒ</div>
-              <div class="kpi-value emerald" id="valBaseScore">—</div>
-              <div class="kpi-sub" id="valAccMeta">0 món · Hệ số PK: 1.0×</div>
-              <label class="clean-switch">
-                <input type="checkbox" id="chkNoSkin" />
-                <span class="sw-track"></span>
-                <span>🧬 Dáng đặc biệt (Bỏ ô Da)</span>
-              </label>
-              <div class="kpi-note" id="lblPoseAdvice">Dáng đặc biệt chỉ gỡ ô Da.</div>
-            </div>
-
-            <div class="kpi-card kpi-highlight">
-              <div class="kpi-label">🔥 MAX SKILL (💋 MI GIÓ + 😊 MỈM CƯỜI)</div>
-              <div class="kpi-value gold" id="valMaxScore">—</div>
-              <div class="kpi-sub" id="valSkillSub">Sàn: — · Trung bình: —</div>
-              <div class="game-orbs-row" title="4 ô kỹ năng trận đấu NSTT">
-                <div class="g-orb g-pink"><span>😊</span><em>Ô1 Cười</em></div>
-                <div class="g-orb g-sky"><span>🛡️</span><em>Ô2 Miễn</em></div>
-                <div class="g-orb g-violet"><span>🎀</span><em>Ô3 Ngủ</em></div>
-                <div class="g-orb g-rose"><span>💋</span><em>Ô4 Mi Gió</em></div>
+          <!-- Bố cục 2 cột chuẩn Game NSTT: Trái = Sân Khấu Nikki | Phải = Tủ Đồ 10 Mục -->
+          <div class="game-room">
+            <!-- CỘT TRÁI: SÂN KHẤU NIKKI -->
+            <div class="nikki-stage-card">
+              <div class="stage-ribbon">
+                <span class="stage-ribbon-title" id="lblStageTitle">0-1 — Ảo Ảnh Vương</span>
+                <span class="stage-ribbon-sub" id="lblStageSub">⚔️ Đấu Hội</span>
               </div>
-              <div class="skill-controls">
-                <select id="selCharmLv" class="mini-select" title="Cấp 💋 Mi Gió (Ô 4)"></select>
-                <select id="selSmileLv" class="mini-select" title="Cấp 😊 Mỉm Cười (Ô 1)"></select>
-                <select id="selSmileCasts" class="mini-select">
-                  <option value="2">2× Mỉm Cười</option>
-                  <option value="1">1× Mỉm Cười</option>
-                </select>
-                <select id="selGuildBonus" class="mini-select">
-                  <option value="0">Hội +0%</option>
-                  <option value="5">Hội +5%</option>
-                  <option value="10">Hội +10%</option>
-                  <option value="15">Hội +15%</option>
-                  <option value="20">Hội +20%</option>
-                </select>
-              </div>
-              <div class="timing-tip" id="lblTimingGuide">🎯 Chọn ải để xem mẹo chồng 💋 + 😊</div>
-            </div>
 
-            <div class="kpi-card">
-              <div class="kpi-label">📊 PHÂN BỔ 5 THUỘC TÍNH &amp; SO ĐỊCH</div>
-              <div id="attrScoreBars" class="bars-wrap"></div>
-              <div class="enemy-row">
-                <input type="number" id="txtEnemyScore" class="clean-input" placeholder="⚔️ Nhập điểm địch (VD: 110000)" />
-                <span class="verdict" id="lblWinVerdict"></span>
-              </div>
-            </div>
-          </div>
+              <!-- 5 Viên Ngọc Thuộc Tính (Chuẩn thứ tự 5 cặp) -->
+              <div class="attr-gems" id="attrGemsWrap"></div>
 
-          <!-- Clean 2-Column Workspace: Outfit List (Left) + Selected Item & Top 20 Swap (Right) -->
-          <div class="workspace-grid">
-            <div class="panel-card">
-              <div class="panel-head">
-                <div>
-                  <h3>👗 Bộ Đồ Điểm Cao Nhất (<span id="cntOutfit">0</span> món)</h3>
-                  <p class="muted">Click vào bất kỳ món nào để xem ảnh HD &amp; Top 20 món thay thế (NikkiCalc)</p>
-                </div>
-                <div class="seg-group" id="outfitFilterGroup">
-                  <button class="seg active" data-f="all">Tất cả</button>
-                  <button class="seg" data-f="core">Đồ chính</button>
-                  <button class="seg" data-f="acc">Phụ kiện</button>
-                </div>
-              </div>
-              <div id="outfitList" class="item-list"></div>
-            </div>
-
-            <div class="panel-card detail-sticky">
-              <div class="preview-box">
-                <div class="preview-img-wrap">
-                  <img id="imgHeroArtwork" src="" alt="Trang phục" />
-                </div>
-                <div class="preview-info">
-                  <span class="slot-badge" id="lblPreviewSlot">Tóc</span>
-                  <h3 id="lblPreviewName">Chọn 1 món đồ</h3>
-                  <div class="preview-meta" id="lblPreviewMeta">★★★★★ · #—</div>
-                  <div class="preview-attrs" id="wrapPreviewAttrs"></div>
+              <!-- Bục Trưng Bày Ảnh HD -->
+              <div class="pedestal-wrap">
+                <div class="pedestal-glow"></div>
+                <img id="imgHeroArtwork" src="" alt="Trang phục NSTT" />
+                <div class="pedestal-info">
+                  <span class="slot-tag" id="lblPreviewSlot">Tóc</span>
+                  <div class="pedestal-name" id="lblPreviewName">Chọn 1 món ở tủ đồ bên phải</div>
+                  <div class="pedestal-hearts" id="lblPreviewMeta">♥♥♥♥♥ · #—</div>
+                  <div class="pedestal-attrs" id="wrapPreviewAttrs"></div>
                 </div>
               </div>
 
-              <div class="alt-head">
-                <h4 id="lblAltTitle">🏆 Top 20 Thay Thế Ô Này</h4>
-                <label class="owned-toggle">
-                  <input type="checkbox" id="chkAltOwned" />
-                  <span>✅ Chỉ đồ có</span>
-                </label>
+              <!-- Đáy Sân Khấu: 2 Ô Điểm Gọn + Nút nhảy sang Kỹ Năng -->
+              <div class="stage-score-footer">
+                <div class="sf-box">
+                  <span class="sf-lbl">👗 Điểm Gốc</span>
+                  <strong class="sf-val green" id="valBaseScore">—</strong>
+                </div>
+                <div class="sf-box gold">
+                  <span class="sf-lbl">🔥 MAX (💋+😊)</span>
+                  <strong class="sf-val amber" id="valMaxScore">—</strong>
+                </div>
+                <button class="btn-stage-skill" id="btnGoSkills">⚔️ Kỹ năng &amp; Bỏ Da ▸</button>
               </div>
-              <div id="altList" class="item-list alt-scroll"></div>
+              <div class="stage-tip-line" id="lblStageTipShort">🎯 Chọn ải để xem mẹo tung 💋 Mi Gió + 😊 Mỉm Cười</div>
+            </div>
+
+            <!-- CỘT PHẢI: TỦ ĐỒ GIỐNG HỆT GAME NSTT (NHÓM MỤC + THANH DỌC 10 DANH MỤC) -->
+            <div class="nstt-wardrobe-card">
+              <div class="wardrobe-body">
+                <div class="w-top-tabs">
+                  <button class="w-tab active" data-wtab="outfit" id="tabBtnOutfit">👗 Đang Mặc (<span id="cntOutfit">0</span>)</button>
+                  <button class="w-tab" data-wtab="alts" id="tabBtnAlts">🔄 Top 20 Ô Này</button>
+                  <label class="w-owned-chk" title="Chỉ hiện món đã có trong tủ đồ">
+                    <input type="checkbox" id="chkAltOwned" />
+                    <span>✅ Có</span>
+                  </label>
+                </div>
+
+                <!-- Danh sách món đồ chia theo nhóm (Đồ Chính / Trang Sức) -->
+                <div id="wardrobeGroupedList" class="w-scroll-list"></div>
+              </div>
+
+              <!-- Thanh Dọc 10 Danh Mục Hồng San Hô Giống Hệt Game NSTT -->
+              <nav class="nstt-right-ribbon" id="catRibbon" title="10 danh mục tủ đồ Ngôi Sao Thời Trang">
+                <button class="r-cat active" data-cat="all"><span>✨</span><em>Tất cả</em></button>
+                <button class="r-cat" data-cat="hair"><span>💇‍♀️</span><em>Tóc</em></button>
+                <button class="r-cat" data-cat="dress"><span>👗</span><em>Đầm</em></button>
+                <button class="r-cat" data-cat="coat"><span>🧥</span><em>Khoác</em></button>
+                <button class="r-cat" data-cat="top"><span>👚</span><em>Áo</em></button>
+                <button class="r-cat" data-cat="bottom"><span>👖</span><em>Quần</em></button>
+                <button class="r-cat" data-cat="hosiery"><span>🧦</span><em>Vớ</em></button>
+                <button class="r-cat" data-cat="shoes"><span>👠</span><em>Giày</em></button>
+                <button class="r-cat" data-cat="accessory"><span>💎</span><em>T.sức</em></button>
+                <button class="r-cat" data-cat="makeup"><span>💄</span><em>Mặt</em></button>
+                <button class="r-cat" data-cat="spirit"><span>🦋</span><em>Hồn</em></button>
+              </nav>
             </div>
           </div>
         </section>
 
-        <!-- ══════════ VIEW 2: TỰ NHẬP ẢI (NIKKICALC CUSTOM WEIGHTS) ══════════ -->
-        <section class="view" id="view-custom">
-          <div class="hero-card">
-            <div class="eyebrow">🎚️ NIKKICALC CUSTOM CALCULATOR</div>
-            <h1 class="hero-title">Tự Nhập Trọng Số 5 Thuộc Tính</h1>
-            <p class="muted">Dùng cho sự kiện mới hoặc chủ đề chưa có trong danh sách 3.044 ải. Kết quả sẽ tự động hiển thị ở trang Phối Đồ.</p>
+        <!-- ══════════ MỤC 2: KỸ NĂNG (💋+😊) · DÁNG ĐẶC BIỆT (DA) · SO ĐỊCH ══════════ -->
+        <section class="view" id="view-skills">
+          <div class="clean-card">
+            <div class="card-head-row">
+              <div>
+                <div class="eyebrow">⚔️ MÔ PHỎNG TRẬN ĐẤU NSTT</div>
+                <h2 class="sec-title" id="lblSkillStageName">Kỹ Năng &amp; Phân Tích Điểm</h2>
+              </div>
+              <button class="btn-soft" id="btnBackDressing">◂ Về Phòng Thay Đồ</button>
+            </div>
 
+            <!-- 4 Quả Cầu Kỹ Năng Tròn Giống Game -->
+            <div class="battle-orbs-panel">
+              <div class="orb-item">
+                <div class="orb-ball pink">😊</div>
+                <div class="orb-title">Ô 1 · Mỉm Cười</div>
+                <select id="selSmileLv" class="clean-select sm"></select>
+              </div>
+              <div class="orb-item">
+                <div class="orb-ball sky">🛡️</div>
+                <div class="orb-title">Ô 2 · Miễn/KK</div>
+                <span class="orb-pill">Phòng thủ</span>
+              </div>
+              <div class="orb-item">
+                <div class="orb-ball violet">🎀</div>
+                <div class="orb-title">Ô 3 · Ngủ/Giải Ngủ</div>
+                <span class="orb-pill">Khống chế</span>
+              </div>
+              <div class="orb-item">
+                <div class="orb-ball rose">💋</div>
+                <div class="orb-title">Ô 4 · Mi Gió</div>
+                <select id="selCharmLv" class="clean-select sm"></select>
+              </div>
+            </div>
+
+            <div class="skill-settings-row">
+              <select id="selSmileCasts" class="clean-select sm">
+                <option value="2">🔁 Tung 2× Mỉm Cười (Chuẩn CD 10s)</option>
+                <option value="1">🔁 Tung 1× Mỉm Cười</option>
+              </select>
+              <select id="selGuildBonus" class="clean-select sm">
+                <option value="0">🏛️ Sách Hội Stylist: +0%</option>
+                <option value="5">🏛️ Sách Hội Stylist: +5%</option>
+                <option value="10">🏛️ Sách Hội Stylist: +10%</option>
+                <option value="15">🏛️ Sách Hội Stylist: +15%</option>
+                <option value="20">🏛️ Sách Hội Stylist: +20%</option>
+              </select>
+            </div>
+
+            <!-- 3 Kịch Bản Điểm: Sàn / TB / MAX -->
+            <div class="scenario-grid">
+              <div class="sc-box"><span>🌧️ Sàn (Xấu nhất)</span><strong id="valMinScore">—</strong></div>
+              <div class="sc-box"><span>⚖️ Trung Bình (TB)</span><strong id="valAvgScore">—</strong></div>
+              <div class="sc-box highlight"><span>🔥 MAX Skill (💋+😊)</span><strong id="valMaxScore2">—</strong></div>
+            </div>
+            <div class="timing-box" id="lblTimingGuide">🎯 Chọn ải để xem chiến thuật tung skill</div>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- Nhóm A: Phân bổ 5 thuộc tính & So điểm địch -->
+            <div class="clean-card">
+              <h3 class="sub-title">📊 Phân Bổ 5 Thuộc Tính &amp; So Điểm Địch</h3>
+              <div id="attrScoreBars" class="bars-wrap"></div>
+              <div class="enemy-box">
+                <input type="number" id="txtEnemyScore" class="clean-input" placeholder="⚔️ Nhập điểm đối thủ (VD: 110000)" />
+                <span class="verdict" id="lblWinVerdict"></span>
+              </div>
+            </div>
+
+            <!-- Nhóm B: Dáng Đặc Biệt (Bỏ Da) & Phạt Phụ Kiện -->
+            <div class="clean-card">
+              <h3 class="sub-title">🧬 Dáng Đặc Biệt (Da) &amp; Tối Ưu Phụ Kiện</h3>
+              <label class="clean-switch" style="margin:10px 0">
+                <input type="checkbox" id="chkNoSkin" />
+                <span class="sw-track"></span>
+                <span>Bật chế độ Dáng đặc biệt (Chỉ gỡ ô Da)</span>
+              </label>
+              <p class="muted" id="lblPoseAdvice">Dáng đặc biệt chỉ gỡ ô Da, không gỡ phụ kiện khác.</p>
+              <div class="pk-row">
+                <span class="muted" id="valAccMeta">Phụ kiện: —</span>
+                <button id="btnOptAcc" class="btn-primary">🔥 Tối Ưu Số Phụ Kiện</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══════════ MỤC 3: TỰ NHẬP ẢI (NIKKICALC) ══════════ -->
+        <section class="view" id="view-custom">
+          <div class="clean-card">
+            <div class="eyebrow">🎚️ NIKKICALC CUSTOM CALCULATOR</div>
+            <h2 class="sec-title">Tự Nhập Trọng Số 5 Cặp Thuộc Tính</h2>
+            <p class="muted">Chuẩn thứ tự: Quý Phái/Đơn Giản · Thanh Lịch/Năng Động · Trưởng Thành/Dễ Thương · Gợi Cảm/Trong Sáng · Giữ Ấm/Mát Mẻ.</p>
             <div class="custom-grid">
-              <div class="custom-card">
-                <label>Cặp 1 (Quý Phái / Đơn Giản)</label>
+              <div class="custom-box">
+                <label>1. Quý Phái / Đơn Giản</label>
                 <div class="custom-row">
                   <select id="cwPair0" class="clean-select"><option value="0">Quý Phái</option><option value="1" selected>Đơn Giản</option></select>
                   <input id="cwVal0" type="number" class="clean-input num" value="30" min="0" max="100" />
                 </div>
               </div>
-              <div class="custom-card">
-                <label>Cặp 2 (Thanh Lịch / Năng Động)</label>
+              <div class="custom-box">
+                <label>2. Thanh Lịch / Năng Động</label>
                 <div class="custom-row">
                   <select id="cwPair1" class="clean-select"><option value="2" selected>Thanh Lịch</option><option value="3">Năng Động</option></select>
                   <input id="cwVal1" type="number" class="clean-input num" value="35" min="0" max="100" />
                 </div>
               </div>
-              <div class="custom-card">
-                <label>Cặp 3 (Trưởng Thành / Dễ Thương)</label>
+              <div class="custom-box">
+                <label>3. Trưởng Thành / Dễ Thương</label>
                 <div class="custom-row">
                   <select id="cwPair2" class="clean-select"><option value="4">Trưởng Thành</option><option value="5" selected>Dễ Thương</option></select>
                   <input id="cwVal2" type="number" class="clean-input num" value="10" min="0" max="100" />
                 </div>
               </div>
-              <div class="custom-card">
-                <label>Cặp 4 (Gợi Cảm / Trong Sáng)</label>
+              <div class="custom-box">
+                <label>4. Gợi Cảm / Trong Sáng</label>
                 <div class="custom-row">
                   <select id="cwPair3" class="clean-select"><option value="6">Gợi Cảm</option><option value="7" selected>Trong Sáng</option></select>
                   <input id="cwVal3" type="number" class="clean-input num" value="25" min="0" max="100" />
                 </div>
               </div>
-              <div class="custom-card">
-                <label>Cặp 5 (Giữ Ấm / Mát Mẻ)</label>
+              <div class="custom-box">
+                <label>5. Giữ Ấm / Mát Mẻ</label>
                 <div class="custom-row">
                   <select id="cwPair4" class="clean-select"><option value="8" selected>Giữ Ấm</option><option value="9">Mát Mẻ</option></select>
                   <input id="cwVal4" type="number" class="clean-input num" value="10" min="0" max="100" />
                 </div>
               </div>
             </div>
-
             <div style="margin-top:16px">
-              <button id="btnCalcCustom" class="btn-primary">✨ Tính Bộ Đồ Tối Ưu Ngay</button>
+              <button id="btnCalcCustom" class="btn-primary">✨ Tính Bộ Đồ &amp; Mở Phòng Thay Đồ</button>
             </div>
           </div>
         </section>
 
-        <!-- ══════════ VIEW 3: 17 CHỦ ĐỀ KHU THI ĐẤU ══════════ -->
+        <!-- ══════════ MỤC 4: 17 CHỦ ĐỀ KHU THI ĐẤU ══════════ -->
         <section class="view" id="view-arena17">
-          <div class="hero-card">
-            <div class="hero-top">
+          <div class="clean-card">
+            <div class="card-head-row">
               <div>
-                <div class="eyebrow">🏆 STYLIST ARENA · 17 CHỦ ĐỀ</div>
-                <h1 class="hero-title">Bảng Điểm 17 Ải Khu Thi Đấu</h1>
-                <p class="muted" id="lblArena17Meta">Tự động tính Điểm Gốc · Sàn · 🔥 MAX Skill (💋 Mi Gió + 😊 Mỉm Cười)</p>
+                <div class="eyebrow">🏆 STYLIST ARENA</div>
+                <h2 class="sec-title">Bảng Điểm 17 Chủ Đề Khu Thi Đấu</h2>
+                <p class="muted" id="lblArena17Meta">Đang tính...</p>
               </div>
               <button id="btnCopyArena17" class="btn-primary">📋 Copy Bảng Điểm</button>
             </div>
             <div class="table-wrap">
               <table class="clean-table">
                 <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Chủ Đề Khu Thi Đấu</th>
-                    <th>Điểm Gốc</th>
-                    <th>Sàn (MIN)</th>
-                    <th>🔥 MAX Skill</th>
-                    <th>Mẹo Tung 💋 + 😊</th>
-                  </tr>
+                  <tr><th>#</th><th>Chủ Đề</th><th>Điểm Gốc</th><th>Sàn</th><th>🔥 MAX Skill</th><th>Mẹo Tung 💋 + 😊</th></tr>
                 </thead>
                 <tbody id="arena17Body"></tbody>
               </table>
@@ -305,91 +334,74 @@
           </div>
         </section>
 
-        <!-- ══════════ VIEW 4: SỔ CỦA TÔI (NIKKI DIARY — KIM CƯƠNG · SỰ KIỆN · VIỆC NGÀY · BỘ ĐỒ ĐÃ LƯU) ══════════ -->
-        <section class="view" id="view-diary">
-          <div class="hero-card">
-            <div class="eyebrow">📔 NIKKI DIARY · SỔ TAY CÁ NHÂN</div>
-            <h1 class="hero-title">1. Kim Cương &amp; Kế Hoạch Để Dành Sự Kiện</h1>
-            <p class="muted">Tự động tính số ngày cày đủ Kim Cương và lưu tiến trình ngay trên máy của bạn.</p>
+        <!-- ══════════ MỤC 5: SỰ KIỆN ĐẾM NGƯỢC & SỔ KIM CƯƠNG (NIKKI DIARY) ══════════ -->
+        <section class="view" id="view-events">
+          <div class="clean-card">
+            <div class="card-head-row">
+              <div>
+                <div class="eyebrow">⏳ ĐẾM NGƯỢC SỰ KIỆN &amp; KIM CƯƠNG</div>
+                <h2 class="sec-title">Lịch Sự Kiện &amp; Kế Hoạch Tích KC</h2>
+              </div>
+              <div class="reset-chip">🌅 Reset Server VN (05:00): <strong id="cdServerResetBig">--:--:--</strong></div>
+            </div>
 
-            <div class="diary-dia-grid">
-              <div class="custom-card">
+            <div class="diary-grid">
+              <div class="custom-box">
                 <label>💎 Kim cương hiện có</label>
                 <input id="txtMyDiamonds" type="number" class="clean-input num" value="3500" min="0" />
-                <div class="diary-checks">
-                  <label class="owned-toggle"><input type="checkbox" id="chkDaily65" checked /><span>Nhiệm vụ ngày (+65 KC)</span></label>
-                  <label class="owned-toggle"><input type="checkbox" id="chkMonthly60" /><span>Thẻ tháng (+60 KC/ngày)</span></label>
-                  <label class="owned-toggle"><input type="checkbox" id="chkShare15" checked /><span>Share &amp; KBC (+15 KC/ngày)</span></label>
+                <div class="chk-col">
+                  <label class="w-owned-chk"><input type="checkbox" id="chkDaily65" checked /><span>Nhiệm vụ ngày (+65 KC)</span></label>
+                  <label class="w-owned-chk"><input type="checkbox" id="chkMonthly60" /><span>Thẻ tháng (+60 KC/ngày)</span></label>
+                  <label class="w-owned-chk"><input type="checkbox" id="chkShare15" checked /><span>Share &amp; KBC (+15 KC/ngày)</span></label>
                 </div>
+                <div class="dia-rate" id="lblDiaPerDay">+80 KC / ngày · 560 KC / tuần</div>
               </div>
-              <div class="custom-card">
-                <label>📈 Thu nhập dự kiến</label>
-                <div class="kpi-value emerald" id="lblDiaPerDay">+80 KC / ngày</div>
-                <div class="kpi-sub" id="lblDiaPerWeek">≈ 560 KC / tuần · 2.400 KC / tháng</div>
-              </div>
-              <div class="custom-card">
-                <label>🎯 Thêm sự kiện đếm ngược &amp; để dành KC</label>
-                <input id="txtEventName" type="text" class="clean-input" placeholder="VD: Hell Event / Bộ Thiên Sứ..." style="margin-bottom:6px" />
-                <div class="custom-row" style="margin-bottom:6px">
-                  <input id="txtEventEnd" type="datetime-local" class="clean-input" title="Ngày &amp; giờ kết thúc sự kiện" />
-                  <input id="txtEventCost" type="number" class="clean-input num" placeholder="Giá KC" value="4000" min="0" />
+
+              <div class="custom-box">
+                <label>🎯 Thêm sự kiện đếm ngược mới</label>
+                <input id="txtEventName" type="text" class="clean-input" placeholder="VD: Hell Event / Sự kiện Đổi Bộ..." style="margin-bottom:8px" />
+                <div class="custom-row" style="margin-bottom:8px">
+                  <input id="txtEventEnd" type="datetime-local" class="clean-input" />
+                  <input id="txtEventCost" type="number" class="clean-input num" value="4000" min="0" placeholder="Giá KC" />
                 </div>
-                <button id="btnAddEventGoal" class="btn-primary full" style="padding:8px 12px">+ Thêm Sự Kiện &amp; Bật Đếm Ngược</button>
+                <button id="btnAddEventGoal" class="btn-primary full">+ Thêm &amp; Bật Đếm Ngược</button>
               </div>
             </div>
 
             <div id="eventGoalsList" class="goals-list"></div>
           </div>
 
-          <div class="workspace-grid">
-            <!-- Daily Checklist -->
-            <div class="panel-card">
-              <div class="panel-head">
+          <div class="two-col-grid">
+            <div class="clean-card">
+              <div class="card-head-row">
                 <div>
-                  <h3>✅ Việc Hàng Ngày (Tự làm mới mỗi ngày)</h3>
-                  <p class="muted" id="lblDailyProgress">Đã xong 0/7 việc hôm nay</p>
+                  <h3 class="sub-title">✅ Việc Hàng Ngày</h3>
+                  <p class="muted" id="lblDailyProgress">0/7 việc hôm nay</p>
                 </div>
                 <button id="btnResetDaily" class="btn-soft">↺ Làm mới</button>
               </div>
               <div id="dailyChecklist" class="daily-list"></div>
             </div>
-
-            <!-- Saved Outfits Diary -->
-            <div class="panel-card">
-              <div class="panel-head">
-                <div>
-                  <h3>⭐ Bộ Đồ Đã Lưu Trong Sổ</h3>
-                  <p class="muted">Bấm vào bất kỳ bộ nào để nạp lại ngay ở trang Phối Đồ</p>
-                </div>
-              </div>
-              <div id="savedOutfitsList" class="item-list"></div>
+            <div class="clean-card">
+              <h3 class="sub-title">⭐ Bộ Đồ Đã Lưu Trong Sổ</h3>
+              <div id="savedOutfitsList" class="saved-list"></div>
             </div>
           </div>
         </section>
 
-        <!-- ══════════ VIEW 5: TRA CỨU KHO ĐỒ & TÍCH SỞ HỮU (4.115 MÓN TOP) ══════════ -->
+        <!-- ══════════ MỤC 6: KHO ĐỒ & NẠP CLOTHES_DATE ══════════ -->
         <section class="view" id="view-wardrobe">
-          <div class="hero-card">
-            <div class="hero-top">
+          <div class="clean-card">
+            <div class="card-head-row">
               <div>
-                <div class="eyebrow">👗 STYLIST ENCYCLOPEDIA · TỦ ĐỒ CÁ NHÂN</div>
-                <h1 class="hero-title">Tra Cứu &amp; Tích Chọn Đồ Đã Có</h1>
-                <p class="muted">Click vào từng món đồ bên dưới để đánh dấu <strong>✅ Đã có</strong> trực tiếp, hoặc nạp file <code>clothes_date</code> từ máy ảo.</p>
+                <div class="eyebrow">👗 TỦ ĐỒ CÁ NHÂN · 4.115 MÓN TOP</div>
+                <h2 class="sec-title">Kho Đồ &amp; Tích Sở Hữu</h2>
+                <p class="muted">Click vào món đồ để đánh dấu <strong>✅ Đã có</strong>, hoặc bấm <strong>📥 Nạp clothes_date</strong> ở thanh trái (giải mã RC4 chuẩn game).</p>
               </div>
-              <div class="hero-actions">
-                <button id="btnExportWardrobe" class="btn-soft">💾 Xuất Tủ Đồ JSON</button>
-              </div>
+              <button id="btnExportWardrobe" class="btn-soft">💾 Xuất JSON</button>
             </div>
-            <details class="guide-box">
-              <summary>📖 Cách lấy file <code>clothes_date</code> từ LDPlayer / Điện thoại Android</summary>
-              <ol>
-                <li>Mở trình quản lý file trong máy ảo LDPlayer hoặc dùng app <strong>NSTT Studio.exe</strong> trên PC bấm <strong>📥 Lấy 1 VM</strong>.</li>
-                <li>Đường dẫn file trong game: <code>Android/data/com.vng.ngoisaothoitrang/files/usrdat/clothes_date...</code></li>
-                <li>Bấm nút <strong>📥 Nạp clothes_date</strong> ở thanh bên trái — web tự đọc toàn bộ ID món đồ ngay trên trình duyệt (100% bảo mật, không gửi file lên mạng).</li>
-              </ol>
-            </details>
             <div class="wardrobe-bar">
-              <input type="text" id="txtBrowseSearch" class="clean-input" placeholder="🔍 Nhập tên món đồ hoặc mã ID (VD: Sắc Màu Mùa Thu, 13346)..." />
+              <input type="text" id="txtBrowseSearch" class="clean-input" placeholder="🔍 Tìm tên món đồ hoặc mã ID..." />
               <select id="selBrowseCat" class="clean-select" style="max-width:200px">
                 <option value="all">✨ Tất cả danh mục</option>
                 <option value="hair">💇‍♀️ Tóc</option>
@@ -400,13 +412,10 @@
                 <option value="hosiery">🧦 Vớ &amp; PK Chân</option>
                 <option value="shoes">👠 Giày</option>
                 <option value="accessory">💎 Trang sức</option>
-                <option value="makeup">💄 Trang điểm</option>
+                <option value="makeup">💄 Mặt</option>
                 <option value="spirit">🦋 Hồn Đom Đóm</option>
               </select>
-              <label class="owned-toggle">
-                <input type="checkbox" id="chkBrowseOwned" />
-                <span>✅ Chỉ đồ có</span>
-              </label>
+              <label class="w-owned-chk"><input type="checkbox" id="chkBrowseOwned" /><span>✅ Chỉ đồ có</span></label>
             </div>
             <div id="browseGrid" class="gallery-grid"></div>
           </div>
@@ -416,6 +425,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
