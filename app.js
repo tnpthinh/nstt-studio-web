@@ -426,6 +426,60 @@ function showPreview(item) {
   $("tabBtnAlts").textContent = `🔄 Top 20 [${item.slotVn}]`;
 }
 
+function normalizeVi(str) {
+  return (str || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+}
+
+function equipItem(rawItem, silent = false) {
+  const it = { ...rawItem, score: scoreItem(rawItem, state.currentWeights), isOwned: !state.ownedIds || state.ownedIds.has(rawItem.id) };
+  // Enforce exact NSTT mutual exclusions (Dress <-> Top+Bottom, BothHolding <-> Right+Left)
+  if (it.slot === "dress") state.outfit = state.outfit.filter((x) => x.slot !== "top" && x.slot !== "bottom");
+  else if (it.slot === "top" || it.slot === "bottom") state.outfit = state.outfit.filter((x) => x.slot !== "dress");
+  else if (it.slot === "both_holding") state.outfit = state.outfit.filter((x) => x.slot !== "right_holding" && x.slot !== "left_holding");
+  else if (it.slot === "right_holding" || it.slot === "left_holding") state.outfit = state.outfit.filter((x) => x.slot !== "both_holding");
+
+  const idx = state.outfit.findIndex((x) => x.slot === it.slot);
+  if (idx >= 0) state.outfit[idx] = it; else state.outfit.push(it);
+  if (!silent) {
+    renderScores(); showPreview(it); renderWornStrip(); renderWardrobeDrawer();
+    showToast(`👗 Đã mặc [${it.slotVn}] ${it.name}!`);
+  }
+}
+
+function unequipSlot(slotKey) {
+  const found = state.outfit.find((x) => x.slot === slotKey);
+  if (!found) return;
+  state.outfit = state.outfit.filter((x) => x.slot !== slotKey);
+  renderScores(); renderWornStrip(); renderWardrobeDrawer();
+  showToast(`🧹 Đã gỡ [${found.slotVn}] ${found.name}`);
+}
+
+function renderWornStrip() {
+  const strip = $("wornStrip"); if (!strip) return;
+  strip.innerHTML = "";
+  const noSkin = $("chkNoSkin")?.checked;
+  const worn = state.outfit.filter((x) => !(noSkin && x.slot === "skin"));
+  if (!worn.length) {
+    strip.innerHTML = `<span class="muted" style="font-size:11.5px;padding:0 6px">Chưa mặc món nào — chọn món bên phải để mặc lên sân khấu!</span>`;
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  worn.forEach((it) => {
+    const chip = document.createElement("div");
+    chip.className = "worn-chip" + (state.selectedItem?.id === it.id ? " active" : "");
+    chip.title = `${it.slotVn}: ${it.name} (+${fmt(it.score)}đ) — Bấm xem · × để gỡ`;
+    chip.innerHTML = `<img src="${iconUrl(it.id)}" loading="lazy" alt="" /><button class="w-unequip" title="Gỡ món này">×</button>`;
+    chip.addEventListener("click", (e) => {
+      if (e.target.classList.contains("w-unequip")) { e.stopPropagation(); unequipSlot(it.slot); return; }
+      showPreview(it);
+      strip.querySelectorAll(".worn-chip.active").forEach((x) => x.classList.remove("active"));
+      chip.classList.add("active");
+    });
+    frag.appendChild(chip);
+  });
+  strip.appendChild(frag);
+}
+
 function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
   const row = document.createElement("div");
   row.className = "item-row" + (state.selectedItem?.id === it.id ? " selected" : "");
@@ -442,7 +496,7 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
     <div class="row-right">
       ${showPts ? `<span class="score-tag">${fmt(it.score)}</span>` : ''}
       <button class="w-copy-btn" title="Copy tên món">📋</button>
-      ${showSwap && !isEq ? '<button class="btn-swap">Mặc</button>' : ''}
+      ${isEq ? '<button class="btn-unequip-row" title="Gỡ khỏi người">Gỡ</button>' : '<button class="btn-swap">Mặc</button>'}
     </div>
   `;
   row.addEventListener("click", (e) => {
@@ -452,14 +506,8 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
       showToast(`📋 Đã copy: ${it.name}`);
       return;
     }
-    if (e.target.classList.contains("btn-swap")) {
-      e.stopPropagation();
-      const idx = state.outfit.findIndex((x) => x.slot === it.slot);
-      if (idx >= 0) state.outfit[idx] = it; else state.outfit.push(it);
-      renderScores(); showPreview(it); renderWardrobeDrawer();
-      showToast(`🔄 Đã mặc [${it.slotVn}] ${it.name}!`);
-      return;
-    }
+    if (e.target.classList.contains("btn-swap")) { e.stopPropagation(); equipItem(it); return; }
+    if (e.target.classList.contains("btn-unequip-row")) { e.stopPropagation(); unequipSlot(it.slot); return; }
     showPreview(it);
     $("wardrobeGroupedList").querySelectorAll(".item-row.selected").forEach((x) => x.classList.remove("selected"));
     row.classList.add("selected");
@@ -467,13 +515,146 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
   return row;
 }
 
+const PRESET_SUITS = [
+  { name: "👑 Hoàng Gia Quý Phái", sub: "Quý Phái · Thanh Lịch · Trưởng Thành", w: [40,0,35,0,30,0,20,0,0,15] },
+  { name: "☁️ Tiên Nữ Vân Đoan", sub: "Thanh Lịch · Trong Sáng · Mát Mẻ", w: [25,0,40,0,0,20,0,35,0,25] },
+  { name: "🎀 Công Chúa Lilith", sub: "Quý Phái · Dễ Thương · Năng Động", w: [35,0,0,30,0,40,0,25,15,0] },
+  { name: "🍎 Dạo Phố Táo Đỏ", sub: "Đơn Giản · Năng Động · Mát Mẻ", w: [0,40,0,35,0,25,0,25,0,30] },
+  { name: "🔥 Dạ Tiệc Quyến Rũ", sub: "Quý Phái · Trưởng Thành · Gợi Cảm", w: [35,0,25,0,35,0,40,0,0,15] },
+  { name: "❄️ Ấm Áp Mùa Đông", sub: "Đơn Giản · Thanh Lịch · Giữ Ấm", w: [0,35,35,0,25,0,0,25,40,0] }
+];
+
+function equipFullSuit(items, suitName) {
+  state.outfit = items.map((it) => ({ ...it, score: scoreItem(it, state.currentWeights), isOwned: !state.ownedIds || state.ownedIds.has(it.id) }));
+  state.skillMeta = null;
+  renderScores(); renderWornStrip();
+  if (state.outfit.length) showPreview(state.outfit[0]);
+  state.activeWTab = "outfit";
+  document.querySelectorAll(".w-tab").forEach((x) => x.classList.toggle("active", x.dataset.wtab === "outfit"));
+  renderWardrobeDrawer();
+  showToast(`✨ Đã mặc cả bộ "${suitName}" (${state.outfit.length} món)!`);
+}
+
+function renderSuitsTab(frag, onlyOwned) {
+  const qNorm = normalizeVi($("txtIngameItemSearch")?.value.trim() || "");
+  const ownedSet = onlyOwned ? state.ownedIds : null;
+
+  // 1) If user typed a keyword in Suits tab, assemble matching items across all distinct slots into an instant themed Suit!
+  if (qNorm.length >= 2) {
+    const bySlot = new Map();
+    for (const it of state.items) {
+      if (ownedSet && !ownedSet.has(it.id)) continue;
+      if (!normalizeVi(it.name).includes(qNorm)) continue;
+      const sc = scoreItem(it, state.currentWeights);
+      const prev = bySlot.get(it.slot);
+      if (!prev || sc > prev.score) bySlot.set(it.slot, { ...it, score: sc });
+    }
+    const matchedItems = [...bySlot.values()];
+    if (matchedItems.length > 0) {
+      const card = document.createElement("div"); card.className = "suit-card";
+      const totalSc = matchedItems.reduce((s, x) => s + x.score, 0);
+      card.innerHTML = `
+        <div class="suit-head">
+          <div><div class="suit-title">🔍 Bộ theo từ khóa "${$("txtIngameItemSearch").value.trim()}"</div><div class="suit-sub">${matchedItems.length} món khớp · Ước tính ${fmt(totalSc)}đ</div></div>
+          <button class="btn-primary sm-btn">👗 Mặc cả bộ</button>
+        </div>
+        <div class="suit-thumbs">${matchedItems.slice(0, 10).map((x) => `<img src="${iconUrl(x.id)}" title="${x.slotVn}: ${x.name}" />`).join("")}</div>
+      `;
+      card.querySelector("button").addEventListener("click", () => equipFullSuit(matchedItems, $("txtIngameItemSearch").value.trim()));
+      frag.appendChild(card);
+    }
+  }
+
+  // 2) User's Saved Outfits
+  const saved = loadDiary().savedOutfits || [];
+  if (saved.length) {
+    const hdr = document.createElement("div"); hdr.className = "group-hdr"; hdr.textContent = `⭐ BỘ BẠN ĐÃ LƯU (${saved.length})`;
+    frag.appendChild(hdr);
+    saved.slice(0, 10).forEach((o) => {
+      if (qNorm && !normalizeVi(o.title).includes(qNorm)) return;
+      const suitItems = (o.itemIds && o.itemIds.length)
+        ? o.itemIds.map((id) => state.itemsById?.get(id)).filter(Boolean)
+        : optimizeForWeights(o.weights || state.currentWeights, ownedSet || state.ownedIds).slots;
+      const card = document.createElement("div"); card.className = "suit-card";
+      card.innerHTML = `
+        <div class="suit-head">
+          <div><div class="suit-title">${o.title}</div><div class="suit-sub">${suitItems.length} món · Gốc ${fmt(o.base)} · MAX ${fmt(o.max)}</div></div>
+          <button class="btn-primary sm-btn">👗 Mặc cả bộ</button>
+        </div>
+        <div class="suit-thumbs">${suitItems.slice(0, 10).map((x) => `<img src="${iconUrl(x.id)}" title="${x.slotVn}: ${x.name}" />`).join("")}</div>
+      `;
+      card.querySelector("button").addEventListener("click", () => equipFullSuit(suitItems, o.title));
+      frag.appendChild(card);
+    });
+  }
+
+  // 3) Preset Style Suits + 17 Arena Suits
+  const hdr2 = document.createElement("div"); hdr2.className = "group-hdr"; hdr2.textContent = "👑 BỘ PHONG CÁCH NSTT (BẤM LÀ MẶC CẢ BỘ)";
+  frag.appendChild(hdr2);
+  PRESET_SUITS.forEach((ps) => {
+    if (qNorm && !normalizeVi(ps.name + " " + ps.sub).includes(qNorm)) return;
+    const built = optimizeForWeights(ps.w, ownedSet || state.ownedIds).slots;
+    const card = document.createElement("div"); card.className = "suit-card";
+    card.innerHTML = `
+      <div class="suit-head">
+        <div><div class="suit-title">${ps.name}</div><div class="suit-sub">${ps.sub} · ${built.length} món</div></div>
+        <button class="btn-primary sm-btn">👗 Mặc cả bộ</button>
+      </div>
+      <div class="suit-thumbs">${built.slice(0, 10).map((x) => `<img src="${iconUrl(x.id)}" title="${x.slotVn}: ${x.name}" />`).join("")}</div>
+    `;
+    card.querySelector("button").addEventListener("click", () => equipFullSuit(built, ps.name));
+    frag.appendChild(card);
+  });
+}
+
+function renderSearchTab(frag, eqIds, onlyOwned) {
+  const qNorm = normalizeVi($("txtIngameItemSearch")?.value.trim() || "");
+  const activeStyleIdxs = state.searchStyleFilters || [];
+  const results = [];
+  for (const it of state.items) {
+    if (onlyOwned && state.ownedIds && !state.ownedIds.has(it.id)) continue;
+    if (state.activeCatRibbon !== "all" && it.cat !== state.activeCatRibbon) continue;
+    if (qNorm && !normalizeVi(it.name).includes(qNorm) && !String(it.id).includes(qNorm)) continue;
+    if (activeStyleIdxs.length && !activeStyleIdxs.every((idx) => it.grades[idx])) continue;
+    results.push({ ...it, score: scoreItem(it, state.currentWeights), isOwned: !state.ownedIds || state.ownedIds.has(it.id) });
+  }
+  results.sort((a, b) => b.score - a.score);
+  const top = results.slice(0, 60);
+  if (!top.length) {
+    const empty = document.createElement("div"); empty.className = "muted";
+    empty.style.cssText = "padding:18px;text-align:center";
+    empty.textContent = "Không tìm thấy món đồ phù hợp. Thử bỏ bớt bộ lọc phong cách hoặc đổi danh mục bên phải.";
+    frag.appendChild(empty);
+    return;
+  }
+  const hdr = document.createElement("div"); hdr.className = "group-hdr";
+  hdr.textContent = `🔍 KẾT QUẢ TÌM KIẾM (${results.length} món · hiện top ${top.length})`;
+  frag.appendChild(hdr);
+  top.forEach((it) => frag.appendChild(makeItemRow(it, eqIds.has(it.id), -1, true)));
+}
+
 function renderWardrobeDrawer() {
   const box = $("wardrobeGroupedList"); box.innerHTML = "";
   const eqIds = new Set(state.outfit.map((x) => x.id));
   const onlyOwned = $("chkAltOwned").checked && state.ownedIds;
   const noSkin = $("chkNoSkin").checked;
+  const searchBox = $("wardrobeSearchBox");
+  if (searchBox) searchBox.classList.toggle("hidden", state.activeWTab !== "search" && state.activeWTab !== "suits");
+  const styleRow = $("ingameStylePills");
+  if (styleRow) styleRow.classList.toggle("hidden", state.activeWTab !== "search");
+
   const frag = document.createDocumentFragment();
 
+  if (state.activeWTab === "suits") {
+    renderSuitsTab(frag, onlyOwned);
+    box.appendChild(frag);
+    return;
+  }
+  if (state.activeWTab === "search") {
+    renderSearchTab(frag, eqIds, onlyOwned);
+    box.appendChild(frag);
+    return;
+  }
   if (state.activeWTab === "alts") {
     const sel = state.selectedItem || state.outfit[0];
     if (!sel) return;
@@ -491,7 +672,7 @@ function renderWardrobeDrawer() {
     return true;
   });
   if (!filtered.length) {
-    box.innerHTML = `<div class="muted" style="padding:18px;text-align:center">Mục này không có món nào trong bộ đồ tối ưu.</div>`;
+    box.innerHTML = `<div class="muted" style="padding:18px;text-align:center">Mục này chưa mặc món nào — bấm tab 🔍 Tìm hoặc ✨ Bộ để mặc đồ!</div>`;
     return;
   }
   const groups = new Map();
@@ -516,6 +697,7 @@ function runOptimization() {
   state.rankingsBySlot = res.rankings;
   state.skillMeta = res.skillMeta;
   renderScores();
+  renderWornStrip();
   if ($("lblSkillDiff") && res.skillMeta) {
     const m = res.skillMeta;
     if (m.delta > 0 && m.swappedDetails.length > 0) {
@@ -768,12 +950,16 @@ function initUI() {
   document.querySelectorAll(".w-tab").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll(".w-tab").forEach((x) => x.classList.remove("active")); b.classList.add("active");
     state.activeWTab = b.dataset.wtab; renderWardrobeDrawer();
+    if (state.activeWTab === "search" || state.activeWTab === "suits") setTimeout(() => $("txtIngameItemSearch")?.focus(), 40);
   }));
   $("catRibbon").addEventListener("click", (e) => {
     const b = e.target.closest(".r-cat"); if (!b) return;
     document.querySelectorAll(".r-cat").forEach((x) => x.classList.remove("active")); b.classList.add("active");
-    state.activeCatRibbon = b.dataset.cat; state.activeWTab = "outfit";
-    document.querySelectorAll(".w-tab").forEach((x) => x.classList.toggle("active", x.dataset.wtab === "outfit"));
+    state.activeCatRibbon = b.dataset.cat;
+    if (state.activeWTab !== "search") {
+      state.activeWTab = "outfit";
+      document.querySelectorAll(".w-tab").forEach((x) => x.classList.toggle("active", x.dataset.wtab === "outfit"));
+    }
     renderWardrobeDrawer();
   });
   $("chkAltOwned").addEventListener("change", renderWardrobeDrawer);
@@ -818,8 +1004,105 @@ function initUI() {
 
   $("btnSaveOutfitDiary").addEventListener("click", () => {
     const d = loadDiary(), sim = state.lastSim || { baseScore: 0, maxScore: 0 }, title = $("lblStageTitle").textContent;
-    d.savedOutfits.unshift({ id: Date.now(), title, base: sim.baseScore, max: sim.maxScore, weights: [...state.currentWeights] });
-    d.savedOutfits = d.savedOutfits.slice(0, 30); saveDiary(d); showToast(`⭐ Đã lưu "${title}"!`);
+    d.savedOutfits.unshift({ id: Date.now(), title, base: sim.baseScore, max: sim.maxScore, weights: [...state.currentWeights], itemIds: state.outfit.map((x) => x.id) });
+    d.savedOutfits = d.savedOutfits.slice(0, 30); saveDiary(d); showToast(`⭐ Đã lưu bộ "${title}" (${state.outfit.length} món)!`);
+  });
+
+  // ═══ v9 SETTINGS MODAL · STAGE BACKGROUNDS · FONT SIZE · QUICK DRESS-UP · IN-GAME SEARCH ═══
+  const modal = $("settingsModal");
+  const openSet = () => {
+    if ($("lblSettingsWardrobeInfo")) $("lblSettingsWardrobeInfo").textContent = state.ownedIds ? `Đang dùng: ${state.wardrobeName}` : "Đang dùng: Full Top 1 Server VN";
+    modal?.classList.remove("hidden");
+  };
+  const closeSet = () => modal?.classList.add("hidden");
+  $("btnOpenSettings")?.addEventListener("click", openSet);
+  $("btnCloseSettings")?.addEventListener("click", closeSet);
+  modal?.addEventListener("click", (e) => { if (e.target === modal) closeSet(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSet(); });
+
+  // 7 Scenic Stage Backgrounds + Custom Upload
+  const BG_LIST = ["default", "sakura", "cloud", "lilith", "starry", "sunset", "minimal"];
+  const BG_NAMES = { default: "Phòng Hồng", sakura: "Vườn Anh Đào", cloud: "Cung Vân Đoan", lilith: "Rừng Lilith", starry: "Biển Sao Đêm", sunset: "Hoàng Hôn", minimal: "Trắng Kem" };
+  const applyStageBg = (bgKey, customDataUrl = null) => {
+    const card = $("nikkiStageCard"); if (!card) return;
+    BG_LIST.forEach((k) => card.classList.remove("bg-" + k));
+    if (customDataUrl) {
+      card.style.backgroundImage = `linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.35)), url("${customDataUrl}")`;
+      $("btnResetCustomBg")?.classList.remove("hidden");
+      try { localStorage.setItem("nstt_custom_bg", customDataUrl); } catch {}
+    } else {
+      card.style.backgroundImage = "";
+      if (bgKey && bgKey !== "default") card.classList.add("bg-" + bgKey);
+      $("btnResetCustomBg")?.classList.add("hidden");
+      localStorage.removeItem("nstt_custom_bg");
+      localStorage.setItem("nstt_stage_bg", bgKey || "default");
+    }
+    state.stageBg = bgKey || "default";
+    document.querySelectorAll("#bgPickerGrid .bg-swatch").forEach((b) => b.classList.toggle("active", !customDataUrl && b.dataset.bg === state.stageBg));
+  };
+  const savedCustomBg = localStorage.getItem("nstt_custom_bg");
+  applyStageBg(localStorage.getItem("nstt_stage_bg") || "default", savedCustomBg || null);
+  $("bgPickerGrid")?.addEventListener("click", (e) => {
+    const b = e.target.closest(".bg-swatch"); if (!b) return;
+    applyStageBg(b.dataset.bg, null);
+    showToast(`🖼️ Đã đổi nền: ${BG_NAMES[b.dataset.bg] || b.dataset.bg}`);
+  });
+  $("btnCycleBg")?.addEventListener("click", () => {
+    const next = BG_LIST[(BG_LIST.indexOf(state.stageBg || "default") + 1) % BG_LIST.length];
+    applyStageBg(next, null);
+    showToast(`🖼️ Nền: ${BG_NAMES[next]}`);
+  });
+  $("fileCustomBg")?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => { applyStageBg("custom", reader.result); showToast("🖼️ Đã đặt ảnh nền sân khấu từ máy!"); };
+    reader.readAsDataURL(f);
+    e.target.value = "";
+  });
+  $("btnResetCustomBg")?.addEventListener("click", () => { applyStageBg("default", null); showToast("🖼️ Đã quay lại nền mặc định!"); });
+
+  // Font Size A- / A / A+
+  const applyFs = (fs) => {
+    document.documentElement.classList.remove("fs-sm", "fs-lg");
+    if (fs === "sm" || fs === "lg") document.documentElement.classList.add("fs-" + fs);
+    localStorage.setItem("nstt_fs", fs);
+    document.querySelectorAll("#fontSizeBtns button").forEach((b) => b.classList.toggle("active", b.dataset.fs === fs));
+  };
+  applyFs(localStorage.getItem("nstt_fs") || "md");
+  $("fontSizeBtns")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) applyFs(b.dataset.fs); });
+
+  // Quick Stage Dress-Up Controls
+  $("btnEquipOptimal")?.addEventListener("click", () => { runOptimization(); showToast("✨ Đã mặc lại bộ tối ưu nhất cho ải này!"); });
+  $("btnUnequipAll")?.addEventListener("click", () => {
+    state.outfit = []; state.skillMeta = null;
+    renderScores(); renderWornStrip(); renderWardrobeDrawer();
+    showToast("🧹 Đã tháo hết đồ — bấm tab 🔍 Tìm hoặc ✨ Bộ để tự phối!");
+  });
+
+  // In-Game Item Search & 10 Attribute Style Pills
+  state.searchStyleFilters = [];
+  const pillWrap = $("ingameStylePills");
+  if (pillWrap) {
+    pillWrap.innerHTML = "";
+    ATTRS.forEach((a, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "igs-pill"; btn.style.setProperty("--pill-c", a.color);
+      btn.textContent = a.vn;
+      btn.addEventListener("click", () => {
+        const i = state.searchStyleFilters.indexOf(idx);
+        if (i >= 0) { state.searchStyleFilters.splice(i, 1); btn.classList.remove("active"); }
+        else { state.searchStyleFilters.push(idx); btn.classList.add("active"); }
+        renderWardrobeDrawer();
+      });
+      pillWrap.appendChild(btn);
+    });
+  }
+  $("txtIngameItemSearch")?.addEventListener("input", renderWardrobeDrawer);
+  $("btnClearItemSearch")?.addEventListener("click", () => {
+    if ($("txtIngameItemSearch")) $("txtIngameItemSearch").value = "";
+    state.searchStyleFilters = [];
+    document.querySelectorAll("#ingameStylePills .igs-pill").forEach((x) => x.classList.remove("active"));
+    renderWardrobeDrawer();
   });
   $("btnCopyReport").addEventListener("click", () => {
     const sim = state.lastSim;
@@ -879,10 +1162,12 @@ async function boot() {
         }
       }
     }
+    state.itemsById = new Map();
     for (const row of itRes) {
       const meta = getSlotMeta(row[2], row[3]);
       const it = { id: row[0], name: row[1], subtypeId: row[2], typeId: row[3], rarity: row[4], grades: row.slice(5, 15), slot: meta.slot, cat: meta.cat, grp: meta.grp, slotVn: meta.vn, slotW: meta.w };
       state.items.push(it);
+      state.itemsById.set(it.id, it);
       if (!state.itemsBySlot.has(it.slot)) state.itemsBySlot.set(it.slot, []);
       state.itemsBySlot.get(it.slot).push(it);
     }

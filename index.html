@@ -11,11 +11,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body class="nstt-game-layout">
   <div class="app-shell">
-    <!-- ═══ THANH TRÊN SIÊU GỌN (THAY SIDEBAR CỒNG KỀNH) ═══ -->
+    <!-- ═══ THANH TRÊN SIÊU GỌN — GOM TOÀN BỘ TÙY CHỈNH VÀO 1 NÚT CÀI ĐẶT ⚙️ ═══ -->
     <header class="game-topbar">
       <div class="gt-left">
         <button class="btn-icon mobile-only" id="btnMenuToggle">☰</button>
@@ -50,15 +50,9 @@
           <span id="lblSidebarWardrobe" class="hidden">Nạp clothes_date</span>
           <input id="fileClothesDate" type="file" hidden />
         </label>
-        <button class="hdr-pill hidden" id="btnClearWardrobe" title="Quay lại Full Top 1">✕</button>
-        <div class="nation-grid compact-nations" id="nationGrid" title="Đổi màu giao diện">
-          <button class="nation-dot active" data-nation="" title="Hồng NSTT (Chuẩn Game)" style="--dot:#ee6c97"></button>
-          <button class="nation-dot" data-nation="nation-diary" title="Xanh Mint" style="--dot:#286e5b"></button>
-          <button class="nation-dot" data-nation="nation-cloud" title="Vân Đoan" style="--dot:#4a7d9d"></button>
-          <button class="nation-dot" data-nation="nation-lilith" title="Lilith" style="--dot:#c44e66"></button>
-          <button class="nation-dot" data-nation="nation-wasteland" title="Hoang Mạc" style="--dot:#c6862a"></button>
-        </div>
-        <button id="btnDarkToggle" class="btn-icon-sm" title="Chế độ Đêm / Sáng">☾</button>
+        <button class="btn-icon-sm" id="btnOpenSettings" title="Cài đặt giao diện, nền sân khấu & tùy chỉnh">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
     </header>
 
@@ -87,17 +81,22 @@
 
           <!-- Bố cục 2 cột chuẩn Game NSTT: Trái = Sân Khấu Nikki | Phải = Tủ Đồ 10 Mục -->
           <div class="game-room">
-            <!-- CỘT TRÁI: SÂN KHẤU NIKKI -->
-            <div class="nikki-stage-card">
+            <!-- CỘT TRÁI: SÂN KHẤU NIKKI (ĐỔI NỀN + MẶC ĐỒ TRỰC TIẾP) -->
+            <div class="nikki-stage-card" id="nikkiStageCard">
               <div class="stage-ribbon">
                 <span class="stage-ribbon-title" id="lblStageTitle">0-1 — Ảo Ảnh Vương</span>
-                <span class="stage-ribbon-sub" id="lblStageSub">⚔️ Đấu Hội</span>
+                <div class="stage-quick-btns">
+                  <button class="sq-btn" id="btnCycleBg" title="Đổi nền sân khấu (như trong game)">🖼️ Đổi nền</button>
+                  <button class="sq-btn" id="btnEquipOptimal" title="Mặc lại bộ điểm cao nhất cho ải này">✨ Tối ưu</button>
+                  <button class="sq-btn" id="btnUnequipAll" title="Tháo hết đồ để tự phối">🧹 Tháo</button>
+                </div>
+                <span class="stage-ribbon-sub hidden" id="lblStageSub">⚔️ Đấu Hội</span>
               </div>
 
-              <!-- Cảnh báo ải F-Trap / Blacklist (học từ NikkiCalc) -->
+              <!-- Cảnh báo ải F-Trap / Blacklist -->
               <div class="blacklist-banner hidden" id="blacklistBanner"></div>
 
-              <!-- 5 Thanh Trọng Số % Thuộc Tính Chuẩn NikkiCalc (5 cặp chuẩn NSTT) -->
+              <!-- 5 Thẻ Trọng Số % Thuộc Tính Chuẩn NSTT -->
               <div class="attr-gems" id="attrGemsWrap"></div>
 
               <!-- Bục Trưng Bày Ảnh HD -->
@@ -112,38 +111,48 @@
                 </div>
               </div>
 
+              <!-- Dải Đồ Đang Mặc Trực Tiếp Trên Sân Khấu (Click xem · × để gỡ) -->
+              <div class="worn-strip" id="wornStrip" title="Các món đang mặc trên sân khấu — bấm để xem hoặc × để gỡ"></div>
+
               <!-- Đáy Sân Khấu: 2 Ô Điểm Gọn + Nút nhảy sang Kỹ Năng -->
               <div class="stage-score-footer">
                 <div class="sf-box">
-                  <span class="sf-lbl">👗 Điểm Gốc</span>
+                  <span class="sf-lbl">Điểm Gốc</span>
                   <strong class="sf-val green" id="valBaseScore">—</strong>
                 </div>
                 <div class="sf-box gold">
-                  <span class="sf-lbl">🔥 MAX (💋+😊)</span>
+                  <span class="sf-lbl">MAX (💋+😊)</span>
                   <strong class="sf-val amber" id="valMaxScore">—</strong>
                 </div>
-                <button class="btn-stage-skill" id="btnGoSkills">⚔️ Kỹ năng &amp; Bỏ Da ▸</button>
+                <button class="btn-stage-skill" id="btnGoSkills">Kỹ năng &amp; Da ▸</button>
               </div>
               <div class="stage-tip-line" id="lblStageTipShort">🎯 Chọn ải để xem mẹo tung 💋 Mi Gió + 😊 Mỉm Cười</div>
             </div>
 
-            <!-- CỘT PHẢI: TỦ ĐỒ GIỐNG HỆT GAME NSTT (NHÓM MỤC + THANH DỌC 10 DANH MỤC) -->
+            <!-- CỘT PHẢI: TỦ ĐỒ GIỐNG HỆT GAME NSTT (ĐANG MẶC · THAY THẾ · BỘ · TÌM KIẾM) -->
             <div class="nstt-wardrobe-card">
               <div class="wardrobe-body">
                 <div class="w-top-tabs">
-                  <button class="w-tab active" data-wtab="outfit" id="tabBtnOutfit">👗 Đang Mặc (<span id="cntOutfit">0</span>)</button>
-                  <button class="w-tab" data-wtab="alts" id="tabBtnAlts">🔄 Top 20 Ô Này</button>
-                  <label class="w-owned-chk" title="Hiện/ẩn điểm từng món (kiểu NikkiCalc)">
-                    <input type="checkbox" id="chkShowPts" checked />
-                    <span>📊 Điểm</span>
-                  </label>
+                  <button class="w-tab active" data-wtab="outfit" id="tabBtnOutfit">Đang mặc (<span id="cntOutfit">0</span>)</button>
+                  <button class="w-tab" data-wtab="alts" id="tabBtnAlts">Thay thế</button>
+                  <button class="w-tab" data-wtab="suits" id="tabBtnSuits">✨ Bộ</button>
+                  <button class="w-tab" data-wtab="search" id="tabBtnSearch">🔍 Tìm</button>
                   <label class="w-owned-chk" title="Chỉ hiện món đã có trong tủ đồ">
                     <input type="checkbox" id="chkAltOwned" />
-                    <span>✅ Có</span>
+                    <span>Đã có</span>
                   </label>
                 </div>
 
-                <!-- Danh sách món đồ chia theo nhóm (Đồ Chính / Trang Sức) -->
+                <!-- Khung Tìm Kiếm Tên & Phong Cách Chuẩn Game NSTT (hiện ở tab Tìm hoặc Bộ) -->
+                <div class="ingame-search-box hidden" id="wardrobeSearchBox">
+                  <div class="igs-row">
+                    <input type="text" id="txtIngameItemSearch" class="clean-input" placeholder="Nhập tên quần áo hoặc tên bộ (VD: hoa lua, nam thang, may)..." />
+                    <button class="btn-soft sm-btn" id="btnClearItemSearch" title="Xóa lọc">✕</button>
+                  </div>
+                  <div class="igs-style-pills" id="ingameStylePills"></div>
+                </div>
+
+                <!-- Danh sách món đồ / bộ đồ -->
                 <div id="wardrobeGroupedList" class="w-scroll-list"></div>
               </div>
 
@@ -460,7 +469,87 @@
     </div>
   </div>
 
+  <!-- ═══ MODAL CÀI ĐẶT TỔNG HỢP (GOM TOÀN BỘ TÙY CHỈNH VÀO 1 CHỖ) ═══ -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>⚙️ Cài Đặt &amp; Tùy Chỉnh NSTT</h3>
+        <button class="btn-icon-sm" id="btnCloseSettings" title="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- 1. Giao diện Vương Quốc & Sáng/Tối -->
+        <div class="set-sec">
+          <div class="set-lbl">🎨 Giao diện Vương Quốc</div>
+          <div class="nation-grid set-nations" id="nationGrid">
+            <button class="nation-dot active" data-nation="" title="Hồng NSTT (Chuẩn Game)" style="--dot:#ee6c97"><span>Hồng NSTT</span></button>
+            <button class="nation-dot" data-nation="nation-diary" title="Xanh Mint" style="--dot:#286e5b"><span>Xanh Mint</span></button>
+            <button class="nation-dot" data-nation="nation-apple" title="Liên Bang Apple" style="--dot:#6d8a44"><span>Táo Đỏ</span></button>
+            <button class="nation-dot" data-nation="nation-lilith" title="Vương Quốc Lilith" style="--dot:#c44e66"><span>Lilith</span></button>
+            <button class="nation-dot" data-nation="nation-cloud" title="Vân Đoan" style="--dot:#4a7d9d"><span>Vân Đoan</span></button>
+            <button class="nation-dot" data-nation="nation-pigeon" title="Bồ Câu" style="--dot:#a94b56"><span>Bồ Câu</span></button>
+            <button class="nation-dot" data-nation="nation-wasteland" title="Hoang Mạc" style="--dot:#c6862a"><span>Hoang Mạc</span></button>
+          </div>
+          <div class="set-row" style="margin-top:8px">
+            <span>Chế độ ban đêm (Đêm Tinh Tú)</span>
+            <button id="btnDarkToggle" class="btn-soft sm-btn">🌙 Bật Đêm Tối</button>
+          </div>
+        </div>
+
+        <!-- 2. Đổi Nền Sân Khấu (Như trong game NSTT) -->
+        <div class="set-sec">
+          <div class="set-lbl">🖼️ Đổi Nền Sân Khấu Phòng Thay Đồ</div>
+          <div class="bg-picker-grid" id="bgPickerGrid">
+            <button class="bg-swatch active" data-bg="default"><span>Phòng Hồng</span></button>
+            <button class="bg-swatch" data-bg="sakura"><span>Vườn Anh Đào</span></button>
+            <button class="bg-swatch" data-bg="cloud"><span>Cung Vân Đoan</span></button>
+            <button class="bg-swatch" data-bg="lilith"><span>Rừng Lilith</span></button>
+            <button class="bg-swatch" data-bg="starry"><span>Biển Sao Đêm</span></button>
+            <button class="bg-swatch" data-bg="sunset"><span>Hoàng Hôn</span></button>
+            <button class="bg-swatch" data-bg="minimal"><span>Trắng Kem</span></button>
+          </div>
+          <div class="set-row" style="margin-top:8px">
+            <span>Hoặc chọn ảnh nền riêng từ máy</span>
+            <div style="display:flex;gap:6px">
+              <label class="btn-soft sm-btn" for="fileCustomBg" style="cursor:pointer">📤 Tải ảnh nền<input type="file" id="fileCustomBg" accept="image/*" hidden /></label>
+              <button class="btn-soft sm-btn hidden" id="btnResetCustomBg">✕ Xóa ảnh</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Cỡ chữ & Hiển thị -->
+        <div class="set-sec">
+          <div class="set-lbl">🔠 Cỡ Chữ &amp; Hiển Thị</div>
+          <div class="set-row">
+            <span>Kích thước chữ</span>
+            <div class="font-size-btns" id="fontSizeBtns">
+              <button class="btn-soft sm-btn" data-fs="sm">A-</button>
+              <button class="btn-soft sm-btn active" data-fs="md">A</button>
+              <button class="btn-soft sm-btn" data-fs="lg">A+</button>
+            </div>
+          </div>
+          <label class="clean-switch" style="margin-top:8px">
+            <input type="checkbox" id="chkShowPts" checked />
+            <span class="sw-track"></span>
+            <span>Hiện điểm từng món trên danh sách (kiểu NikkiCalc)</span>
+          </label>
+        </div>
+
+        <!-- 4. Tủ đồ cá nhân -->
+        <div class="set-sec">
+          <div class="set-lbl">📥 Quản Lý Tủ Đồ</div>
+          <div class="set-row">
+            <span id="lblSettingsWardrobeInfo">Đang dùng: Full Top 1 Server VN</span>
+            <div style="display:flex;gap:6px">
+              <label class="btn-primary sm-btn" for="fileClothesDate" style="cursor:pointer">📥 Nạp clothes_date</label>
+              <button class="btn-soft sm-btn hidden" id="btnClearWardrobe">✕ Reset Top 1</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

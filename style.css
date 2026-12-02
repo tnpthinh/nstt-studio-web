@@ -859,3 +859,127 @@ body.nstt-game-layout .r-cat.active {
   .mobile-only { display: inline-grid !important; }
   .compact-nations { display: none !important; }
 }
+
+/* ═══ v9 SETTINGS MODAL · STAGE BACKGROUNDS · LIVE DRESS-UP · SUITS · IN-GAME SEARCH ═══ */
+html.fs-sm { font-size: 14px; }
+html.fs-lg { font-size: 17px; }
+
+.stage-quick-btns { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.sq-btn {
+  padding: 4px 9px; border-radius: 99px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.85); color: var(--ink); font-size: 11px; font-weight: 700;
+  cursor: pointer; transition: 0.14s; white-space: nowrap;
+}
+body.dark .sq-btn { background: rgba(36, 26, 34, 0.85); }
+.sq-btn:hover { border-color: var(--accent); color: var(--accent-deep); }
+
+/* 7 Scenic NSTT Dressing Room Backgrounds */
+.nikki-stage-card { background-size: cover !important; background-position: center !important; transition: background 0.35s ease; }
+.nikki-stage-card.bg-sakura { background: radial-gradient(circle at 20% 20%, rgba(255,214,231,0.85), transparent 55%), radial-gradient(circle at 85% 30%, rgba(255,182,213,0.7), transparent 55%), linear-gradient(180deg, #fff1f6 0%, #fde0ec 55%, #f8c8dc 100%) !important; }
+.nikki-stage-card.bg-cloud  { background: radial-gradient(circle at 75% 18%, rgba(255,255,255,0.9), transparent 45%), radial-gradient(circle at 20% 75%, rgba(186,222,245,0.65), transparent 55%), linear-gradient(180deg, #e8f4fc 0%, #d4e8f7 55%, #c2dcf0 100%) !important; }
+.nikki-stage-card.bg-lilith { background: radial-gradient(circle at 50% 25%, rgba(255,245,220,0.85), transparent 50%), linear-gradient(180deg, #f9e6f0 0%, #e9d5f5 55%, #d6e8d4 100%) !important; }
+.nikki-stage-card.bg-starry { background: radial-gradient(circle at 25% 22%, rgba(255,235,170,0.28), transparent 32%), radial-gradient(circle at 80% 18%, rgba(167,139,250,0.35), transparent 45%), linear-gradient(180deg, #1b1538 0%, #2b1d4e 55%, #16102b 100%) !important; color: #f8eef8 !important; }
+.nikki-stage-card.bg-starry .stage-ribbon-title, .nikki-stage-card.bg-starry .pedestal-name { color: #fff !important; }
+.nikki-stage-card.bg-starry .stage-tip-line { color: rgba(255,255,255,0.82) !important; }
+.nikki-stage-card.bg-sunset { background: radial-gradient(circle at 50% 25%, rgba(255,232,163,0.85), transparent 48%), linear-gradient(180deg, #ffe7cc 0%, #fbc2b5 52%, #e69eb8 100%) !important; }
+.nikki-stage-card.bg-minimal { background: #ffffff !important; }
+body.dark .nikki-stage-card.bg-minimal { background: #221820 !important; }
+
+/* Live Worn Outfit Strip on Stage */
+.worn-strip {
+  display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 6px 8px;
+  border-radius: 12px; background: rgba(255, 255, 255, 0.72); border: 1px solid var(--line);
+  min-height: 52px; scrollbar-width: thin;
+}
+body.dark .worn-strip, .nikki-stage-card.bg-starry .worn-strip { background: rgba(28, 20, 36, 0.72); border-color: rgba(255,255,255,0.16); }
+.worn-chip {
+  position: relative; width: 38px; height: 38px; flex-shrink: 0; border-radius: 9px;
+  background: var(--panel2); border: 1.5px solid var(--line); display: grid; place-items: center;
+  cursor: pointer; transition: 0.14s;
+}
+.worn-chip:hover, .worn-chip.active { border-color: var(--accent); transform: translateY(-2px); }
+.worn-chip img { width: 32px; height: 32px; object-fit: contain; }
+.worn-chip .w-unequip {
+  position: absolute; top: -5px; right: -5px; width: 15px; height: 15px; border-radius: 50%;
+  border: none; background: #ef4444; color: #fff; font-size: 9px; font-weight: 800;
+  display: none; place-items: center; cursor: pointer; padding: 0;
+}
+.worn-chip:hover .w-unequip { display: grid; }
+
+/* In-Game Search Panel & Suits Cards */
+.ingame-search-box {
+  display: flex; flex-direction: column; gap: 7px; padding: 8px 10px;
+  border-radius: 12px; background: var(--bg); border: 1px solid var(--line);
+}
+.igs-row { display: flex; gap: 6px; align-items: center; }
+.igs-style-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.igs-pill {
+  padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel2); color: var(--muted); transition: 0.14s;
+}
+.igs-pill.active { background: var(--pill-c, var(--accent)); color: #fff; border-color: transparent; }
+
+.suit-card {
+  padding: 10px 12px; border-radius: 13px; border: 1px solid var(--line); background: var(--bg);
+  display: flex; flex-direction: column; gap: 8px; transition: 0.15s;
+}
+.suit-card:hover { border-color: var(--accent); }
+.suit-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.suit-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+.suit-sub { font-size: 11px; color: var(--muted); }
+.suit-thumbs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
+.suit-thumbs img { width: 34px; height: 34px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); object-fit: contain; flex-shrink: 0; }
+.btn-unequip-row {
+  padding: 4px 9px; border-radius: 99px; font-size: 11px; font-weight: 700;
+  border: 1px solid #ef4444; background: transparent; color: #ef4444; cursor: pointer;
+}
+.btn-unequip-row:hover { background: #ef4444; color: #fff; }
+.sm-btn { padding: 5px 11px !important; font-size: 11.8px !important; }
+
+/* Settings Modal */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 120; background: rgba(25, 12, 22, 0.45);
+  backdrop-filter: blur(6px); display: grid; place-items: center; padding: 16px;
+}
+.modal-card {
+  width: 100%; max-width: 520px; max-height: 88vh; display: flex; flex-direction: column;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28); overflow: hidden;
+}
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between; padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.modal-head h3 { font-size: 17px; }
+.modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+.set-sec { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.set-sec:last-child { border-bottom: none; padding-bottom: 0; }
+.set-lbl { font-size: 12px; font-weight: 800; color: var(--accent-deep); letter-spacing: 0.02em; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+.set-nations { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 !important; }
+.set-nations .nation-dot {
+  width: auto !important; height: auto !important; border-radius: 99px !important;
+  padding: 5px 11px !important; font-size: 11.8px !important; font-weight: 700 !important;
+  display: inline-flex !important; align-items: center; gap: 6px;
+  background: var(--bg) !important; border: 1.5px solid var(--line) !important; color: var(--ink) !important;
+}
+.set-nations .nation-dot::before {
+  content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--dot); flex-shrink: 0;
+}
+.set-nations .nation-dot.active { border-color: var(--dot) !important; background: color-mix(in srgb, var(--dot) 14%, var(--panel2)) !important; }
+
+.bg-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 7px; }
+.bg-swatch {
+  height: 44px; border-radius: 10px; border: 2px solid var(--line); cursor: pointer;
+  font-size: 11px; font-weight: 700; display: grid; place-items: center; transition: 0.14s;
+}
+.bg-swatch[data-bg="default"] { background: linear-gradient(135deg, #fff6fa, #f9d8e7); color: #5a3849; }
+.bg-swatch[data-bg="sakura"]  { background: linear-gradient(135deg, #ffe2ee, #f8b8d2); color: #5a2840; }
+.bg-swatch[data-bg="cloud"]   { background: linear-gradient(135deg, #e4f2fb, #bddaf0); color: #1f3b52; }
+.bg-swatch[data-bg="lilith"]  { background: linear-gradient(135deg, #f6e2f0, #d8e8d6); color: #4a2844; }
+.bg-swatch[data-bg="starry"]  { background: linear-gradient(135deg, #1b1538, #362261); color: #fff; }
+.bg-swatch[data-bg="sunset"]  { background: linear-gradient(135deg, #ffe2be, #ef9fb7); color: #5c2b30; }
+.bg-swatch[data-bg="minimal"] { background: #ffffff; color: #444; }
+.bg-swatch.active { border-color: var(--accent-deep); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.font-size-btns { display: flex; gap: 5px; }
+.font-size-btns .active { background: var(--accent); color: #fff; border-color: transparent; }
