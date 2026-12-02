@@ -476,6 +476,27 @@ function updateVerdict() {
   else { el.textContent = `⚠️ THIẾU ${fmt(v - state.lastSim.maxScore)} (Đổi địch!)`; el.style.color = "#ef4444"; }
 }
 
+function formatSubGrade(g, rarity = 5, isPrimary = false) {
+  if (!g) return "";
+  const u = String(g).toUpperCase().trim();
+  if (u === "SSS") return rarity >= 5 ? "SSS" : "SS+";
+  if (u === "SS")  return (rarity >= 5 && isPrimary) ? "SS+" : (rarity <= 3 ? "SS-" : "SS");
+  if (u === "S")   return (rarity >= 5 || isPrimary) ? "S+" : (rarity <= 3 ? "S-" : "S");
+  if (u === "A")   return rarity >= 5 ? "A+" : (rarity <= 2 ? "A-" : "A");
+  if (u === "B")   return rarity >= 4 ? "B+" : (rarity <= 2 ? "B-" : "B");
+  return u;
+}
+
+function gradeBadgeClass(g) {
+  const u = String(g || "").toUpperCase();
+  if (u.startsWith("SSS")) return "g-sss";
+  if (u.startsWith("SS"))  return "g-ss";
+  if (u.startsWith("S"))   return "g-s";
+  if (u.startsWith("A"))   return "g-a";
+  if (u.startsWith("B"))   return "g-b";
+  return "g-c";
+}
+
 function showPreview(item) {
   if (!item) return;
   state.selectedItem = item;
@@ -488,11 +509,16 @@ function showPreview(item) {
   $("lblPreviewName").textContent = item.name;
   $("lblPreviewMeta").textContent = `${"♥".repeat(Math.min(6, item.rarity || 0))} · Mã #${item.id} · +${fmt(item.score)}đ`;
 
+  // Determine item's top-2 highest grade indices for accurate + / - sub-grade display
+  const ranked = ATTRS.map((a, i) => ({ i, v: GRADE_VAL[item.grades[i]] || 0 })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const top2Set = new Set(ranked.slice(0, 2).map((x) => x.i));
+
   const aw = $("wrapPreviewAttrs"); aw.innerHTML = "";
   ATTRS.forEach((a, i) => {
     if (!item.grades[i]) return;
+    const subG = formatSubGrade(item.grades[i], item.rarity || 4, top2Set.has(i));
     const sp = document.createElement("span"); sp.className = "attr-mini"; sp.style.color = a.color;
-    sp.textContent = `${a.vn} ${item.grades[i]}`;
+    sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span>`;
     aw.appendChild(sp);
   });
   $("tabBtnAlts").textContent = `🔄 Top 20 [${item.slotVn}]`;
@@ -559,11 +585,20 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
   const showPts = $("chkShowPts") ? $("chkShowPts").checked : true;
   const isSkillSwap = isEq && state.skillMeta?.swappedSlots?.has(it.slot);
 
+  // Top active attribute sub-grade (SS+, SS-, S+, SSS...)
+  let bestG = "", bestV = 0;
+  for (let i = 0; i < 10; i++) {
+    if (!it.grades[i]) continue;
+    const v = (GRADE_VAL[it.grades[i]] || 0) * (state.currentWeights[i] || 1);
+    if (v > bestV) { bestV = v; bestG = formatSubGrade(it.grades[i], it.rarity || 4, true); }
+  }
+  const gradeHtml = bestG ? `<span class="grade-badge ${gradeBadgeClass(bestG)}">${bestG}</span>` : "";
+
   row.innerHTML = `
     <div class="thumb"><img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" loading="lazy" alt="" /></div>
     <div class="row-meta">
       <div class="row-name">${own}${it.name}${isSkillSwap ? '<span class="skill-swap-tag">Skill</span>' : ''}</div>
-      <div class="row-sub">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn} · #${it.id}</div>
+      <div class="row-sub">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn} · #${it.id}${gradeHtml}</div>
     </div>
     <div class="row-right">
       ${showPts ? `<span class="score-tag">${fmt(it.score)}</span>` : ''}
