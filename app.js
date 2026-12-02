@@ -89,21 +89,21 @@ window.__nsttImgErr = (img, id, isFull) => {
 const I18N = {
   vi: {
     attrs: ["Quý Phái","Đơn Giản","Thanh Lịch","Năng Động","Trưởng Thành","Dễ Thương","Gợi Cảm","Trong Sáng","Giữ Ấm","Mát Mẻ"],
-    nav: { dressing:"Phối Đồ", skills:"Kỹ Năng", custom:"Tự Nhập", arena17:"17 Thi Đấu", events:"Sự Kiện", wardrobe:"Kho Đồ" },
+    nav: { home:"Trang Chủ", dressing:"Phối Đồ", skills:"Kỹ Năng", custom:"Tự Nhập", arena17:"17 Thi Đấu", events:"Sự Kiện", wardrobe:"Kho Đồ" },
     cats: { all:"Tất cả", hair:"Tóc", dress:"Đầm", coat:"Khoác", top:"Áo", bottom:"Quần", hosiery:"Vớ", shoes:"Giày", accessory:"T.sức", makeup:"Mặt", spirit:"Hồn" },
     tabs: { outfit:"Đang mặc", alts:"Thay thế", suits:"✨ Bộ", search:"🔍 Tìm" },
     btns: { bg:"🖼️ Đổi nền", opt:"✨ Tối ưu", clear:"🧹 Tháo", skills:"Kỹ năng & Da ▸", base:"Điểm Gốc", searchStage:"Tìm 3.044 ải VN...", searchItem:"Nhập tên quần áo hoặc tên bộ..." }
   },
   en: {
     attrs: ["Gorgeous","Simple","Elegant","Lively","Mature","Cute","Sexy","Pure","Warm","Cool"],
-    nav: { dressing:"Dress Up", skills:"Skills", custom:"Custom", arena17:"17 Arena", events:"Events", wardrobe:"Wardrobe" },
+    nav: { home:"Home", dressing:"Dress Up", skills:"Skills", custom:"Custom", arena17:"17 Arena", events:"Events", wardrobe:"Wardrobe" },
     cats: { all:"All", hair:"Hair", dress:"Dress", coat:"Coat", top:"Top", bottom:"Bottom", hosiery:"Hosiery", shoes:"Shoes", accessory:"Acc", makeup:"Makeup", spirit:"Spirit" },
     tabs: { outfit:"Worn", alts:"Top 20", suits:"✨ Suits", search:"🔍 Search" },
     btns: { bg:"🖼️ BG", opt:"✨ Best", clear:"🧹 Clear", skills:"Skills & Skin ▸", base:"Base Score", searchStage:"Search 3,044 stages...", searchItem:"Search item or suit name..." }
   },
   zh: {
     attrs: ["华丽","简约","优雅","活泼","成熟","可爱","性感","清纯","保暖","清凉"],
-    nav: { dressing:"换装", skills:"技能", custom:"自定义", arena17:"搭配赛", events:"活动", wardrobe:"衣柜" },
+    nav: { home:"主页", dressing:"换装", skills:"技能", custom:"自定义", arena17:"搭配赛", events:"活动", wardrobe:"衣柜" },
     cats: { all:"全部", hair:"发型", dress:"连衣裙", coat:"外套", top:"上衣", bottom:"下装", hosiery:"袜子", shoes:"鞋子", accessory:"饰品", makeup:"妆容", spirit:"萤光" },
     tabs: { outfit:"已穿", alts:"替换", suits:"✨ 套装", search:"🔍 搜索" },
     btns: { bg:"🖼️ 换背景", opt:"✨ 最优", clear:"🧹 卸下", skills:"技能与肤色 ▸", base:"基础分", searchStage:"搜索 3,044 关卡...", searchItem:"输入服装或套装名称..." }
@@ -866,12 +866,96 @@ function loadDiary() {
 }
 function saveDiary(d) { try { localStorage.setItem("nstt_diary_v1", JSON.stringify(d)); } catch {} }
 
+function renderHomeDashboard() {
+  const d = loadDiary();
+  const perDay = (d.daily65 ? 65 : 0) + (d.monthly60 ? 60 : 0) + (d.share15 ? 15 : 0);
+  if ($("homeWardrobeVal")) $("homeWardrobeVal").textContent = state.ownedIds ? `${fmt(state.ownedIds.size)} món` : "Full Top 1";
+  if ($("homeWardrobeSub")) $("homeWardrobeSub").textContent = state.ownedIds ? state.wardrobeName : "3.044 ải VN · 4.115 món đồ";
+  if ($("homeDiamondVal")) $("homeDiamondVal").textContent = `${fmt(d.diamonds)} KC`;
+  if ($("homeDiamondSub")) $("homeDiamondSub").textContent = `+${fmt(perDay)} KC/ngày · ${fmt(perDay * 7)} KC/tuần`;
+
+  const grid = $("homeEventGrid"); if (!grid) return;
+  grid.innerHTML = "";
+  const goals = d.goals && d.goals.length ? d.goals : [
+    { id: "def1", name: "Sự Kiện Lớn (Hell Event / Bộ Mới)", cost: 3600, endAt: defaultFutureIso(7) }
+  ];
+  const nowMs = Date.now();
+  goals.forEach((g) => {
+    const remMs = g.endAt ? Math.max(0, new Date(g.endAt).getTime() - nowMs) : 0;
+    const days = Math.floor(remMs / 86400000);
+    const hrs  = Math.floor((remMs % 86400000) / 3600000);
+    const mins = Math.floor((remMs % 3600000) / 60000);
+    const secs = Math.floor((remMs % 60000) / 1000);
+    const projKC = d.diamonds + days * perDay;
+    const need = Math.max(0, g.cost - d.diamonds);
+    const ok = need === 0 || (remMs > 0 && projKC >= g.cost);
+    const statusTxt = need === 0 ? "✅ ĐÃ ĐỦ KIM CƯƠNG" : (remMs > 0 ? (projKC >= g.cost ? `✅ Kịp trước hạn (+${fmt(projKC - g.cost)} dư)` : `⚠️ Còn thiếu ${fmt(g.cost - projKC)} KC`) : "⌛ Đã kết thúc");
+
+    const card = document.createElement("div"); card.className = "he-card";
+    card.dataset.heEnd = g.endAt || "";
+    card.innerHTML = `
+      <div class="he-head">
+        <div class="he-title">🎀 ${g.name}</div>
+        <span class="he-cost">💎 ${fmt(g.cost)} KC</span>
+      </div>
+      <div class="he-tiles">
+        <div class="he-tile"><strong class="t-d">${String(days).padStart(2,"0")}</strong><span>Ngày</span></div>
+        <div class="he-tile"><strong class="t-h">${String(hrs).padStart(2,"0")}</strong><span>Giờ</span></div>
+        <div class="he-tile"><strong class="t-m">${String(mins).padStart(2,"0")}</strong><span>Phút</span></div>
+        <div class="he-tile"><strong class="t-s">${String(secs).padStart(2,"0")}</strong><span>Giây</span></div>
+      </div>
+      <div class="he-foot">
+        <span style="color:${ok ? "var(--emerald)" : "#ef4444"}">${statusTxt}</span>
+        <span class="muted">Hiện có: ${fmt(d.diamonds)} KC</span>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
 function tickCountdowns() {
   const now = new Date(), nextReset = new Date(now);
   nextReset.setHours(5, 0, 0, 0); if (nextReset <= now) nextReset.setDate(nextReset.getDate() + 1);
-  const str = fmtCountdown(nextReset - now);
+  const remResetMs = nextReset - now;
+  const str = fmtCountdown(remResetMs);
   if ($("hdrResetClock")) $("hdrResetClock").textContent = str;
   if ($("cdServerResetBig")) $("cdServerResetBig").textContent = str;
+  if ($("homeResetClock")) $("homeResetClock").textContent = str;
+  if ($("homeDayProgress")) {
+    const elapsedPct = Math.min(100, Math.max(0, Math.round(((86400000 - remResetMs) / 86400000) * 100)));
+    $("homeDayProgress").style.width = `${elapsedPct}%`;
+  }
+
+  // Real-time live clock & localized date on Home Page
+  if ($("homeLiveClock")) {
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const ss = String(now.getSeconds()).padStart(2, "0");
+    $("homeLiveClock").textContent = `${hh}:${mm}:${ss}`;
+  }
+  if ($("homeLiveDate")) {
+    const loc = state.lang === "en" ? "en-US" : state.lang === "zh" ? "zh-CN" : "vi-VN";
+    $("homeLiveDate").textContent = now.toLocaleDateString(loc, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+  }
+  if ($("homeGreeting")) {
+    const h = now.getHours();
+    const gVi = h < 12 ? "Chào buổi sáng" : h < 18 ? "Chào buổi chiều" : "Chào buổi tối";
+    const gEn = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    const gZh = h < 12 ? "早上好" : h < 18 ? "下午好" : "晚上好";
+    $("homeGreeting").textContent = state.lang === "en" ? `✨ ${gEn}, Stylist · Miracle Nikki VN` : state.lang === "zh" ? `✨ ${gZh}，搭配师 · 奇迹暖暖 VN` : `✨ ${gVi}, Nhà Thiết Kế · Ngôi Sao Thời Trang VN`;
+  }
+
+  // Tick 4-unit event tiles on Home
+  document.querySelectorAll(".he-card[data-he-end]").forEach((card) => {
+    if (!card.dataset.heEnd) return;
+    const rem = Math.max(0, new Date(card.dataset.heEnd).getTime() - now.getTime());
+    const d = Math.floor(rem / 86400000), h = Math.floor((rem % 86400000) / 3600000), m = Math.floor((rem % 3600000) / 60000), s = Math.floor((rem % 60000) / 1000);
+    card.querySelector(".t-d").textContent = String(d).padStart(2, "0");
+    card.querySelector(".t-h").textContent = String(h).padStart(2, "0");
+    card.querySelector(".t-m").textContent = String(m).padStart(2, "0");
+    card.querySelector(".t-s").textContent = String(s).padStart(2, "0");
+  });
+
   document.querySelectorAll("[data-cd-end]").forEach((el) => {
     const rem = new Date(el.dataset.cdEnd).getTime() - now.getTime();
     el.textContent = rem > 0 ? `⏳ Còn ${fmtCountdown(rem)}` : "⌛ Đã hết hạn";
@@ -982,6 +1066,7 @@ function switchView(name) {
   $(`view-${name}`)?.classList.add("active");
   document.querySelector(`.nav-item[data-view="${name}"]`)?.classList.add("active");
   $("sidebar").classList.remove("open");
+  if (name === "home") renderHomeDashboard();
   if (name === "arena17") renderArena17();
   if (name === "events") renderEventsView();
   if (name === "wardrobe") renderBrowseGallery();
@@ -1223,6 +1308,16 @@ function initUI() {
     showToast(`✅ Giải mã thành công ${f.name} (${fmt(ids.size)} món)!`);
   });
   $("btnClearWardrobe").addEventListener("click", () => { state.ownedIds = null; state.wardrobeName = ""; saveOwned(); updateWardrobeBadges(); runOptimization(); showToast("🏆 Quay lại Full Top 1!"); });
+
+  // Home Page Quick Navigation & Live Dashboard
+  $("btnHomeGoDressing")?.addEventListener("click", () => switchView("dressing"));
+  $("btnHomeGoSkills")?.addEventListener("click", () => switchView("skills"));
+  $("btnHomeGoEvents")?.addEventListener("click", () => switchView("events"));
+  $("btnHomeAddEvent")?.addEventListener("click", () => switchView("events"));
+  $("homeCardWardrobe")?.addEventListener("click", () => switchView("wardrobe"));
+  $("homeCardDiamonds")?.addEventListener("click", () => switchView("events"));
+  $("homeCardArena")?.addEventListener("click", () => switchView("arena17"));
+  renderHomeDashboard();
 
   tickCountdowns(); setInterval(tickCountdowns, 1000);
 }

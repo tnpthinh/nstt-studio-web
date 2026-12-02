@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body class="nstt-game-layout">
   <div class="app-shell">
@@ -26,7 +26,8 @@
           <span class="gt-title">NSTT Studio</span>
         </div>
         <nav class="gt-nav" id="sidebar">
-          <button class="nav-item active" data-view="dressing">Phối Đồ</button>
+          <button class="nav-item active" data-view="home">Trang Chủ</button>
+          <button class="nav-item" data-view="dressing">Phối Đồ</button>
           <button class="nav-item" data-view="skills">Kỹ Năng</button>
           <button class="nav-item" data-view="custom">Tự Nhập</button>
           <button class="nav-item" data-view="arena17">17 Thi Đấu</button>
@@ -59,8 +60,67 @@
     <!-- ═══ KHUNG CHÍNH FULL-WIDTH ═══ -->
     <div class="main-wrap">
       <main class="content">
+        <!-- ══════════ MỤC 0: TRANG CHỦ — ĐỒNG HỒ THỜI GIAN THỰC & ĐẾM NGƯỢC SỰ KIỆN ══════════ -->
+        <section class="view active" id="view-home">
+          <!-- Hero Đồng Hồ Thời Gian Thực + Reset Server 05:00 -->
+          <div class="home-hero">
+            <div class="hh-left">
+              <div class="hh-eyebrow" id="homeGreeting">✨ Chào mừng Nhà Thiết Kế · Ngôi Sao Thời Trang VN</div>
+              <div class="hh-clock" id="homeLiveClock">--:--:--</div>
+              <div class="hh-date" id="homeLiveDate">Đang cập nhật thời gian thực...</div>
+              <div class="hh-actions">
+                <button class="btn-primary" id="btnHomeGoDressing">👗 Vào Phòng Thay Đồ</button>
+                <button class="btn-soft" id="btnHomeGoSkills">⚔️ Kỹ Năng &amp; So Địch</button>
+                <button class="btn-soft" id="btnHomeGoEvents">⏳ Quản Lý Sự Kiện</button>
+              </div>
+            </div>
+            <div class="hh-right">
+              <div class="reset-panel">
+                <div class="rp-top">
+                  <span class="rp-lbl">🌅 RESET SERVER 05:00</span>
+                  <span class="rp-tag">Giờ VN (UTC+7)</span>
+                </div>
+                <div class="rp-time" id="homeResetClock">--:--:--</div>
+                <div class="rp-bar-track"><div class="rp-bar-fill" id="homeDayProgress" style="width:50%"></div></div>
+                <div class="rp-sub" id="homeResetSub">Còn lại đến lượt nhiệm vụ &amp; thể lực ngày mới</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Khu Vực Đếm Ngược Sự Kiện Nổi Bật -->
+          <div class="clean-card home-events-card">
+            <div class="card-head-row" style="margin-bottom:12px">
+              <div>
+                <div class="eyebrow">⏳ ĐẾM NGƯỢC THỜI GIAN HẾT SỰ KIỆN</div>
+                <h2 class="sec-title">Sự Kiện Đang Diễn Ra</h2>
+              </div>
+              <button class="btn-soft sm-btn" id="btnHomeAddEvent">+ Thêm / Chỉnh sự kiện</button>
+            </div>
+            <div id="homeEventGrid" class="home-event-grid"></div>
+          </div>
+
+          <!-- 3 Thẻ Bento Truy Cập Nhanh -->
+          <div class="home-bento-grid">
+            <div class="home-bento" id="homeCardWardrobe">
+              <div class="hb-lbl">👗 TỦ ĐỒ CÁ NHÂN</div>
+              <div class="hb-val" id="homeWardrobeVal">Full Top 1</div>
+              <div class="hb-sub" id="homeWardrobeSub">3.044 ải VN · 4.115 món đồ</div>
+            </div>
+            <div class="home-bento" id="homeCardDiamonds">
+              <div class="hb-lbl">💎 VÍ KIM CƯƠNG</div>
+              <div class="hb-val" id="homeDiamondVal">0 KC</div>
+              <div class="hb-sub" id="homeDiamondSub">Bấm để lên kế hoạch gom KC</div>
+            </div>
+            <div class="home-bento" id="homeCardArena">
+              <div class="hb-lbl">🏆 17 CHỦ ĐỀ THI ĐẤU</div>
+              <div class="hb-val">Quét 1-Click</div>
+              <div class="hb-sub">Xem ngay điểm 17 ải Khu Thi Đấu</div>
+            </div>
+          </div>
+        </section>
+
         <!-- ══════════ MỤC 1: PHÒNG THAY ĐỒ GIỐNG HỆT GAME NSTT ══════════ -->
-        <section class="view active" id="view-dressing">
+        <section class="view" id="view-dressing">
           <!-- Thanh chọn ải 1 dòng gọn gàng -->
           <div class="stage-bar">
             <select id="selCategory" class="game-select" style="max-width:190px">
@@ -560,6 +620,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

@@ -983,3 +983,71 @@ body.dark .worn-strip, .nikki-stage-card.bg-starry .worn-strip { background: rgb
 .bg-swatch.active { border-color: var(--accent-deep); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
 .font-size-btns { display: flex; gap: 5px; }
 .font-size-btns .active { background: var(--accent); color: #fff; border-color: transparent; }
+
+/* ═══ v11 HOME DASHBOARD — ĐỒNG HỒ THỜI GIAN THỰC & ĐẾM NGƯỢC SỰ KIỆN ═══ */
+.home-hero {
+  display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 20px; align-items: center;
+  padding: 26px 28px; border-radius: 22px;
+  background:
+    radial-gradient(520px circle at 92% 15%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 62%),
+    radial-gradient(460px circle at 8% 90%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 60%),
+    var(--panel2);
+  border: 1.5px solid var(--line-gold);
+  box-shadow: 0 12px 32px rgba(180, 65, 115, 0.08);
+}
+.hh-eyebrow { font-size: 12px; font-weight: 700; color: var(--accent-deep); letter-spacing: 0.03em; margin-bottom: 6px; }
+.hh-clock {
+  font-family: 'Playfair Display', Georgia, serif; font-size: 52px; font-weight: 700; line-height: 1.05;
+  letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, var(--ink) 0%, var(--accent-deep) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hh-date { font-size: 14px; font-weight: 600; color: var(--muted); margin: 6px 0 16px; }
+.hh-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.reset-panel {
+  padding: 18px 20px; border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 82%, var(--panel2));
+  border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px;
+}
+.rp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rp-lbl { font-size: 11.5px; font-weight: 800; color: var(--accent-deep); letter-spacing: 0.05em; }
+.rp-tag { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); }
+.rp-time { font-family: 'Playfair Display', serif; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.1; }
+.rp-bar-track { height: 7px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.rp-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--gold)); transition: width 0.5s ease; }
+.rp-sub { font-size: 11.5px; color: var(--muted); }
+
+.home-event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+.he-card {
+  padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line);
+  background: linear-gradient(165deg, var(--panel2), var(--bg));
+  display: flex; flex-direction: column; gap: 10px; transition: transform 0.18s ease, border-color 0.18s;
+}
+.he-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.he-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.he-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+.he-cost { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: color-mix(in srgb, var(--gold) 15%, var(--panel2)); color: var(--gold); white-space: nowrap; }
+.he-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.he-tile {
+  padding: 8px 4px; border-radius: 11px; text-align: center;
+  background: var(--panel2); border: 1px solid var(--line);
+}
+.he-tile strong { display: block; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-deep); line-height: 1.15; }
+.he-tile span { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.he-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11.8px; font-weight: 700; }
+
+.home-bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.home-bento {
+  padding: 16px 18px; border-radius: 16px; background: var(--panel2); border: 1px solid var(--line);
+  cursor: pointer; transition: transform 0.18s ease, border-color 0.18s;
+}
+.home-bento:hover { transform: translateY(-2px); border-color: var(--accent); }
+.hb-lbl { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: 0.05em; }
+.hb-val { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; color: var(--ink); margin: 4px 0 2px; }
+.hb-sub { font-size: 12px; color: var(--muted); }
+
+@media (max-width: 860px) {
+  .home-hero, .home-bento-grid { grid-template-columns: 1fr; }
+  .hh-clock { font-size: 40px; }
+}
