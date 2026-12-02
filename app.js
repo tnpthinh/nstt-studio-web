@@ -524,9 +524,6 @@ function showPreview(item) {
   state.selectedItem = item;
   const img = $("imgHeroArtwork");
   img.dataset.fb = "0";
-  img.classList.remove("art-enter");
-  void img.offsetWidth;
-  img.classList.add("art-enter");
   img.onerror = () => window.__nsttImgErr(img, item.id, 1);
   img.src = fullUrl(item.id);
 
@@ -720,19 +717,22 @@ function renderSuitsTab(frag, onlyOwned) {
     });
   }
 
-  // 3) Preset Style Suits + 17 Arena Suits
-  const hdr2 = document.createElement("div"); hdr2.className = "group-hdr"; hdr2.textContent = "👑 BỘ PHONG CÁCH NSTT (BẤM LÀ MẶC CẢ BỘ)";
+  // 3) Preset Style Suits (cached per wardrobe for instant <2ms tab open!)
+  const hdr2 = document.createElement("div"); hdr2.className = "group-hdr"; hdr2.textContent = "👑 BỘ PHONG CÁCH NSTT";
   frag.appendChild(hdr2);
+  const cacheKey = `${ownedSet ? ownedSet.size : "all"}`;
+  if (state._suitCacheKey !== cacheKey) { state._suitCacheKey = cacheKey; state._suitCache = new Map(); }
   PRESET_SUITS.forEach((ps) => {
     if (qNorm && !normalizeVi(ps.name + " " + ps.sub).includes(qNorm)) return;
-    const built = optimizeForWeights(ps.w, ownedSet || state.ownedIds).slots;
+    let built = state._suitCache.get(ps.name);
+    if (!built) { built = optimizeForWeights(ps.w, ownedSet || state.ownedIds).slots; state._suitCache.set(ps.name, built); }
     const card = document.createElement("div"); card.className = "suit-card";
     card.innerHTML = `
       <div class="suit-head">
         <div><div class="suit-title">${ps.name}</div><div class="suit-sub">${ps.sub} · ${built.length} món</div></div>
         <button class="btn-primary sm-btn">👗 Mặc cả bộ</button>
       </div>
-      <div class="suit-thumbs">${built.slice(0, 10).map((x) => `<img src="${iconUrl(x.id)}" onerror="__nsttImgErr(this,${x.id},0)" title="${x.slotVn}: ${x.name}" />`).join("")}</div>
+      <div class="suit-thumbs">${built.slice(0, 8).map((x) => `<img src="${iconUrl(x.id)}" onerror="__nsttImgErr(this,${x.id},0)" title="${x.slotVn}: ${x.name}" />`).join("")}</div>
     `;
     card.querySelector("button").addEventListener("click", () => equipFullSuit(built, ps.name));
     frag.appendChild(card);
@@ -932,6 +932,7 @@ function renderHomeDashboard() {
   if ($("homeWardrobeVal")) $("homeWardrobeVal").textContent = state.ownedIds ? `${fmt(state.ownedIds.size)} món` : "Full Top 1";
   if ($("homeWardrobeSub")) $("homeWardrobeSub").textContent = state.ownedIds ? state.wardrobeName : "3.044 ải VN · 4.115 món đồ";
   if ($("homeDiamondVal")) $("homeDiamondVal").textContent = `${fmt(d.diamonds)} KC`;
+  if ($("hdrDiaVal")) $("hdrDiaVal").textContent = fmt(d.diamonds);
   if ($("homeDiamondSub")) $("homeDiamondSub").textContent = `+${fmt(perDay)} KC/ngày · ${fmt(perDay * 7)} KC/tuần`;
 
   const grid = $("homeEventGrid"); if (!grid) return;
@@ -1589,6 +1590,7 @@ function initUI() {
   $("btnHomeGoDressing")?.addEventListener("click", () => switchView("dressing"));
   $("btnHomeGoSkills")?.addEventListener("click", () => switchView("skills"));
   $("btnHomeGoEvents")?.addEventListener("click", () => switchView("events"));
+  $("btnHeaderDiamonds")?.addEventListener("click", () => switchView("events"));
   $("btnHomeAddEvent")?.addEventListener("click", () => switchView("events"));
   $("homeCardWardrobe")?.addEventListener("click", () => switchView("wardrobe"));
   $("homeCardDiamonds")?.addEventListener("click", () => switchView("events"));

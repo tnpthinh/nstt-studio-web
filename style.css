@@ -1377,8 +1377,48 @@ body.has-page-wallpaper .home-bento {
   width: 34px; height: 28px; border: 1.5px solid var(--line); border-radius: 8px;
   background: transparent; cursor: pointer; padding: 1px;
 }
+/* ═══ v17 ZERO-LAG TURBO ENGINE + AUTHENTIC GAME POLISH ═══ */
+body { background-attachment: scroll !important; }
+.sidebar, .top-header, .stage-bar, .clean-card, .nstt-wardrobe-card, .nikki-stage-card, .gft-btn, .pedestal-info,
+body.has-page-wallpaper .clean-card, body.has-page-wallpaper .nstt-wardrobe-card, body.has-page-wallpaper .game-wardrobe-shell,
+body.has-page-wallpaper .stage-bar, body.has-page-wallpaper .home-hero, body.has-page-wallpaper .home-bento {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.thumb {
+  background: var(--bg) !important;
+  animation: none !important;
+}
+#imgHeroArtwork, .modal-card, .toast, .worn-chip { will-change: auto !important; }
+.nikki-stage-card, .nstt-wardrobe-card, .clean-card, .game-wardrobe-shell {
+  contain: layout style;
+}
+
+/* Iconic NSTT Game Orange-Peach "Lưu" Pill Button (from Screenshot_20261202-190305.png) */
+#btnSaveOutfitDiary {
+  background: linear-gradient(180deg, #ffc482 0%, #f6954e 100%) !important;
+  color: #fff !important;
+  border: 2px solid #fff3e6 !important;
+  box-shadow: 0 2px 0 #d97a36 !important;
+  font-weight: 800 !important;
+}
+#btnSaveOutfitDiary:hover { filter: brightness(1.05); }
+
+/* Iconic NSTT Game Resource Pills in Topbar (❤️ · 💎) */
+.game-res-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 99px;
+  background: rgba(92, 61, 71, 0.1); border: 1.5px solid rgba(255, 255, 255, 0.85);
+  font-size: 11.8px; font-weight: 800; font-variant-numeric: tabular-nums; color: #5c3d47;
+  cursor: pointer; white-space: nowrap;
+}
+body.dark .game-res-pill { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: #f8e8f0; }
+
+/* Cute red "NEW" badge like Screenshot_20261202-190305.png */
+.skill-swap-tag {
+  background: #e84c5c !important; color: #fff !important; border: none !important;
+  font-size: 9px !important; padding: 1px 5px !important; letter-spacing: 0.03em;
+}
 #btnQuickMusic.playing {
   background: linear-gradient(135deg, var(--accent), var(--accent-deep)) !important;
   color: #fff !important; border-color: transparent !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
 }
