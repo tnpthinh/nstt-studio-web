@@ -319,6 +319,45 @@ button, input, select { font: inherit; color: inherit; }
   background: var(--bg2); color: var(--accent);
 }
 .stars { font-size: 10.5px; color: var(--gold); }
+.hearts { font-size: 11px; color: #ef4444; letter-spacing: 0.6px; }
+
+/* Authentic NSTT Floating Sakura Petals */
+.sakura-petals { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.sakura-petals span {
+  position: absolute; top: -18px; width: 11px; height: 8px;
+  background: radial-gradient(circle at 30% 30%, #ffd6e7, var(--accent));
+  border-radius: 80% 0 80% 20%; opacity: 0.28;
+  animation: nsttPetal 15s linear infinite;
+}
+.sakura-petals span:nth-child(1) { left: 12%; animation-delay: 0s;  animation-duration: 14s; }
+.sakura-petals span:nth-child(2) { left: 34%; animation-delay: 4s;  animation-duration: 17s; }
+.sakura-petals span:nth-child(3) { left: 58%; animation-delay: 2s;  animation-duration: 13s; }
+.sakura-petals span:nth-child(4) { left: 79%; animation-delay: 6s;  animation-duration: 16s; }
+.sakura-petals span:nth-child(5) { left: 92%; animation-delay: 1s;  animation-duration: 15s; }
+@keyframes nsttPetal {
+  0%   { transform: translateY(-20px) translateX(0) rotate(0deg); }
+  100% { transform: translateY(105vh) translateX(55px) rotate(300deg); }
+}
+
+/* 4 Circular Game Skill Orbs */
+.game-orbs-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0; }
+.g-orb { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.g-orb span {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 16px; border: 2px solid #fff;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.g-orb em { font-style: normal; font-size: 9.5px; font-weight: 700; color: var(--muted); }
+.g-pink span   { background: linear-gradient(135deg, #f472b6, #db2777); }
+.g-sky span    { background: linear-gradient(135deg, #38bdf8, #0284c7); }
+.g-violet span { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
+.g-rose span   { background: linear-gradient(135deg, #fb7185, #e11d48); }
+
+/* Glowing Pedestal behind HD Artwork */
+.preview-img-wrap {
+  background: radial-gradient(circle at center, color-mix(in srgb, var(--accent) 18%, var(--bg2)) 0%, var(--bg2) 72%);
+  border: 1.5px solid color-mix(in srgb, var(--gold) 45%, var(--line));
+}
 .row-name { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-right { display: flex; align-items: center; gap: 7px; }
 .score-tag { font-size: 12.5px; font-weight: 700; color: var(--emerald); }

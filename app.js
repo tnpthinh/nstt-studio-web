@@ -298,7 +298,7 @@ function showPreviewAndAlts(item) {
 
   $("lblPreviewSlot").textContent = item.slotVn;
   $("lblPreviewName").textContent = item.name;
-  $("lblPreviewMeta").textContent = `${"★".repeat(Math.min(6, item.rarity || 0))} · Mã #${item.id} · +${fmt(item.score)}đ`;
+  $("lblPreviewMeta").textContent = `${"♥".repeat(Math.min(6, item.rarity || 0))} · Mã #${item.id} · +${fmt(item.score)}đ`;
 
   const aw = $("wrapPreviewAttrs");
   aw.innerHTML = "";
@@ -332,7 +332,7 @@ function renderOutfitList() {
     row.innerHTML = `
       <div class="thumb"><img src="${iconUrl(it.id)}" loading="lazy" alt="" /><span class="thumb-check">✔</span></div>
       <div class="row-meta">
-        <div class="row-top"><span class="slot-badge">${it.slotVn}</span><span class="stars">${"★".repeat(Math.min(6, it.rarity || 0))}</span></div>
+        <div class="row-top"><span class="slot-badge">${it.slotVn}</span><span class="hearts">${"♥".repeat(Math.min(6, it.rarity || 0))}</span></div>
         <div class="row-name">${it.name}</div>
       </div>
       <div class="row-right"><span class="score-tag">+${fmt(it.score)}</span></div>
@@ -952,22 +952,81 @@ function initUI() {
     }
   } catch {}
 
-  // Upload clothes_date
+// Exact 1:1 port of NSTT clothes_date Base64 + RC4("ELPSsYasdaKONGROO") decoder + JSON/text fallback
+function decryptClothesDateText(rawText) {
+  const ids = new Set();
+  const trimmed = (rawText || "").trim();
+  if (!trimmed) return ids;
+
+  // 1) Try JSON export format first ({ ownedIds: [...] } or [...])
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.ownedIds) ? parsed.ownedIds : []);
+      for (const x of arr) { const n = Number(x); if (n > 0) ids.add(n); }
+      if (ids.size >= 5) return ids;
+    } catch {}
+  }
+
+  // 2) Authentic NSTT clothes_date: Base64 -> RC4("ELPSsYasdaKONGROO") -> regex \[(\d+)\]
+  try {
+    const cleanB64 = trimmed.replace(/\s+/g, "");
+    const binStr = atob(cleanB64);
+    const data = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) data[i] = binStr.charCodeAt(i);
+
+    const keyStr = "ELPSsYasdaKONGROO";
+    const s = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) s[i] = i;
+    let j = 0;
+    for (let i = 0; i < 256; i++) {
+      j = (j + s[i] + keyStr.charCodeAt(i % keyStr.length)) & 255;
+      const tmp = s[i]; s[i] = s[j]; s[j] = tmp;
+    }
+    let ii = 0, jj = 0;
+    const dec = new Uint8Array(data.length);
+    for (let k = 0; k < data.length; k++) {
+      ii = (ii + 1) & 255;
+      jj = (jj + s[ii]) & 255;
+      const tmp = s[ii]; s[ii] = s[jj]; s[jj] = tmp;
+      dec[k] = data[k] ^ s[(s[ii] + s[jj]) & 255];
+    }
+    const decoded = new TextDecoder("latin1").decode(dec);
+    const matches = decoded.matchAll(/\[(\d+)\]/g);
+    for (const m of matches) {
+      const n = Number(m[1]);
+      if (n > 0) ids.add(n);
+    }
+    if (ids.size >= 5) return ids;
+  } catch (err) {
+    console.warn("RC4 clothes_date decode fallback:", err);
+  }
+
+  // 3) Plain text IDs fallback
+  for (const m of (trimmed.match(/\b\d{4,6}\b/g) || [])) {
+    const n = Number(m);
+    if (n >= 1000 && n <= 999999) ids.add(n);
+  }
+  return ids;
+}
+
+  // Upload clothes_date (supports encrypted NSTT clothes_date* AND exported JSON!)
   $("fileClothesDate").addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const text = new TextDecoder("latin1").decode(new Uint8Array(await file.arrayBuffer()));
-    const ids = new Set();
-    for (const m of (text.match(/\b\d{4,6}\b/g) || [])) {
-      const n = Number(m); if (n >= 1000 && n <= 999999) ids.add(n);
+    const rawText = await file.text();
+    const ids = decryptClothesDateText(rawText);
+    e.target.value = "";
+    if (ids.size < 5) {
+      showToast("⚠️ Không giải mã được file! Hãy chọn đúng file clothes_date từ game hoặc JSON.");
+      return;
     }
-    if (ids.size < 10) { showToast("⚠️ File không phải clothes_date hợp lệ!"); return; }
     state.ownedIds = ids;
     state.wardrobeName = `${file.name} (${fmt(ids.size)} món)`;
     saveOwnedToStorage();
     updateWardrobeLabels();
     runOptimization();
-    showToast(`✅ Đã nạp ${file.name} (${fmt(ids.size)} món)!`);
+    showToast(`✅ Giải mã thành công ${file.name} (${fmt(ids.size)} món đồ)!`);
   });
   $("btnClearWardrobe").addEventListener("click", () => {
     state.ownedIds = null; state.wardrobeName = "";
