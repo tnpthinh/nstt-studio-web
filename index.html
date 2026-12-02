@@ -113,7 +113,10 @@
                 <span class="stage-ribbon-sub" id="lblStageSub">⚔️ Đấu Hội</span>
               </div>
 
-              <!-- 5 Viên Ngọc Thuộc Tính (Chuẩn thứ tự 5 cặp) -->
+              <!-- Cảnh báo ải F-Trap / Blacklist (học từ NikkiCalc) -->
+              <div class="blacklist-banner hidden" id="blacklistBanner"></div>
+
+              <!-- 5 Thanh Trọng Số % Thuộc Tính Chuẩn NikkiCalc (5 cặp chuẩn NSTT) -->
               <div class="attr-gems" id="attrGemsWrap"></div>
 
               <!-- Bục Trưng Bày Ảnh HD -->
@@ -149,6 +152,10 @@
                 <div class="w-top-tabs">
                   <button class="w-tab active" data-wtab="outfit" id="tabBtnOutfit">👗 Đang Mặc (<span id="cntOutfit">0</span>)</button>
                   <button class="w-tab" data-wtab="alts" id="tabBtnAlts">🔄 Top 20 Ô Này</button>
+                  <label class="w-owned-chk" title="Hiện/ẩn điểm từng món (kiểu NikkiCalc)">
+                    <input type="checkbox" id="chkShowPts" checked />
+                    <span>📊 Điểm</span>
+                  </label>
                   <label class="w-owned-chk" title="Chỉ hiện món đã có trong tủ đồ">
                     <input type="checkbox" id="chkAltOwned" />
                     <span>✅ Có</span>
@@ -246,14 +253,29 @@
               </div>
             </div>
 
-            <!-- Nhóm B: Tối ưu Skill, Dáng Đặc Biệt (Bỏ Da) & Phạt Phụ Kiện -->
+            <!-- Nhóm B: Tối ưu Skill (NikkiCalc Advanced Skills Mode), Dáng Đặc Biệt & Phụ Kiện -->
             <div class="clean-card">
-              <h3 class="sub-title">🎯 Tối Ưu Skill, Dáng Đặc Biệt &amp; Phụ Kiện</h3>
+              <h3 class="sub-title">🎯 Chế Độ Kỹ Năng Nâng Cao (NikkiCalc) &amp; Bỏ Da</h3>
               <label class="clean-switch" style="margin:8px 0">
                 <input type="checkbox" id="chkOptSkill" checked />
                 <span class="sw-track"></span>
-                <span>🎯 Tối ưu chọn đồ theo Skill (Mi Gió + Mỉm Cười — chuẩn NikkiCalc)</span>
+                <span>🎯 Tối ưu chọn đồ theo Skill (Mi Gió + Mỉm Cười — vượt bộ Điểm Gốc)</span>
               </label>
+              <div class="nc-skill-pins">
+                <div class="nc-pin-field">
+                  <label>💋 Mi Gió + 😊 Mỉm Cười #1</label>
+                  <select id="selSkillAttr1" class="clean-select sm">
+                    <option value="-1">🤖 Tự động mạnh nhất (20 cặp)</option>
+                  </select>
+                </div>
+                <div class="nc-pin-field">
+                  <label>😊 Mỉm Cười #2</label>
+                  <select id="selSkillAttr2" class="clean-select sm">
+                    <option value="-1">🤖 Tự động mạnh nhất</option>
+                  </select>
+                </div>
+              </div>
+              <div class="skill-diff-box" id="lblSkillDiff">Đang tối ưu theo Skill...</div>
               <label class="clean-switch" style="margin:8px 0">
                 <input type="checkbox" id="chkNoSkin" />
                 <span class="sw-track"></span>
@@ -268,47 +290,42 @@
           </div>
         </section>
 
-        <!-- ══════════ MỤC 3: TỰ NHẬP ẢI (NIKKICALC) ══════════ -->
+        <!-- ══════════ MỤC 3: TỰ NHẬP ẢI (NIKKICALC DUAL-POLE SLIDERS) ══════════ -->
         <section class="view" id="view-custom">
           <div class="clean-card">
-            <div class="eyebrow">🎚️ NIKKICALC CUSTOM CALCULATOR</div>
-            <h2 class="sec-title">Tự Nhập Trọng Số 5 Cặp Thuộc Tính</h2>
-            <p class="muted">Chuẩn thứ tự: Quý Phái/Đơn Giản · Thanh Lịch/Năng Động · Trưởng Thành/Dễ Thương · Gợi Cảm/Trong Sáng · Giữ Ấm/Mát Mẻ.</p>
-            <div class="custom-grid">
-              <div class="custom-box">
-                <label>1. Quý Phái / Đơn Giản</label>
-                <div class="custom-row">
-                  <select id="cwPair0" class="clean-select"><option value="0">Quý Phái</option><option value="1" selected>Đơn Giản</option></select>
-                  <input id="cwVal0" type="number" class="clean-input num" value="30" min="0" max="100" />
-                </div>
+            <div class="eyebrow">🎚️ NIKKICALC CUSTOM STAGE CALCULATOR</div>
+            <h2 class="sec-title">Tự Nhập Trọng Số 5 Cặp Thuộc Tính (Thanh Trượt 2 Chiều)</h2>
+            <p class="muted">Kéo sang trái cho thuộc tính bên trái (âm), kéo sang phải cho thuộc tính bên phải (dương) giống hệt <b>nikkicalc.com</b>. Thứ tự chuẩn NSTT: Quý Phái/Đơn Giản · Thanh Lịch/Năng Động · Trưởng Thành/Dễ Thương · Gợi Cảm/Trong Sáng · Giữ Ấm/Mát Mẻ.</p>
+            <div class="nc-sliders-wrap">
+              <div class="nc-slider-row">
+                <span class="nc-pole left">Quý Phái</span>
+                <input id="cwSlide0" type="range" min="-100" max="100" value="30" class="nc-range" />
+                <span class="nc-pole right">Đơn Giản</span>
+                <input id="cwNum0" type="number" min="-100" max="100" value="30" class="clean-input nc-num" />
               </div>
-              <div class="custom-box">
-                <label>2. Thanh Lịch / Năng Động</label>
-                <div class="custom-row">
-                  <select id="cwPair1" class="clean-select"><option value="2" selected>Thanh Lịch</option><option value="3">Năng Động</option></select>
-                  <input id="cwVal1" type="number" class="clean-input num" value="35" min="0" max="100" />
-                </div>
+              <div class="nc-slider-row">
+                <span class="nc-pole left">Thanh Lịch</span>
+                <input id="cwSlide1" type="range" min="-100" max="100" value="-35" class="nc-range" />
+                <span class="nc-pole right">Năng Động</span>
+                <input id="cwNum1" type="number" min="-100" max="100" value="-35" class="clean-input nc-num" />
               </div>
-              <div class="custom-box">
-                <label>3. Trưởng Thành / Dễ Thương</label>
-                <div class="custom-row">
-                  <select id="cwPair2" class="clean-select"><option value="4">Trưởng Thành</option><option value="5" selected>Dễ Thương</option></select>
-                  <input id="cwVal2" type="number" class="clean-input num" value="10" min="0" max="100" />
-                </div>
+              <div class="nc-slider-row">
+                <span class="nc-pole left">Trưởng Thành</span>
+                <input id="cwSlide2" type="range" min="-100" max="100" value="10" class="nc-range" />
+                <span class="nc-pole right">Dễ Thương</span>
+                <input id="cwNum2" type="number" min="-100" max="100" value="10" class="clean-input nc-num" />
               </div>
-              <div class="custom-box">
-                <label>4. Gợi Cảm / Trong Sáng</label>
-                <div class="custom-row">
-                  <select id="cwPair3" class="clean-select"><option value="6">Gợi Cảm</option><option value="7" selected>Trong Sáng</option></select>
-                  <input id="cwVal3" type="number" class="clean-input num" value="25" min="0" max="100" />
-                </div>
+              <div class="nc-slider-row">
+                <span class="nc-pole left">Gợi Cảm</span>
+                <input id="cwSlide3" type="range" min="-100" max="100" value="25" class="nc-range" />
+                <span class="nc-pole right">Trong Sáng</span>
+                <input id="cwNum3" type="number" min="-100" max="100" value="25" class="clean-input nc-num" />
               </div>
-              <div class="custom-box">
-                <label>5. Giữ Ấm / Mát Mẻ</label>
-                <div class="custom-row">
-                  <select id="cwPair4" class="clean-select"><option value="8" selected>Giữ Ấm</option><option value="9">Mát Mẻ</option></select>
-                  <input id="cwVal4" type="number" class="clean-input num" value="10" min="0" max="100" />
-                </div>
+              <div class="nc-slider-row">
+                <span class="nc-pole left">Giữ Ấm</span>
+                <input id="cwSlide4" type="range" min="-100" max="100" value="-10" class="nc-range" />
+                <span class="nc-pole right">Mát Mẻ</span>
+                <input id="cwNum4" type="number" min="-100" max="100" value="-10" class="clean-input nc-num" />
               </div>
             </div>
             <div style="margin-top:16px">

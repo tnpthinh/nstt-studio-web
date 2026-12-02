@@ -174,34 +174,60 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds) {
   };
 
   const baseChosen = pickByWeights(w10);
+  const noSkin = $("chkNoSkin") ? $("chkNoSkin").checked : false;
+  const baseSim = computeTotals(baseChosen, w10, noSkin);
   const optForSkill = $("chkOptSkill") ? $("chkOptSkill").checked : true;
-  if (!optForSkill) return { slots: baseChosen, rankings };
+  const emptyMeta = { origBase: baseSim.baseScore, origMax: baseSim.maxScore, newMax: baseSim.maxScore, delta: 0, swappedSlots: new Set(), swappedDetails: [], target1Vn: baseSim.breakdown[0]?.vn || "", target2Vn: baseSim.breakdown[1]?.vn || "" };
+  if (!optForSkill) return { slots: baseChosen, rankings, skillMeta: emptyMeta };
 
   const sLv = Number($("selSmileLv")?.value || 9), cLv = Number($("selCharmLv")?.value || 9), sCasts = Number($("selSmileCasts")?.value || 2);
   const sPct = SMILE_PCT[sLv] || 0, cPct = CHARM_PCT[cLv] || 0;
   const m1 = (1 + cPct) * (1 + (sCasts >= 1 ? sPct : 0)) - 1;
   const m2 = sCasts >= 2 ? sPct : 0;
-  if (m1 <= 0) return { slots: baseChosen, rankings };
+  if (m1 <= 0) return { slots: baseChosen, rankings, skillMeta: emptyMeta };
 
-  const noSkin = $("chkNoSkin") ? $("chkNoSkin").checked : false;
   const activeIdx = [];
   for (let i = 0; i < 10; i++) if (w10[i] > 0) activeIdx.push(i);
 
-  let bestSlots = baseChosen;
-  let bestMax = computeTotals(baseChosen, w10, noSkin).maxScore;
+  const pin1 = Number($("selSkillAttr1")?.value ?? -1);
+  const pin2 = Number($("selSkillAttr2")?.value ?? -1);
+  const k1List = (pin1 >= 0 && activeIdx.includes(pin1)) ? [pin1] : activeIdx;
 
-  for (const k1 of activeIdx) {
-    const k2List = (m2 > 0 && activeIdx.length >= 2) ? activeIdx.filter((x) => x !== k1) : [-1];
+  let bestSlots = baseChosen;
+  let bestMax = baseSim.maxScore;
+  let bestK1 = baseSim.breakdown[0]?.idx ?? -1;
+  let bestK2 = baseSim.breakdown[1]?.idx ?? -1;
+
+  for (const k1 of k1List) {
+    let k2List = [-1];
+    if (m2 > 0 && activeIdx.length >= 2) {
+      if (pin2 >= 0 && pin2 !== k1 && activeIdx.includes(pin2)) k2List = [pin2];
+      else k2List = activeIdx.filter((x) => x !== k1);
+    }
     for (const k2 of k2List) {
       const effW = w10.slice();
       effW[k1] = w10[k1] * (1 + m1);
       if (k2 >= 0) effW[k2] = w10[k2] * (1 + m2);
       const cand = pickByWeights(effW);
       const sc = computeTotals(cand, w10, noSkin).maxScore;
-      if (sc > bestMax) { bestMax = sc; bestSlots = cand; }
+      if (sc > bestMax) { bestMax = sc; bestSlots = cand; bestK1 = k1; bestK2 = k2; }
     }
   }
-  return { slots: bestSlots, rankings };
+
+  const baseMap = new Map(baseChosen.map((x) => [x.slot, x]));
+  const swappedSlots = new Set();
+  const swappedDetails = [];
+  for (const it of bestSlots) {
+    const old = baseMap.get(it.slot);
+    if (!old) { swappedSlots.add(it.slot); swappedDetails.push(`+${it.slotVn}: ${it.name}`); }
+    else if (old.id !== it.id) { swappedSlots.add(it.slot); swappedDetails.push(`${it.slotVn}: ${old.name} → ${it.name}`); }
+  }
+  const skillMeta = {
+    origBase: baseSim.baseScore, origMax: baseSim.maxScore, newMax: bestMax,
+    delta: Math.max(0, bestMax - baseSim.maxScore), swappedSlots, swappedDetails,
+    target1Vn: bestK1 >= 0 ? ATTRS[bestK1].vn : "", target2Vn: bestK2 >= 0 ? ATTRS[bestK2].vn : ""
+  };
+  return { slots: bestSlots, rankings, skillMeta };
 }
 
 function computeTotals(slots, w10, noSkin = false) {
@@ -302,15 +328,48 @@ function decryptClothesDateText(rawText) {
 }
 
 /* ═══ RENDERERS ═══ */
+const BLACKLIST_TRAPS = [
+  { match: /nữ thần chân mây|g6005|6-5.*chân mây/i, msg: "⚠️ CẢNH BÁO ẢI BẪY F (Blacklist): Ải Hội 6-5 Nữ Thần Chân Mây bắt buộc mặc Đầm / Áo+Quần phong cách Vân Đoan (Cổ Trang) — mặc đồ khác sẽ bị chấm F!" },
+  { match: /thỏ|4-12|bunny/i, msg: "⚠️ CẢNH BÁO ĐỒ BẮT BUỘC: Ải này yêu cầu trang phục chủ đề Thỏ (Bunny Girl) — thiếu món bắt buộc sẽ bị F!" },
+  { match: /áo tắm|swim|bãi biển|4-2|4-3/i, msg: "⚠️ CẢNH BÁO ẢI BẪY F: Ải yêu cầu tag Áo Tắm / Bãi Biển — kiểm tra kỹ đầm/áo chính tránh dính F!" }
+];
+
+function updateBlacklistBanner(stageTitle) {
+  const el = $("blacklistBanner"); if (!el) return;
+  const hit = BLACKLIST_TRAPS.find((t) => t.match.test(stageTitle || ""));
+  if (hit) { el.textContent = hit.msg; el.classList.remove("hidden"); }
+  else { el.textContent = ""; el.classList.add("hidden"); }
+}
+
 function renderGems(w10) {
   const wrap = $("attrGemsWrap"); wrap.innerHTML = "";
-  w10.forEach((w, i) => {
-    if (w <= 0) return;
-    const a = ATTRS[i];
-    const sp = document.createElement("span");
-    sp.className = "attr-gem"; sp.style.color = a.color; sp.style.background = a.bg;
-    sp.textContent = `${a.vn} ×${w}`;
-    wrap.appendChild(sp);
+  const active = [];
+  let maxW = 0;
+  w10.forEach((w, i) => { if (w > 0) { active.push({ i, w, a: ATTRS[i] }); if (w > maxW) maxW = w; } });
+  const barsWrap = document.createElement("div"); barsWrap.className = "nc-weight-bars";
+  active.forEach(({ w, a }) => {
+    const pct = maxW > 0 ? Math.round((w / maxW) * 100) : 100;
+    const row = document.createElement("div"); row.className = "nc-wbar-row";
+    row.innerHTML = `
+      <span class="nc-wbar-lbl" style="color:${a.color}">${a.vn}</span>
+      <div class="nc-wbar-track"><div class="nc-wbar-fill" style="width:${pct}%;background:${a.color}"></div></div>
+      <span class="nc-wbar-pct" style="color:${a.color}">${pct}%</span>
+    `;
+    barsWrap.appendChild(row);
+  });
+  wrap.appendChild(barsWrap);
+
+  // Sync NikkiCalc Advanced Skills Mode attribute pin dropdowns
+  ["selSkillAttr1", "selSkillAttr2"].forEach((id, idx) => {
+    const sel = $(id); if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = `<option value="-1">${idx === 0 ? "🤖 Tự động mạnh nhất (20 cặp)" : "🤖 Tự động mạnh nhất"}</option>`;
+    active.forEach(({ i, w, a }) => {
+      const opt = document.createElement("option"); opt.value = String(i);
+      opt.textContent = `${a.vn} (×${w})`;
+      sel.appendChild(opt);
+    });
+    if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
   });
 }
 
@@ -376,18 +435,39 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
   const row = document.createElement("div");
   row.className = "item-row" + (state.selectedItem?.id === it.id ? " selected" : "");
   const own = state.ownedIds ? (it.isOwned ? "✅ " : "❌ ") : "";
+  const showPts = $("chkShowPts") ? $("chkShowPts").checked : true;
+  const isSkillSwap = isEq && state.skillMeta?.swappedSlots?.has(it.slot);
+
+  // Top-2 active attribute pills (NikkiCalc style)
+  const topAttrs = [];
+  ATTRS.forEach((a, i) => {
+    if (it.grades[i]) topAttrs.push({ a, g: it.grades[i], v: (GRADE_VAL[it.grades[i]] || 0) * (state.currentWeights[i] || 1) });
+  });
+  topAttrs.sort((x, y) => y.v - x.v);
+  const pillsHtml = topAttrs.slice(0, 2).map((x) => `<span class="w-attr-pill" style="background:${x.a.color}">${x.a.vn.split(" ")[0]} ${x.g}</span>`).join("");
+
   row.innerHTML = `
     <div class="thumb"><img src="${iconUrl(it.id)}" loading="lazy" alt="" />${isEq ? '<span class="thumb-check">✔</span>' : ''}</div>
     <div class="row-meta">
-      <div class="row-top"><span class="slot-badge">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn}</span><span class="hearts">${"♥".repeat(Math.min(6, it.rarity || 0))}</span></div>
-      <div class="row-name">${own}${it.name}</div>
+      <div class="row-top"><span class="slot-badge">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn}</span><span class="hearts">${"♥".repeat(Math.min(6, it.rarity || 0))}</span><span class="muted" style="font-size:10px">#${it.id}</span></div>
+      <div class="row-name">${own}${it.name}${isSkillSwap ? '<span class="skill-swap-tag">🎯 Skill</span>' : ''}</div>
+      <div class="w-attr-pills">${pillsHtml}</div>
     </div>
     <div class="row-right">
-      <span class="score-tag">+${fmt(it.score)}</span>
-      ${showSwap && !isEq ? '<button class="btn-swap">Mặc</button>' : ''}
+      ${showPts ? `<span class="score-tag">+${fmt(it.score)}</span>` : ''}
+      <div style="display:flex;gap:4px;align-items:center">
+        <button class="w-copy-btn" title="Copy tên món để dán vào game">📋</button>
+        ${showSwap && !isEq ? '<button class="btn-swap">Mặc</button>' : ''}
+      </div>
     </div>
   `;
   row.addEventListener("click", (e) => {
+    if (e.target.classList.contains("w-copy-btn")) {
+      e.stopPropagation();
+      navigator.clipboard?.writeText(it.name).catch(() => {});
+      showToast(`📋 Đã copy: ${it.name}`);
+      return;
+    }
     if (e.target.classList.contains("btn-swap")) {
       e.stopPropagation();
       const idx = state.outfit.findIndex((x) => x.slot === it.slot);
@@ -445,11 +525,23 @@ function renderWardrobeDrawer() {
 }
 
 function runOptimization() {
+  renderGems(state.currentWeights);
+  updateBlacklistBanner($("lblStageTitle")?.textContent || "");
   const res = optimizeForWeights(state.currentWeights, state.ownedIds);
   state.outfit = res.slots;
   state.rankingsBySlot = res.rankings;
-  renderGems(state.currentWeights);
+  state.skillMeta = res.skillMeta;
   renderScores();
+  if ($("lblSkillDiff") && res.skillMeta) {
+    const m = res.skillMeta;
+    if (m.delta > 0 && m.swappedDetails.length > 0) {
+      $("lblSkillDiff").innerHTML = `<b>🎯 Đổi ${m.swappedDetails.length} món tăng +${fmt(m.delta)}đ Max Skill</b> (dồn <b>${m.target1Vn}</b>${m.target2Vn ? ` + <b>${m.target2Vn}</b>` : ""})<br><span class="muted" style="font-size:11px">Bộ Gốc: ${fmt(m.origMax)}đ → Bộ Skill: ${fmt(m.newMax)}đ · ${m.swappedDetails.slice(0, 4).join(" · ")}${m.swappedDetails.length > 4 ? ` (+${m.swappedDetails.length - 4} món)` : ""}</span>`;
+    } else if ($("chkOptSkill")?.checked) {
+      $("lblSkillDiff").textContent = "✅ Bộ Điểm Gốc hiện tại đã là tối ưu nhất cho Skill!";
+    } else {
+      $("lblSkillDiff").textContent = "👗 Đang xem chế độ Điểm Gốc (Base Score). Bật nút trên để tối ưu theo Skill.";
+    }
+  }
   if (state.outfit.length) showPreview(state.outfit[0]);
   renderWardrobeDrawer();
 }
@@ -701,12 +793,22 @@ function initUI() {
     renderWardrobeDrawer();
   });
   $("chkAltOwned").addEventListener("change", renderWardrobeDrawer);
+  $("chkShowPts")?.addEventListener("change", renderWardrobeDrawer);
 
-  ["selSmileLv", "selCharmLv", "selSmileCasts"].forEach((id) => $(id).addEventListener("change", () => runOptimization()));
+  ["selSmileLv", "selCharmLv", "selSmileCasts", "selSkillAttr1", "selSkillAttr2"].forEach((id) => $(id)?.addEventListener("change", () => runOptimization()));
   $("selGuildBonus").addEventListener("change", renderScores);
   $("chkOptSkill").addEventListener("change", () => { runOptimization(); showToast($("chkOptSkill").checked ? "🎯 Đã bật Tối ưu chọn đồ theo Skill!" : "👗 Đã chuyển về bộ Điểm Gốc"); });
   $("chkNoSkin").addEventListener("change", () => { runOptimization(); });
   $("txtEnemyScore").addEventListener("input", updateVerdict);
+
+  // Sync NikkiCalc 5 dual-pole custom sliders (-100..+100)
+  for (let i = 0; i < 5; i++) {
+    const sl = $(`cwSlide${i}`), nm = $(`cwNum${i}`);
+    if (sl && nm) {
+      sl.addEventListener("input", () => { nm.value = sl.value; });
+      nm.addEventListener("input", () => { sl.value = Math.max(-100, Math.min(100, Number(nm.value || 0))); });
+    }
+  }
 
   $("btnOptAcc").addEventListener("click", () => {
     const core = state.outfit.filter((s) => CORE_SLOTS.has(s.slot));
@@ -720,9 +822,14 @@ function initUI() {
 
   $("btnCalcCustom").addEventListener("click", () => {
     const w = new Array(10).fill(0);
-    for (let i = 0; i < 5; i++) { const val = Number($(`cwVal${i}`).value || 0); if (val > 0) w[Number($(`cwPair${i}`).value)] = val; }
+    for (let i = 0; i < 5; i++) {
+      const val = Number($(`cwNum${i}`)?.value || 0);
+      if (val < 0) w[i * 2] = Math.abs(val);
+      else if (val > 0) w[i * 2 + 1] = val;
+    }
+    if (w.every((x) => x === 0)) { showToast("⚠️ Hãy kéo ít nhất 1 thanh thuộc tính khác 0!"); return; }
     state.currentWeights = w; $("lblStageTitle").textContent = "Ải Tự Nhập (NikkiCalc)"; $("lblStageSub").textContent = "🎚️ Tùy chỉnh";
-    switchView("dressing"); runOptimization(); showToast("✨ Đã tính bộ đồ tự nhập!");
+    switchView("dressing"); runOptimization(); showToast("✨ Đã tính bộ đồ tự nhập chuẩn NikkiCalc!");
   });
 
   $("btnSaveOutfitDiary").addEventListener("click", () => {
