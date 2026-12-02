@@ -1205,3 +1205,128 @@ button:active, .hdr-pill:active, .gft-btn:active, .r-cat:active, .home-bento:act
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ═══ v15 KHO ĐỒ CHUẨN HỆT ẢNH CHỤP GAME NSTT (Screenshot_20261202-190411.png) ═══ */
+.game-wardrobe-shell {
+  display: flex; flex-direction: column; gap: 12px;
+  background: var(--panel2); border: 1.5px solid var(--line); border-radius: 20px;
+  padding: 14px 16px; box-shadow: 0 6px 20px rgba(150, 60, 100, 0.06);
+}
+.gw-topbar {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding-bottom: 12px; border-bottom: 1px solid var(--line);
+}
+.gw-prog-box {
+  min-width: 175px; flex: 0 1 215px; display: flex; flex-direction: column; gap: 4px;
+  padding: 7px 11px; border-radius: 13px; background: #fff9fb; border: 1px solid var(--line);
+}
+body.dark .gw-prog-box { background: #261b24; }
+.gw-prog-head { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: #7a4b5d; }
+body.dark .gw-prog-head { color: #f3dce7; }
+.gw-prog-head span { font-weight: 800; color: #c75372; }
+.gw-prog-head strong { font-variant-numeric: tabular-nums; font-weight: 700; }
+.gw-prog-row { display: flex; align-items: center; gap: 7px; }
+.gw-prog-track { flex: 1; height: 10px; border-radius: 99px; background: #f2dde6; overflow: hidden; }
+.gw-prog-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f37079, #ee5b6f); transition: width 0.35s var(--ease); }
+.gw-prog-pct {
+  padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
+  background: #61b88a; color: #fff;
+}
+
+.gw-controls { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.gw-search { max-width: 230px; padding: 6px 11px !important; font-size: 12.2px !important; }
+.gw-checks { display: flex; align-items: center; gap: 10px; }
+.gw-chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12.2px; font-weight: 700; color: #7a5464; cursor: pointer; }
+body.dark .gw-chk { color: #e2c5d3; }
+.gw-chk input { accent-color: #c75372; width: 15px; height: 15px; }
+
+.gw-body { display: grid; grid-template-columns: 78px 1fr; gap: 12px; min-height: 540px; }
+.gw-left-rail {
+  display: flex; flex-direction: column; gap: 6px; padding-right: 4px;
+  max-height: calc(100vh - 210px); overflow-y: auto;
+}
+.gw-tab {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 4px; border-radius: 18px 8px 8px 18px; cursor: pointer;
+  background: #fffdf9; border: 1.5px solid #e7d6dd; color: #5c3d47;
+  box-shadow: 0 2px 0 rgba(175, 138, 154, 0.25);
+}
+body.dark .gw-tab { background: #2c202a; border-color: #4a3545; color: #f6e4ee; }
+.gw-tab span { font-size: 10.5px; font-weight: 700; }
+.gw-tab.active {
+  background: linear-gradient(135deg, #fff1f6, #ffe0ec);
+  border-color: var(--accent); color: var(--accent-deep);
+  transform: translateX(2px);
+}
+body.dark .gw-tab.active { background: #4a2638; color: #ffaad0; }
+
+.gw-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.gw-sub-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.gw-sub-pill {
+  padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  background: #fff9fb; border: 1px solid var(--line); color: #7a5464;
+}
+.gw-sub-pill.active { background: var(--accent); color: #fff; border-color: transparent; }
+
+.gw-cards-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 10px;
+  max-height: calc(100vh - 215px); overflow-y: auto; padding-right: 4px;
+}
+
+/* Thẻ Món Đồ Kho Đồ 2 Cột Chuẩn Hệt Screenshot_20261202-190411.png */
+.gw-card {
+  content-visibility: auto; contain-intrinsic-size: 116px;
+  background: #f5f1ee; border: 1.5px solid #e0d4ce; border-radius: 13px;
+  padding: 7px 9px 9px; display: flex; flex-direction: column; gap: 8px;
+  cursor: pointer; position: relative;
+  box-shadow: 0 2px 0 rgba(160, 140, 130, 0.22);
+}
+body.dark .gw-card { background: #2a2028; border-color: #463543; }
+.gw-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.gw-card.unowned { opacity: 0.72; }
+.gw-card-hdr {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px;
+  background: #fffdfb; border: 1px solid #eadfd9; border-radius: 99px; padding: 3px 10px;
+}
+body.dark .gw-card-hdr { background: #362833; border-color: #523e4e; }
+.gw-card-id { font-size: 10.5px; font-weight: 700; color: #b58d7a; font-variant-numeric: tabular-nums; }
+.gw-card-name { font-size: 12.5px; font-weight: 700; color: #5c3d47; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.dark .gw-card-name { color: #f8e8f0; }
+
+.gw-card-body { display: grid; grid-template-columns: 62px 1fr; gap: 10px; align-items: center; }
+.gw-card-pic { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.gw-card-pic img { width: 52px; height: 52px; object-fit: contain; }
+.gw-hearts { font-size: 10px; color: #e8586c; letter-spacing: 0.5px; line-height: 1; }
+
+.gw-card-right { display: flex; flex-direction: column; gap: 7px; }
+.gw-attr-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.gw-oval {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 68px; padding: 4px 10px; border-radius: 99px;
+  font-size: 11px; font-weight: 700; line-height: 1.15; text-align: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+}
+/* Đúng 10 màu viên thuộc tính trong game NSTT */
+.gw-oval.a-gorgeous { background: #e3b55a; color: #fff; }
+.gw-oval.a-simple   { background: #c5d8eb; color: #3b5d82; }
+.gw-oval.a-elegant  { background: #e5e0f5; color: #655294; }
+.gw-oval.a-lively   { background: #fde385; color: #946918; }
+.gw-oval.a-mature   { background: #d8c2dc; color: #623a6b; }
+.gw-oval.a-cute     { background: #fde2e2; color: #c25c6a; }
+.gw-oval.a-sexy     { background: #a992c2; color: #fff; }
+.gw-oval.a-pure     { background: #dcf4dc; color: #418049; }
+.gw-oval.a-warm     { background: #f7d0b8; color: #994f26; }
+.gw-oval.a-cool     { background: #d2f1f5; color: #257380; }
+
+.gw-card-foot { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+.gw-own-pill {
+  padding: 1px 7px; border-radius: 99px; font-weight: 700; font-size: 10px;
+}
+.gw-own-pill.yes { background: rgba(97, 184, 138, 0.18); color: #2e8a59; }
+.gw-own-pill.no  { background: rgba(160, 140, 150, 0.16); color: #8c7080; }
+
+@media (max-width: 680px) {
+  .gw-body { grid-template-columns: 64px 1fr; }
+  .gw-cards-grid { grid-template-columns: 1fr; }
+}

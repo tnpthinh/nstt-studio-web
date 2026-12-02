@@ -1077,23 +1077,96 @@ function renderEventsView() {
   });
 }
 
+state.browseCat = "hair";
+state.browseSubSlot = "all";
+
 function renderBrowseGallery() {
-  const grid = $("browseGrid"), q = $("txtBrowseSearch").value.trim().toLowerCase(), cat = $("selBrowseCat").value, onlyOwn = $("chkBrowseOwned").checked && state.ownedIds;
+  const grid = $("browseGrid"); if (!grid) return;
+  const qNorm = normalizeVi($("txtBrowseSearch")?.value.trim() || "");
+  const cat = state.browseCat || "hair";
+  const showUnowned = $("chkShowUnowned") ? $("chkShowUnowned").checked : true;
+  const showOwned   = $("chkShowOwned")   ? $("chkShowOwned").checked   : true;
+
+  // Compute Category & Total ownership progress bars (like Screenshot_20261202-190411.png!)
+  let catTot = 0, catOwn = 0, allTot = state.items.length, allOwn = 0;
+  const subSlotsMap = new Map();
+  for (const it of state.items) {
+    const isOwn = !state.ownedIds || state.ownedIds.has(it.id);
+    if (isOwn) allOwn++;
+    if (it.cat === cat) {
+      catTot++;
+      if (isOwn) catOwn++;
+      if (!subSlotsMap.has(it.slot)) subSlotsMap.set(it.slot, it.slotVn);
+    }
+  }
+  const catPct = catTot > 0 ? Math.round((catOwn / catTot) * 100) : 0;
+  const allPct = allTot > 0 ? Math.round((allOwn / allTot) * 100) : 0;
+  const catNames = (I18N[state.lang || "vi"] || I18N.vi).cats;
+  if ($("gwCatLabel")) $("gwCatLabel").textContent = catNames[cat] || cat;
+  if ($("gwCatCount")) $("gwCatCount").textContent = `${catOwn}/${catTot}`;
+  if ($("gwCatFill"))  $("gwCatFill").style.width  = `${catPct}%`;
+  if ($("gwCatPct"))   $("gwCatPct").textContent   = `${catPct}%`;
+  if ($("gwTotCount")) $("gwTotCount").textContent = `${allOwn}/${allTot}`;
+  if ($("gwTotFill"))  $("gwTotFill").style.width  = `${allPct}%`;
+  if ($("gwTotPct"))   $("gwTotPct").textContent   = `${allPct}%`;
+
+  // Sub-category pills when category has multiple slots (Vớ / T.Sức)
+  const subWrap = $("browseSubPills");
+  if (subWrap) {
+    if (subSlotsMap.size > 1) {
+      subWrap.classList.remove("hidden");
+      if (state.browseSubSlot !== "all" && !subSlotsMap.has(state.browseSubSlot)) state.browseSubSlot = "all";
+      subWrap.innerHTML = `<button class="gw-sub-pill${state.browseSubSlot === "all" ? " active" : ""}" data-sub="all">Tất cả</button>` +
+        [...subSlotsMap.entries()].map(([sk, lbl]) => `<button class="gw-sub-pill${state.browseSubSlot === sk ? " active" : ""}" data-sub="${sk}">${lbl}</button>`).join("");
+    } else {
+      subWrap.classList.add("hidden");
+      state.browseSubSlot = "all";
+    }
+  }
+
   const list = [];
   for (const it of state.items) {
-    if (cat !== "all" && it.cat !== cat) continue;
-    if (onlyOwn && !state.ownedIds.has(it.id)) continue;
-    if (q && !it.name.toLowerCase().includes(q) && !String(it.id).includes(q)) continue;
-    list.push(it); if (list.length >= 96) break;
+    if (!qNorm && it.cat !== cat) continue;
+    if (!qNorm && state.browseSubSlot !== "all" && it.slot !== state.browseSubSlot) continue;
+    const isOwn = !state.ownedIds || state.ownedIds.has(it.id);
+    if (isOwn && !showOwned) continue;
+    if (!isOwn && !showUnowned) continue;
+    if (qNorm && !normalizeVi(it.name).includes(qNorm) && !String(it.id).includes(qNorm)) continue;
+    list.push({ it, isOwn });
+    if (list.length >= 100) break;
   }
+
   grid.innerHTML = "";
   const frag = document.createDocumentFragment();
-  list.forEach((it) => {
-    const own = state.ownedIds?.has(it.id);
-    const c = document.createElement("div"); c.className = "gal-card" + (own ? " owned" : "");
-    c.innerHTML = `<img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" loading="lazy" alt="" /><span class="slot-badge">${it.slotVn}</span><div class="gal-name">${own ? "✅ " : ""}${it.name}</div><div class="muted">#${it.id}</div>`;
+  list.forEach(({ it, isOwn }) => {
+    // Pick item's top-2 attributes for the 2 iconic pastel oval pills
+    const top2 = ATTRS.map((a, i) => ({ a, g: it.grades[i], v: GRADE_VAL[it.grades[i]] || 0 }))
+      .filter((x) => x.v > 0).sort((x, y) => y.v - x.v).slice(0, 2);
+    const ovalsHtml = top2.map((x) => `<span class="gw-oval a-${x.a.key}">${x.a.vn}</span>`).join("");
+
+    const c = document.createElement("div");
+    c.className = "gw-card" + (isOwn ? " owned" : " unowned");
+    c.innerHTML = `
+      <div class="gw-card-hdr">
+        <span class="gw-card-id">${String(it.id).padStart(3, "0")}</span>
+        <span class="gw-card-name">${it.name}</span>
+      </div>
+      <div class="gw-card-body">
+        <div class="gw-card-pic">
+          <img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" loading="lazy" alt="" />
+          <div class="gw-hearts">${"♥".repeat(Math.min(6, Math.max(1, it.rarity || 3)))}</div>
+        </div>
+        <div class="gw-card-right">
+          <div class="gw-attr-row">${ovalsHtml}</div>
+          <div class="gw-card-foot">
+            <span>${it.slotVn}</span>
+            <span class="gw-own-pill ${isOwn ? "yes" : "no"}">${isOwn ? "✓ Đã nhận" : "○ Chưa nhận"}</span>
+          </div>
+        </div>
+      </div>
+    `;
     c.addEventListener("click", () => {
-      if (!state.ownedIds) state.ownedIds = new Set();
+      if (!state.ownedIds) state.ownedIds = new Set(state.items.map((x) => x.id));
       if (state.ownedIds.has(it.id)) state.ownedIds.delete(it.id); else state.ownedIds.add(it.id);
       saveOwned(); updateWardrobeBadges(); renderBrowseGallery();
     });
@@ -1356,6 +1429,21 @@ function initUI() {
   $("txtBrowseSearch").addEventListener("input", debounce(renderBrowseGallery, 90));
   $("selBrowseCat").addEventListener("change", renderBrowseGallery);
   $("chkBrowseOwned").addEventListener("change", renderBrowseGallery);
+  $("chkShowUnowned")?.addEventListener("change", renderBrowseGallery);
+  $("chkShowOwned")?.addEventListener("change", renderBrowseGallery);
+  $("browseCatRail")?.addEventListener("click", (e) => {
+    const b = e.target.closest(".gw-tab"); if (!b) return;
+    document.querySelectorAll("#browseCatRail .gw-tab").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    state.browseCat = b.dataset.bcat;
+    state.browseSubSlot = "all";
+    renderBrowseGallery();
+  });
+  $("browseSubPills")?.addEventListener("click", (e) => {
+    const b = e.target.closest(".gw-sub-pill"); if (!b) return;
+    state.browseSubSlot = b.dataset.sub;
+    renderBrowseGallery();
+  });
   $("btnExportWardrobe").addEventListener("click", () => {
     const ids = state.ownedIds ? [...state.ownedIds] : [];
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ ownedIds: ids }, null, 2)], { type: "application/json" }));
