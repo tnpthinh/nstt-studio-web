@@ -123,22 +123,85 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds) {
     scored.sort((a, b) => b.score - a.score);
     rankings.set(slot, scored.slice(0, 25));
   }
-  const pick = (slot) => {
-    const arr = rankings.get(slot) || [];
-    return ownedSet ? (arr.find((x) => x.isOwned) || null) : (arr[0] || null);
+
+  const pickByWeights = (effW10) => {
+    const bestBySlot = new Map();
+    for (const [slot, list] of rankings.entries()) {
+      let best = null, bestV = -1;
+      for (const it of list) {
+        if (ownedSet && !it.isOwned) continue;
+        let v = 0;
+        for (let i = 0; i < 10; i++) {
+          if (effW10[i] > 0 && it.grades[i]) v += (GRADE_VAL[it.grades[i]] || 0) * effW10[i];
+        }
+        v *= it.slotW * 0.105;
+        if (v > bestV) { bestV = v; best = { item: it, val: v }; }
+      }
+      if (best) bestBySlot.set(slot, best);
+    }
+
+    const chosen = [];
+    const dress = bestBySlot.get("dress"), top = bestBySlot.get("top"), bottom = bestBySlot.get("bottom");
+    if ((dress?.val || 0) >= (top?.val || 0) + (bottom?.val || 0) && dress) chosen.push(dress.item);
+    else { if (top) chosen.push(top.item); if (bottom) chosen.push(bottom.item); }
+
+    for (const s of ["hair", "coat", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"]) {
+      const b = bestBySlot.get(s); if (b) chosen.push(b.item);
+    }
+
+    const both = bestBySlot.get("both_holding"), rh = bestBySlot.get("right_holding"), lh = bestBySlot.get("left_holding");
+    const skipAcc = new Set();
+    if (both && (rh || lh)) {
+      if (both.val > (rh?.val || 0) + (lh?.val || 0)) { skipAcc.add("right_holding"); skipAcc.add("left_holding"); }
+      else skipAcc.add("both_holding");
+    }
+
+    const accList = [];
+    for (const [slot, b] of bestBySlot.entries()) {
+      if (CORE_SLOTS.has(slot) || skipAcc.has(slot)) continue;
+      accList.push(b);
+    }
+    accList.sort((a, b) => b.val - a.val);
+    const sumMainV = chosen.reduce((acc, it) => acc + (bestBySlot.get(it.slot)?.val || it.score), 0);
+    let bestK = accList.length, bestTot = sumMainV, runV = 0;
+    for (let k = 1; k <= accList.length; k++) {
+      runV += accList[k - 1].val;
+      const tot = sumMainV + runV * accPenaltyMult(k);
+      if (tot > bestTot) { bestTot = tot; bestK = k; }
+    }
+    for (let k = 0; k < bestK; k++) chosen.push(accList[k].item);
+    return chosen;
   };
-  const dress = pick("dress"), top = pick("top"), bottom = pick("bottom");
-  const chosen = [];
-  if ((dress?.score || 0) >= (top?.score || 0) + (bottom?.score || 0) && dress) chosen.push(dress);
-  else { if (top) chosen.push(top); if (bottom) chosen.push(bottom); }
-  for (const s of ["hair", "coat", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"]) {
-    const b = pick(s); if (b) chosen.push(b);
+
+  const baseChosen = pickByWeights(w10);
+  const optForSkill = $("chkOptSkill") ? $("chkOptSkill").checked : true;
+  if (!optForSkill) return { slots: baseChosen, rankings };
+
+  const sLv = Number($("selSmileLv")?.value || 9), cLv = Number($("selCharmLv")?.value || 9), sCasts = Number($("selSmileCasts")?.value || 2);
+  const sPct = SMILE_PCT[sLv] || 0, cPct = CHARM_PCT[cLv] || 0;
+  const m1 = (1 + cPct) * (1 + (sCasts >= 1 ? sPct : 0)) - 1;
+  const m2 = sCasts >= 2 ? sPct : 0;
+  if (m1 <= 0) return { slots: baseChosen, rankings };
+
+  const noSkin = $("chkNoSkin") ? $("chkNoSkin").checked : false;
+  const activeIdx = [];
+  for (let i = 0; i < 10; i++) if (w10[i] > 0) activeIdx.push(i);
+
+  let bestSlots = baseChosen;
+  let bestMax = computeTotals(baseChosen, w10, noSkin).maxScore;
+
+  for (const k1 of activeIdx) {
+    const k2List = (m2 > 0 && activeIdx.length >= 2) ? activeIdx.filter((x) => x !== k1) : [-1];
+    for (const k2 of k2List) {
+      const effW = w10.slice();
+      effW[k1] = w10[k1] * (1 + m1);
+      if (k2 >= 0) effW[k2] = w10[k2] * (1 + m2);
+      const cand = pickByWeights(effW);
+      const sc = computeTotals(cand, w10, noSkin).maxScore;
+      if (sc > bestMax) { bestMax = sc; bestSlots = cand; }
+    }
   }
-  for (const slot of rankings.keys()) {
-    if (CORE_SLOTS.has(slot)) continue;
-    const b = pick(slot); if (b) chosen.push(b);
-  }
-  return { slots: chosen, rankings };
+  return { slots: bestSlots, rankings };
 }
 
 function computeTotals(slots, w10, noSkin = false) {
@@ -639,8 +702,10 @@ function initUI() {
   });
   $("chkAltOwned").addEventListener("change", renderWardrobeDrawer);
 
-  ["selSmileLv", "selCharmLv", "selSmileCasts", "selGuildBonus"].forEach((id) => $(id).addEventListener("change", renderScores));
-  $("chkNoSkin").addEventListener("change", () => { renderScores(); renderWardrobeDrawer(); });
+  ["selSmileLv", "selCharmLv", "selSmileCasts"].forEach((id) => $(id).addEventListener("change", () => runOptimization()));
+  $("selGuildBonus").addEventListener("change", renderScores);
+  $("chkOptSkill").addEventListener("change", () => { runOptimization(); showToast($("chkOptSkill").checked ? "🎯 Đã bật Tối ưu chọn đồ theo Skill!" : "👗 Đã chuyển về bộ Điểm Gốc"); });
+  $("chkNoSkin").addEventListener("change", () => { runOptimization(); });
   $("txtEnemyScore").addEventListener("input", updateVerdict);
 
   $("btnOptAcc").addEventListener("click", () => {
