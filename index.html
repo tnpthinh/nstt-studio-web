@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <div class="app-shell">
@@ -79,6 +79,19 @@
       </header>
 
       <main class="content">
+        <!-- ══════════ LIVE EVENT & SERVER RESET COUNTDOWN RIBBON (CẬP NHẬT MỖI GIÂY) ══════════ -->
+        <div class="countdown-banner" id="countdownBanner">
+          <div class="cd-block cd-reset">
+            <div class="cd-tag">🌅 RESET NGÀY SERVER VN (05:00)</div>
+            <div class="cd-clock" id="cdServerReset">--:--:--</div>
+          </div>
+          <div class="cd-divider"></div>
+          <div class="cd-events-strip" id="cdEventsStrip">
+            <!-- Live ticking event countdown pills rendered here -->
+          </div>
+          <button class="btn-soft cd-add-btn" id="btnJumpAddEvent" title="Thêm hoặc chỉnh ngày kết thúc sự kiện">+ Đếm ngược SK</button>
+        </div>
+
         <!-- ══════════ VIEW 1: PHỐI ĐỒ 3.044 ẢI (CLEAN EDITORIAL LAYOUT) ══════════ -->
         <section class="view active" id="view-optimizer">
           <!-- Stage Hero Banner -->
@@ -308,12 +321,13 @@
                 <div class="kpi-sub" id="lblDiaPerWeek">≈ 560 KC / tuần · 2.400 KC / tháng</div>
               </div>
               <div class="custom-card">
-                <label>🎯 Thêm sự kiện muốn để dành</label>
+                <label>🎯 Thêm sự kiện đếm ngược &amp; để dành KC</label>
                 <input id="txtEventName" type="text" class="clean-input" placeholder="VD: Hell Event / Bộ Thiên Sứ..." style="margin-bottom:6px" />
-                <div class="custom-row">
-                  <input id="txtEventCost" type="number" class="clean-input num" placeholder="Giá KC" value="4000" min="100" />
-                  <button id="btnAddEventGoal" class="btn-primary" style="padding:8px 12px">+ Thêm</button>
+                <div class="custom-row" style="margin-bottom:6px">
+                  <input id="txtEventEnd" type="datetime-local" class="clean-input" title="Ngày &amp; giờ kết thúc sự kiện" />
+                  <input id="txtEventCost" type="number" class="clean-input num" placeholder="Giá KC" value="4000" min="0" />
                 </div>
+                <button id="btnAddEventGoal" class="btn-primary full" style="padding:8px 12px">+ Thêm Sự Kiện &amp; Bật Đếm Ngược</button>
               </div>
             </div>
 
@@ -395,6 +409,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

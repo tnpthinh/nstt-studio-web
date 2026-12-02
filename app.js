@@ -496,18 +496,79 @@ function updateWardrobeLabels() {
   }
 }
 
+function defaultFutureIso(daysAhead) {
+  const dt = new Date(Date.now() + daysAhead * 86400000);
+  dt.setHours(23, 59, 0, 0);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T23:59`;
+}
+
+function formatCountdownMs(ms) {
+  if (ms <= 0) return "Đã kết thúc";
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  if (d > 0) return `${d} ngày ${pad(h)}g ${pad(m)}p ${pad(sec)}s`;
+  return `${pad(h)}:${pad(m)}:${pad(sec)}`;
+}
+
+function tickLiveCountdowns() {
+  const now = new Date();
+  // 1) Next 05:00 AM Vietnam Time (UTC+7) Server Reset
+  const nextReset = new Date(now);
+  nextReset.setHours(5, 0, 0, 0);
+  if (nextReset <= now) nextReset.setDate(nextReset.getDate() + 1);
+  const resetEl = $("cdServerReset");
+  if (resetEl) resetEl.textContent = formatCountdownMs(nextReset - now);
+
+  // 2) Active Event Countdowns in Top Banner
+  const strip = $("cdEventsStrip");
+  if (!strip) return;
+  const d = loadDiaryState();
+  const withDates = d.goals.filter((g) => g.endAt).sort((a, b) => new Date(a.endAt) - new Date(b.endAt));
+  if (!withDates.length) {
+    strip.innerHTML = `<span class="muted" style="margin:0;font-size:12px">Chưa có sự kiện đếm ngược — bấm <strong>+ Đếm ngược SK</strong> để thêm!</span>`;
+    return;
+  }
+  strip.innerHTML = "";
+  withDates.slice(0, 3).forEach((g) => {
+    const rem = new Date(g.endAt).getTime() - now.getTime();
+    const urgent = rem > 0 && rem < 86400000;
+    const pill = document.createElement("div");
+    pill.className = "cd-event-pill" + (urgent ? " urgent" : "");
+    pill.title = `Hết hạn: ${g.endAt.replace("T", " ")} · Mục tiêu: ${fmt(g.cost)} KC (Click để quản lý)`;
+    pill.innerHTML = `
+      <span class="cd-ev-name">${urgent ? "⚠️ " : "⏳ "}${g.name}</span>
+      <span class="cd-ev-time">${formatCountdownMs(rem)}</span>
+    `;
+    pill.addEventListener("click", () => switchView("diary"));
+    strip.appendChild(pill);
+  });
+
+  // Update inline countdown spans inside Diary view if visible
+  document.querySelectorAll("[data-cd-end]").forEach((el) => {
+    const rem = new Date(el.dataset.cdEnd).getTime() - now.getTime();
+    el.textContent = rem > 0 ? `⏳ Còn ${formatCountdownMs(rem)}` : "⌛ Đã kết thúc";
+  });
+}
+
 function loadDiaryState() {
   try {
     const d = JSON.parse(localStorage.getItem("nstt_diary_v1") || "{}");
+    const defaultGoals = [
+      { id: 1, name: "Sự Kiện Đang Mở (Đổi Bộ)", cost: 3800, endAt: defaultFutureIso(5) },
+      { id: 2, name: "Sự Kiện Lớn (Hell Event)", cost: 10000, endAt: defaultFutureIso(12) }
+    ];
+    const goals = Array.isArray(d.goals) ? d.goals.map((g, i) => ({ ...g, endAt: g.endAt || defaultFutureIso(6 + i * 7) })) : defaultGoals;
     return {
       diamonds: Number(d.diamonds ?? 3500),
       daily65: d.daily65 !== false,
       monthly60: Boolean(d.monthly60),
       share15: d.share15 !== false,
-      goals: Array.isArray(d.goals) ? d.goals : [
-        { id: 1, name: "Sự kiện lớn (Hell Event)", cost: 10000 },
-        { id: 2, name: "Bộ trang phục yêu thích", cost: 3800 }
-      ],
+      goals,
       dailyDate: d.dailyDate || "",
       dailyDone: Array.isArray(d.dailyDone) ? d.dailyDone : [],
       savedOutfits: Array.isArray(d.savedOutfits) ? d.savedOutfits : []
@@ -535,27 +596,40 @@ function renderDiaryView() {
   $("lblDiaPerDay").textContent = `+${fmt(perDay)} KC / ngày`;
   $("lblDiaPerWeek").textContent = `≈ ${fmt(perDay * 7)} KC / tuần · ${fmt(perDay * 30)} KC / tháng`;
 
-  // Event Goals
+  // Event Goals with Live Countdown + Deadline KC Sufficiency Check
   const gWrap = $("eventGoalsList");
   gWrap.innerHTML = "";
+  const nowMs = Date.now();
   d.goals.forEach((g) => {
     const need = Math.max(0, g.cost - d.diamonds);
     const pct = Math.min(100, Math.round((d.diamonds / Math.max(1, g.cost)) * 100));
-    const days = perDay > 0 ? Math.ceil(need / perDay) : 999;
-    const eta = need === 0 ? "✅ ĐÃ ĐỦ KIM CƯƠNG!" : (perDay > 0 ? `⏳ Còn thiếu ${fmt(need)} KC (~${days} ngày)` : `⏳ Thiếu ${fmt(need)} KC`);
+    const daysNeed = perDay > 0 ? Math.ceil(need / perDay) : 999;
+    const remMs = g.endAt ? (new Date(g.endAt).getTime() - nowMs) : 0;
+    const remDays = remMs > 0 ? Math.floor(remMs / 86400000) : 0;
+    const projKC = d.diamonds + remDays * perDay;
+    let deadlineStatus = need === 0 ? "✅ ĐÃ ĐỦ KIM CƯƠNG!" : `⏳ Thiếu ${fmt(need)} KC (~${daysNeed} ngày cày)`;
+    if (g.endAt && remMs > 0 && need > 0) {
+      deadlineStatus = projKC >= g.cost
+        ? `✅ Kịp trước khi hết SK (Dự kiến dư +${fmt(projKC - g.cost)} KC)`
+        : `⚠️ Thiếu ${fmt(g.cost - projKC)} KC trước ngày hết hạn!`;
+    }
     const card = document.createElement("div");
     card.className = "goal-card";
     card.innerHTML = `
       <div class="goal-top">
         <span>🎀 ${g.name}</span>
-        <div><span style="color:var(--gold)">${fmt(g.cost)} KC</span> <button class="goal-del" title="Xóa">✕</button></div>
+        <div>
+          ${g.endAt ? `<span class="cd-ev-time" data-cd-end="${g.endAt}" style="margin-right:8px">⏳ ${formatCountdownMs(remMs)}</span>` : ""}
+          <span style="color:var(--gold)">${fmt(g.cost)} KC</span>
+          <button class="goal-del" title="Xóa">✕</button>
+        </div>
       </div>
       <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--accent)"></div></div>
-      <div class="goal-meta"><span>${eta}</span><span>${pct}%</span></div>
+      <div class="goal-meta"><span>${deadlineStatus}</span><span>${pct}%</span></div>
     `;
     card.querySelector(".goal-del").addEventListener("click", () => {
       d.goals = d.goals.filter((x) => x.id !== g.id);
-      saveDiaryState(d); renderDiaryView();
+      saveDiaryState(d); renderDiaryView(); tickLiveCountdowns();
     });
     gWrap.appendChild(card);
   });
@@ -833,16 +907,26 @@ function initUI() {
     renderDiaryView();
   };
   ["txtMyDiamonds", "chkDaily65", "chkMonthly60", "chkShare15"].forEach((id) => $(id).addEventListener("change", syncDiaryInputs));
+  $("btnJumpAddEvent").addEventListener("click", () => {
+    switchView("diary");
+    $("txtEventName").focus();
+  });
+  if ($("txtEventEnd")) $("txtEventEnd").value = defaultFutureIso(7);
+
   $("btnAddEventGoal").addEventListener("click", () => {
     const nm = $("txtEventName").value.trim() || "Sự kiện mới";
-    const cost = Math.max(100, Number($("txtEventCost").value || 3000));
+    const cost = Math.max(0, Number($("txtEventCost").value || 0));
+    const endAt = $("txtEventEnd").value || defaultFutureIso(7);
     const d = loadDiaryState();
-    d.goals.unshift({ id: Date.now(), name: nm, cost });
+    d.goals.unshift({ id: Date.now(), name: nm, cost, endAt });
     saveDiaryState(d);
     $("txtEventName").value = "";
     renderDiaryView();
-    showToast(`🎯 Đã thêm mục tiêu "${nm}" (${fmt(cost)} KC)!`);
+    tickLiveCountdowns();
+    showToast(`⏳ Đã bật đếm ngược cho "${nm}"!`);
   });
+  tickLiveCountdowns();
+  setInterval(tickLiveCountdowns, 1000);
   $("btnResetDaily").addEventListener("click", () => {
     const d = loadDiaryState(); d.dailyDone = []; saveDiaryState(d); renderDiaryView();
   });
