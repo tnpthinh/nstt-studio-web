@@ -1112,3 +1112,22 @@ body.nstt-game-layout.dark .kawaii-game-ribbon .r-cat.active {
 .grade-badge.g-a   { background: #3b82f6; color: #fff; }
 .grade-badge.g-b   { background: #10b981; color: #fff; }
 .grade-badge.g-c   { background: #94a3b8; color: #fff; }
+
+/* Floating Frosted-White Game Tool Bar on Stage Right Edge (matching Screenshot_20261202-190305.png) */
+.game-float-tools {
+  position: absolute; right: 2px; top: 50%; transform: translateY(-50%); z-index: 6;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.gft-btn {
+  width: 50px; padding: 5px 3px 4px; border-radius: 12px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.84); backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(226, 206, 216, 0.85);
+  box-shadow: 0 4px 12px rgba(92, 61, 71, 0.12);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: #573c46; transition: transform 0.15s ease, border-color 0.15s;
+}
+.gft-btn span { font-size: 9.8px; font-weight: 700; line-height: 1.1; }
+.gft-btn:hover { transform: scale(1.06); border-color: var(--accent); color: var(--accent-deep); }
+body.dark .gft-btn, .nikki-stage-card.bg-starry .gft-btn {
+  background: rgba(38, 28, 42, 0.82); border-color: rgba(255, 255, 255, 0.2); color: #f8e8f0;
+}

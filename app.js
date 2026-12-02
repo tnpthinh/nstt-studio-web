@@ -21,41 +21,41 @@ const CHARM_PCT = [0, 0.24, 0.26, 0.28, 0.30, 0.32, 0.34, 0.36, 0.38, 0.40];
 const CORE_SLOTS = new Set(["hair", "dress", "coat", "top", "bottom", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"]);
 
 const SLOT_META = {
-  hair_hair:                     { slot: "hair",          cat: "hair",      grp: "👗 TRANG PHỤC CHÍNH", vn: "Tóc",         w: 0.50 },
-  dress_dress:                   { slot: "dress",         cat: "dress",     grp: "👗 TRANG PHỤC CHÍNH", vn: "Đầm",         w: 2.00 },
-  coat_coat:                     { slot: "coat",          cat: "coat",      grp: "👗 TRANG PHỤC CHÍNH", vn: "Khoác",       w: 0.30 },
-  top_top:                       { slot: "top",           cat: "top",       grp: "👗 TRANG PHỤC CHÍNH", vn: "Áo",          w: 1.00 },
-  bottom_bottom:                 { slot: "bottom",        cat: "bottom",    grp: "👗 TRANG PHỤC CHÍNH", vn: "Quần",        w: 1.00 },
-  hosiery_hosiery:               { slot: "hosiery",       cat: "hosiery",   grp: "👗 TRANG PHỤC CHÍNH", vn: "Vớ",          w: 0.30 },
-  hosiery_leglet:                { slot: "leglet",        cat: "hosiery",   grp: "👗 TRANG PHỤC CHÍNH", vn: "PK Chân",     w: 0.30 },
-  shoes_shoes:                   { slot: "shoes",         cat: "shoes",     grp: "👗 TRANG PHỤC CHÍNH", vn: "Giày",        w: 0.40 },
-  makeup_makeup:                 { slot: "makeup",        cat: "makeup",    grp: "💄 TRANG ĐIỂM & HỒN", vn: "Mặt",         w: 0.20 },
-  accessory_hair_ornament:       { slot: "hair_ornament", cat: "accessory", grp: "🎀 TRANG SỨC · ĐẦU & TAI", vn: "PK Tóc",   w: 0.20 },
-  accessory_veil:                { slot: "veil",          cat: "accessory", grp: "🎀 TRANG SỨC · ĐẦU & TAI", vn: "Khăn Trùm",w: 0.20 },
-  accessory_hairpin:             { slot: "hairpin",       cat: "accessory", grp: "🎀 TRANG SỨC · ĐẦU & TAI", vn: "Kẹp Tóc",  w: 0.20 },
-  accessory_ear:                 { slot: "ear",           cat: "accessory", grp: "🎀 TRANG SỨC · ĐẦU & TAI", vn: "Tai",      w: 0.20 },
-  accessory_earring:             { slot: "earring",       cat: "accessory", grp: "🎀 TRANG SỨC · ĐẦU & TAI", vn: "Hoa Tai",  w: 0.20 },
-  accessory_earrings:            { slot: "earring",       cat: "accessory", grp: "🎀 TRANG SỨC · ĐẦU & TAI", vn: "Hoa Tai",  w: 0.20 },
-  accessory_scarf:               { slot: "scarf",         cat: "accessory", grp: "💎 TRANG SỨC · CỔ & TAY", vn: "Khăn Choàng",w: 0.20 },
-  accessory_necklace:            { slot: "necklace",      cat: "accessory", grp: "💎 TRANG SỨC · CỔ & TAY", vn: "Dây Chuyền",w: 0.20 },
-  accessory_right_hand_ornament: { slot: "right_hand",    cat: "accessory", grp: "💎 TRANG SỨC · CỔ & TAY", vn: "Vòng Phải", w: 0.20 },
-  accessory_left_hand_ornament:  { slot: "left_hand",     cat: "accessory", grp: "💎 TRANG SỨC · CỔ & TAY", vn: "Vòng Trái", w: 0.20 },
-  accessory_gloves:              { slot: "gloves",        cat: "accessory", grp: "💎 TRANG SỨC · CỔ & TAY", vn: "Găng Tay",  w: 0.20 },
-  accessory_right_handheld:      { slot: "right_holding", cat: "accessory", grp: "👜 CẦM TAY & LƯNG", vn: "Cầm Phải",        w: 0.20 },
-  accessory_left_handheld:       { slot: "left_holding",  cat: "accessory", grp: "👜 CẦM TAY & LƯNG", vn: "Cầm Trái",        w: 0.20 },
-  accessory_both_handheld:       { slot: "both_hand",     cat: "accessory", grp: "👜 CẦM TAY & LƯNG", vn: "Cầm 2 Tay",       w: 0.20 },
-  accessory_waist_decoration:    { slot: "waist",         cat: "accessory", grp: "👜 CẦM TAY & LƯNG", vn: "Dây Lưng",        w: 0.20 },
-  accessory_face:                { slot: "face",          cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Mặt Nạ",         w: 0.20 },
-  accessory_brooch:              { slot: "brooch",        cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Cài Áo",         w: 0.20 },
-  accessory_tattoo:              { slot: "tattoo",        cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Hình Xăm",       w: 0.20 },
-  accessory_wing:                { slot: "wing",          cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Cánh",           w: 0.20 },
-  accessory_wings:               { slot: "wing",          cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Cánh",           w: 0.20 },
-  accessory_tail:                { slot: "tail",          cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Đuôi",           w: 0.20 },
-  accessory_foreground:          { slot: "foreground",    cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Tiền Cảnh",      w: 0.20 },
-  accessory_background:          { slot: "background",    cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Hậu Cảnh",       w: 0.20 },
-  accessory_head_ornament:       { slot: "head_ornament", cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Đỉnh Đầu",       w: 0.20 },
-  accessory_ground:              { slot: "ground",        cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Mặt Đất",        w: 0.20 },
-  accessory_skin:                { slot: "skin",          cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Da",             w: 0.20 }
+  hair_hair:                     { slot: "hair",          cat: "hair",      grp: "TRANG PHỤC CHÍNH", vn: "Tóc",         w: 0.58 },
+  dress_dress:                   { slot: "dress",         cat: "dress",     grp: "TRANG PHỤC CHÍNH", vn: "Đầm",         w: 2.10 },
+  coat_coat:                     { slot: "coat",          cat: "coat",      grp: "TRANG PHỤC CHÍNH", vn: "Khoác",       w: 0.20 },
+  top_top:                       { slot: "top",           cat: "top",       grp: "TRANG PHỤC CHÍNH", vn: "Áo",          w: 1.05 },
+  bottom_bottom:                 { slot: "bottom",        cat: "bottom",    grp: "TRANG PHỤC CHÍNH", vn: "Quần",        w: 1.05 },
+  hosiery_hosiery:               { slot: "hosiery",       cat: "hosiery",   grp: "TRANG PHỤC CHÍNH", vn: "Vớ",          w: 0.305 },
+  hosiery_leglet:                { slot: "leglet",        cat: "hosiery",   grp: "TRANG PHỤC CHÍNH", vn: "PK Chân",     w: 0.305 },
+  shoes_shoes:                   { slot: "shoes",         cat: "shoes",     grp: "TRANG PHỤC CHÍNH", vn: "Giày",        w: 0.395 },
+  makeup_makeup:                 { slot: "makeup",        cat: "makeup",    grp: "MẶT & HỒN",        vn: "Mặt",         w: 0.13 },
+  accessory_hair_ornament:       { slot: "hair_ornament", cat: "accessory", grp: "ĐẦU & TAI",        vn: "PK Tóc",      w: 0.20 },
+  accessory_veil:                { slot: "veil",          cat: "accessory", grp: "ĐẦU & TAI",        vn: "Khăn Trùm",   w: 0.20 },
+  accessory_hairpin:             { slot: "hairpin",       cat: "accessory", grp: "ĐẦU & TAI",        vn: "Kẹp Tóc",     w: 0.20 },
+  accessory_ear:                 { slot: "ear",           cat: "accessory", grp: "ĐẦU & TAI",        vn: "Tai",         w: 0.20 },
+  accessory_earring:             { slot: "earring",       cat: "accessory", grp: "ĐẦU & TAI",        vn: "Hoa Tai",     w: 0.20 },
+  accessory_earrings:            { slot: "earring",       cat: "accessory", grp: "ĐẦU & TAI",        vn: "Hoa Tai",     w: 0.20 },
+  accessory_scarf:               { slot: "scarf",         cat: "accessory", grp: "CỔ & TAY",         vn: "Khăn Choàng", w: 0.20 },
+  accessory_necklace:            { slot: "necklace",      cat: "accessory", grp: "CỔ & TAY",         vn: "Dây Chuyền",  w: 0.20 },
+  accessory_right_hand_ornament: { slot: "right_hand",    cat: "accessory", grp: "CỔ & TAY",         vn: "Vòng Phải",   w: 0.20 },
+  accessory_left_hand_ornament:  { slot: "left_hand",     cat: "accessory", grp: "CỔ & TAY",         vn: "Vòng Trái",   w: 0.20 },
+  accessory_gloves:              { slot: "gloves",        cat: "accessory", grp: "CỔ & TAY",         vn: "Găng Tay",    w: 0.20 },
+  accessory_right_handheld:      { slot: "right_holding", cat: "accessory", grp: "CẦM TAY & LƯNG",   vn: "Cầm Phải",    w: 0.20 },
+  accessory_left_handheld:       { slot: "left_holding",  cat: "accessory", grp: "CẦM TAY & LƯNG",   vn: "Cầm Trái",    w: 0.20 },
+  accessory_both_handheld:       { slot: "both_holding",  cat: "accessory", grp: "CẦM TAY & LƯNG",   vn: "Cầm 2 Tay",   w: 0.20 },
+  accessory_waist_decoration:    { slot: "waist",         cat: "accessory", grp: "CẦM TAY & LƯNG",   vn: "Dây Lưng",    w: 0.20 },
+  accessory_face:                { slot: "face",          cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Mặt Nạ",      w: 0.20 },
+  accessory_brooch:              { slot: "brooch",        cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Cài Áo",      w: 0.20 },
+  accessory_tattoo:              { slot: "tattoo",        cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Hình Xăm",    w: 0.20 },
+  accessory_wing:                { slot: "wing",          cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Cánh",        w: 0.20 },
+  accessory_wings:               { slot: "wing",          cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Cánh",        w: 0.20 },
+  accessory_tail:                { slot: "tail",          cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Đuôi",        w: 0.20 },
+  accessory_foreground:          { slot: "foreground",    cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Tiền Cảnh",   w: 0.20 },
+  accessory_background:          { slot: "background",    cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Hậu Cảnh",    w: 0.20 },
+  accessory_head_ornament:       { slot: "head_ornament", cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Đỉnh Đầu",    w: 0.20 },
+  accessory_ground:              { slot: "ground",        cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Mặt Đất",     w: 0.20 },
+  accessory_skin:                { slot: "skin",          cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Da",          w: 0.20 }
 };
 
 const state = {
@@ -121,9 +121,12 @@ function applyLang(lang) {
   if ($("tabBtnAlts")) $("tabBtnAlts").textContent = dict.tabs.alts;
   if ($("tabBtnSuits")) $("tabBtnSuits").textContent = dict.tabs.suits;
   if ($("tabBtnSearch")) $("tabBtnSearch").textContent = dict.tabs.search;
-  if ($("btnCycleBg")) $("btnCycleBg").textContent = dict.btns.bg;
-  if ($("btnEquipOptimal")) $("btnEquipOptimal").textContent = dict.btns.opt;
-  if ($("btnUnequipAll")) $("btnUnequipAll").textContent = dict.btns.clear;
+  const setSpan = (id, txt) => { const s = $(id)?.querySelector("span"); if (s) s.textContent = txt; else if ($(id)) $(id).textContent = txt; };
+  setSpan("btnCycleBg", lang === "en" ? "BG" : lang === "zh" ? "背景" : "Nền");
+  setSpan("btnEquipOptimal", lang === "en" ? "Best" : lang === "zh" ? "最优" : "Gợi ý");
+  setSpan("btnUnequipAll", lang === "en" ? "Clear" : lang === "zh" ? "卸下" : "Xóa");
+  setSpan("btnFloatSearch", lang === "en" ? "Find" : lang === "zh" ? "搜索" : "Tìm");
+  setSpan("btnFloatSuits", lang === "en" ? "Suit" : lang === "zh" ? "套装" : "Bộ");
   if ($("btnGoSkills")) $("btnGoSkills").textContent = dict.btns.skills;
   if ($("txtGlobalSearch")) $("txtGlobalSearch").placeholder = dict.btns.searchStage;
   if ($("txtIngameItemSearch")) $("txtIngameItemSearch").placeholder = dict.btns.searchItem;
@@ -151,8 +154,8 @@ function showToast(msg) {
 function getSlotMeta(sub, tp) {
   const s = (sub || "").toLowerCase();
   if (SLOT_META[s]) return SLOT_META[s];
-  if ((tp || "").toLowerCase().includes("spirit")) return { slot: "dreamweaver", cat: "spirit", grp: "💄 TRANG ĐIỂM & HỒN", vn: "Hồn Đom Đóm", w: 0.20 };
-  return { slot: s.replace(/^accessory_/, "") || "hair_ornament", cat: "accessory", grp: "✨ ĐẶC BIỆT & CẢNH", vn: "Trang Sức", w: 0.20 };
+  if ((tp || "").toLowerCase().includes("spirit")) return { slot: "dreamweaver", cat: "spirit", grp: "MẶT & HỒN", vn: "Hồn Đom Đóm", w: 0.31 };
+  return { slot: s.replace(/^accessory_/, "") || "hair_ornament", cat: "accessory", grp: "ĐẶC BIỆT & CẢNH", vn: "Trang Sức", w: 0.20 };
 }
 
 function accPenaltyMult(n) { return n <= 3 ? 1.0 : (n >= 16 ? 0.4 : Math.max(0.4, 1.0 - (n - 3) * (0.6 / 13.0))); }
@@ -175,12 +178,14 @@ function stageAttrsToArray(obj) {
   return w;
 }
 
+const VN_SCORE_SCALE = 0.0685;
+
 function scoreItem(item, w10) {
   let raw = 0;
   for (let i = 0; i < 10; i++) {
     if (w10[i] > 0 && item.grades[i]) raw += (GRADE_VAL[item.grades[i]] || 0) * w10[i];
   }
-  return Math.round(raw * item.slotW * 0.105);
+  return Math.round(raw * item.slotW * VN_SCORE_SCALE);
 }
 
 function optimizeForWeights(w10, ownedSet = state.ownedIds) {
@@ -205,7 +210,7 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds) {
         for (let i = 0; i < 10; i++) {
           if (effW10[i] > 0 && it.grades[i]) v += (GRADE_VAL[it.grades[i]] || 0) * effW10[i];
         }
-        v *= it.slotW * 0.105;
+        v *= it.slotW * VN_SCORE_SCALE;
         if (v > bestV) { bestV = v; best = { item: it, val: v }; }
       }
       if (best) bestBySlot.set(slot, best);
@@ -1271,12 +1276,20 @@ function initUI() {
   applyFs(localStorage.getItem("nstt_fs") || "md");
   $("fontSizeBtns")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) applyFs(b.dataset.fs); });
 
-  // Quick Stage Dress-Up Controls
-  $("btnEquipOptimal")?.addEventListener("click", () => { runOptimization(); showToast("✨ Đã mặc lại bộ tối ưu nhất cho ải này!"); });
+  // Quick Stage Dress-Up & Floating Game Tools (Tìm · Bộ · Nền · Xóa · Gợi ý)
+  const openWTab = (tab) => {
+    state.activeWTab = tab;
+    document.querySelectorAll(".w-tab").forEach((x) => x.classList.toggle("active", x.dataset.wtab === tab));
+    renderWardrobeDrawer();
+    if (tab === "search" || tab === "suits") setTimeout(() => $("txtIngameItemSearch")?.focus(), 40);
+  };
+  $("btnFloatSearch")?.addEventListener("click", () => openWTab("search"));
+  $("btnFloatSuits")?.addEventListener("click", () => openWTab("suits"));
+  $("btnEquipOptimal")?.addEventListener("click", () => { runOptimization(); showToast("✨ Đã mặc bộ tối ưu!"); });
   $("btnUnequipAll")?.addEventListener("click", () => {
     state.outfit = []; state.skillMeta = null;
     renderScores(); renderWornStrip(); renderWardrobeDrawer();
-    showToast("🧹 Đã tháo hết đồ — bấm tab 🔍 Tìm hoặc ✨ Bộ để tự phối!");
+    showToast("🧹 Đã tháo hết đồ!");
   });
 
   // In-Game Item Search & 10 Attribute Style Pills
