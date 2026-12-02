@@ -4,7 +4,7 @@
    ========================================================================== */
 
 const ATTRS = [
-  { key: "gorgeous", vn: "Hoa Lệ",       color: "#d97706", bg: "rgba(217,119,6,0.13)" },
+  { key: "gorgeous", vn: "Quý Phái",     color: "#d97706", bg: "rgba(217,119,6,0.13)" },
   { key: "simple",   vn: "Đơn Giản",     color: "#0284c7", bg: "rgba(2,132,199,0.13)" },
   { key: "elegant",  vn: "Thanh Lịch",   color: "#7c3aed", bg: "rgba(124,58,237,0.13)" },
   { key: "lively",   vn: "Năng Động",    color: "#ea580c", bg: "rgba(234,88,12,0.13)" },
@@ -233,16 +233,15 @@ function computeTotals(slots, weights10, noSkin = false) {
 function renderGems(w10) {
   const wrap = $("attrGemsWrap");
   wrap.innerHTML = "";
-  const list = [];
-  w10.forEach((w, i) => { if (w > 0) list.push({ ...ATTRS[i], w }); });
-  list.sort((a, b) => b.w - a.w);
-  for (const a of list) {
+  w10.forEach((w, i) => {
+    if (w <= 0) return;
+    const a = ATTRS[i];
     const s = document.createElement("span");
     s.className = "attr-gem";
     s.style.color = a.color; s.style.background = a.bg;
-    s.textContent = `${a.vn} ×${a.w}`;
+    s.textContent = `${a.vn} ×${w}`;
     wrap.appendChild(s);
-  }
+  });
 }
 
 function renderScorePanel() {
