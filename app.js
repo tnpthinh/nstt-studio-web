@@ -914,8 +914,8 @@ function loadDiary() {
   try {
     const d = JSON.parse(localStorage.getItem("nstt_diary_v1") || "{}");
     const defGoals = [
-      { id: 1, name: "Sự Kiện Đang Mở (Đổi Bộ)", cost: 3800, endAt: defaultFutureIso(5) },
-      { id: 2, name: "Sự Kiện Lớn (Hell Event)", cost: 10000, endAt: defaultFutureIso(12) }
+      { id: 1, name: "🎂 Buổi Tiệc Ngọt Ngào (03.12 - 12.12)", cost: 0, endAt: "2026-12-12T23:59:59+07:00" },
+      { id: 2, name: "✨ Sự Kiện Bộ Mới Tiếp Theo", cost: 3800, endAt: defaultFutureIso(12) }
     ];
     return {
       diamonds: Number(d.diamonds ?? 3500), daily65: d.daily65 !== false, monthly60: Boolean(d.monthly60), share15: d.share15 !== false,
