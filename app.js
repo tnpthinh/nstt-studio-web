@@ -218,6 +218,8 @@ function scoreItem(item, w10) {
    vector bằng tools/verify-optimality.mjs).
    ══════════════════════════════════════════════════════════════════════════ */
 function optimizeForWeights(w10, ownedSet = state.ownedIds) {
+  /* An toàn: nếu engine/chỉ mục chưa nạp (vd. gọi quá sớm) thì trả bộ rỗng */
+  if (!Engine || !state.engineIndex) return { slots: [], rankings: new Map(), skillMeta: null };
   const noSkin = $("chkNoSkin") ? $("chkNoSkin").checked : false;
   const optForSkill = $("chkOptSkill") ? $("chkOptSkill").checked : true;
   const guildPct = Number($("selGuildBonus")?.value || 0);
