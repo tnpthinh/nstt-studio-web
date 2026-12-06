@@ -23,6 +23,7 @@ const E = require(path.join(ROOT, "engine.js"));
 
 const argv = process.argv.slice(2);
 const QUICK = argv.includes("--quick");
+const SMILE_ONLY = argv.includes("--smile-only");   /* chỉ Mỉm Cười, không Mi Gió */
 const jsonIdx = argv.indexOf("--json");
 const JSON_OUT = jsonIdx >= 0 ? argv[jsonIdx + 1] : null;
 
@@ -141,8 +142,15 @@ function randomSearch(w10, o, iterations = 4000) {
   return best;
 }
 
-/* ── Điểm skill mặc định để kiểm chứng: Mỉm Cười Lv9 + Mi Gió Lv9, 2 lần tung ── */
-const DEFAULT_OPTS = { smilePct: E.SMILE_PCT[9], charmPct: E.CHARM_PCT[9], casts: 2, guildPct: 0, noSkin: false };
+/* ── Điểm skill để kiểm chứng ──
+   Mặc định : Mỉm Cười Lv9 + Mi Gió Lv9, tung 2 lần
+   --smile-only: chỉ Mỉm Cười Lv9 (charmPct = 0) để so riêng từng trường hợp */
+const DEFAULT_OPTS = {
+  smilePct: E.SMILE_PCT[9],
+  charmPct: SMILE_ONLY ? 0 : E.CHARM_PCT[9],
+  casts: 2, guildPct: 0, noSkin: false
+};
+console.log(`🎚️  Chế độ skill: ${SMILE_ONLY ? "CHỈ Mỉm Cười Lv9 (không Mi Gió)" : "Mi Gió Lv9 + Mỉm Cười Lv9"} · tung ${DEFAULT_OPTS.casts}×\n`);
 
 const entries = [...vecs.entries()];
 const work = QUICK ? entries.slice(0, 40) : entries;
