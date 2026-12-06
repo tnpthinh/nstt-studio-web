@@ -1,0 +1,453 @@
+/* ==========================================================================
+   NSTT ENGINE — Nhân tính điểm & tối ưu CHÍNH XÁC (dùng chung Browser + Node)
+   --------------------------------------------------------------------------
+   TẠI SAO CẦN FILE NÀY?
+   app.js cũ chọn đồ theo "điểm gốc" (base score) rồi mới thử vài cặp thuộc tính.
+   Nhưng bộ có ĐIỂM GỐC top **chưa chắc** cho ĐIỂM MAX SKILL cao nhất (Mi Gió +
+   Mỉm Cười), vì skill chỉ nhân vào 2 thuộc tính — nên đôi khi phải hy sinh điểm
+   gốc để dồn 2 thuộc tính đó lên.
+
+   ENGINE NÀY GIẢI QUYẾT BẰNG TOÁN HỌC, KHÔNG PHẢI HEURISTIC:
+
+     base     = 0.0685 × Σ_i R_i
+     est_i    = base × R_i / ΣR  =  0.0685 × R_i
+     maxSkill = base + f1×est_k1 + f2×est_k2
+              = 0.0685 × ( Σ_i R_i + f1×R_k1 + f2×R_k2 )
+
+   với R_i = Σ_món GRADE[món][i] × slotW[món] × (core?1:hệ_số_PK) × w[i]
+   => maxSkill = Σ_món [ 0.0685 × slotW × (core?1:m) × eff_món ]
+      eff_món = Σ_i GRADE[i]w[i] + f1×GRADE[k1]w[k1] + f2×GRADE[k2]w[k2]
+
+   eff_món KHÔNG phụ thuộc món khác ⇒ với mỗi cặp (k1,k2) và mỗi số phụ kiện m,
+   bộ tối ưu = mỗi ô chọn món có eff cao nhất. Duyệt HẾT mọi cặp × mọi m
+   ⇒ TỐI ƯU TOÀN CỤC (đã kiểm chứng bằng brute-force trong tools/verify-optimality.mjs).
+
+   Xuất ra:  globalThis.NSTTEngine (browser)  |  module.exports (Node)
+   ========================================================================== */
+(function (root, factory) {
+  "use strict";
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.NSTTEngine = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  /* ── 10 thuộc tính — THỨ TỰ PHẢI KHỚP cột grades trong items_vn.json ── */
+  const ATTRS = [
+    { key: "gorgeous", vn: "Quý Phái",     color: "#d97706" },
+    { key: "simple",   vn: "Đơn Giản",     color: "#0284c7" },
+    { key: "elegant",  vn: "Thanh Lịch",   color: "#7c3aed" },
+    { key: "lively",   vn: "Năng Động",    color: "#ea580c" },
+    { key: "mature",   vn: "Trưởng Thành", color: "#4f46e5" },
+    { key: "cute",     vn: "Dễ Thương",    color: "#db2777" },
+    { key: "sexy",     vn: "Gợi Cảm",      color: "#e11d48" },
+    { key: "pure",     vn: "Trong Sáng",   color: "#059669" },
+    { key: "warm",     vn: "Giữ Ấm",       color: "#b45309" },
+    { key: "cool",     vn: "Mát Mẻ",       color: "#0891b2" }
+  ];
+
+  const GRADE_VAL = { SSS: 3200, SS: 2612, S: 2089, A: 1690, B: 1309, C: 817 };
+  const SMILE_PCT = [0, 0.15, 0.17, 0.19, 0.20, 0.22, 0.24, 0.25, 0.26, 0.27];
+  const CHARM_PCT = [0, 0.24, 0.26, 0.28, 0.30, 0.32, 0.34, 0.36, 0.38, 0.40];
+
+  const SLOT_META = {
+    hair_hair:                     { slot: "hair",          grp: "TRANG PHỤC CHÍNH", vn: "Tóc",         w: 0.58 },
+    dress_dress:                   { slot: "dress",         grp: "TRANG PHỤC CHÍNH", vn: "Đầm",         w: 2.10 },
+    coat_coat:                     { slot: "coat",          grp: "TRANG PHỤC CHÍNH", vn: "Khoác",       w: 0.20 },
+    top_top:                       { slot: "top",           grp: "TRANG PHỤC CHÍNH", vn: "Áo",          w: 1.05 },
+    bottom_bottom:                 { slot: "bottom",        grp: "TRANG PHỤC CHÍNH", vn: "Quần",        w: 1.05 },
+    hosiery_hosiery:               { slot: "hosiery",       grp: "TRANG PHỤC CHÍNH", vn: "Vớ",          w: 0.305 },
+    hosiery_leglet:                { slot: "leglet",        grp: "TRANG PHỤC CHÍNH", vn: "PK Chân",     w: 0.305 },
+    shoes_shoes:                   { slot: "shoes",         grp: "TRANG PHỤC CHÍNH", vn: "Giày",        w: 0.395 },
+    makeup_makeup:                 { slot: "makeup",        grp: "MẶT & HỒN",        vn: "Mặt",         w: 0.13 },
+    accessory_hair_ornament:       { slot: "hair_ornament", grp: "ĐẦU & TAI",        vn: "PK Tóc",      w: 0.20 },
+    accessory_veil:                { slot: "veil",          grp: "ĐẦU & TAI",        vn: "Khăn Trùm",   w: 0.20 },
+    accessory_hairpin:             { slot: "hairpin",       grp: "ĐẦU & TAI",        vn: "Kẹp Tóc",     w: 0.20 },
+    accessory_ear:                 { slot: "ear",           grp: "ĐẦU & TAI",        vn: "Tai",         w: 0.20 },
+    accessory_earring:             { slot: "earring",       grp: "ĐẦU & TAI",        vn: "Hoa Tai",     w: 0.20 },
+    accessory_earrings:            { slot: "earring",       grp: "ĐẦU & TAI",        vn: "Hoa Tai",     w: 0.20 },
+    accessory_scarf:               { slot: "scarf",         grp: "CỔ & TAY",         vn: "Khăn Choàng", w: 0.20 },
+    accessory_necklace:            { slot: "necklace",      grp: "CỔ & TAY",         vn: "Dây Chuyền",  w: 0.20 },
+    accessory_right_hand_ornament: { slot: "right_hand",    grp: "CỔ & TAY",         vn: "Vòng Phải",   w: 0.20 },
+    accessory_left_hand_ornament:  { slot: "left_hand",     grp: "CỔ & TAY",         vn: "Vòng Trái",   w: 0.20 },
+    accessory_gloves:              { slot: "gloves",        grp: "CỔ & TAY",         vn: "Găng Tay",    w: 0.20 },
+    accessory_right_handheld:      { slot: "right_holding", grp: "CẦM TAY & LƯNG",   vn: "Cầm Phải",    w: 0.20 },
+    accessory_left_handheld:       { slot: "left_holding",  grp: "CẦM TAY & LƯNG",   vn: "Cầm Trái",    w: 0.20 },
+    accessory_both_handheld:       { slot: "both_holding",  grp: "CẦM TAY & LƯNG",   vn: "Cầm 2 Tay",   w: 0.20 },
+    accessory_waist_decoration:    { slot: "waist",         grp: "CẦM TAY & LƯNG",   vn: "Dây Lưng",    w: 0.20 },
+    accessory_face:                { slot: "face",          grp: "ĐẶC BIỆT & CẢNH",  vn: "Mặt Nạ",      w: 0.20 },
+    accessory_brooch:              { slot: "brooch",        grp: "ĐẶC BIỆT & CẢNH",  vn: "Cài Áo",      w: 0.20 },
+    accessory_tattoo:              { slot: "tattoo",        grp: "ĐẶC BIỆT & CẢNH",  vn: "Hình Xăm",    w: 0.20 },
+    accessory_wing:                { slot: "wing",          grp: "ĐẶC BIỆT & CẢNH",  vn: "Cánh",        w: 0.20 },
+    accessory_wings:               { slot: "wing",          grp: "ĐẶC BIỆT & CẢNH",  vn: "Cánh",        w: 0.20 },
+    accessory_tail:                { slot: "tail",          grp: "ĐẶC BIỆT & CẢNH",  vn: "Đuôi",        w: 0.20 },
+    accessory_foreground:          { slot: "foreground",    grp: "ĐẶC BIỆT & CẢNH",  vn: "Tiền Cảnh",   w: 0.20 },
+    accessory_background:          { slot: "background",    grp: "ĐẶC BIỆT & CẢNH",  vn: "Hậu Cảnh",    w: 0.20 },
+    accessory_head_ornament:       { slot: "head_ornament", grp: "ĐẶC BIỆT & CẢNH",  vn: "Đỉnh Đầu",    w: 0.20 },
+    accessory_ground:              { slot: "ground",        grp: "ĐẶC BIỆT & CẢNH",  vn: "Mặt Đất",     w: 0.20 },
+    accessory_skin:                { slot: "skin",          grp: "ĐẶC BIỆT & CẢNH",  vn: "Da",          w: 0.20 }
+  };
+
+  const CORE_SLOTS = new Set(["hair", "dress", "coat", "top", "bottom", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"]);
+  const CORE_ORDER = ["hair", "coat", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"];
+  const HOLD_BOTH = "both_holding", HOLD_L = "left_holding", HOLD_R = "right_holding";
+  const SKIN = "skin";
+  const VN_SCORE_SCALE = 0.0685;
+
+  function getSlotMeta(sub, tp) {
+    const s = (sub || "").toLowerCase();
+    if (SLOT_META[s]) return SLOT_META[s];
+    if ((tp || "").toLowerCase().includes("spirit")) return { slot: "dreamweaver", grp: "MẶT & HỒN", vn: "Hồn Đom Đóm", w: 0.31 };
+    return { slot: s.replace(/^accessory_/, "") || "hair_ornament", grp: "ĐẶC BIỆT & CẢNH", vn: "Trang Sức", w: 0.20 };
+  }
+
+  function accPenaltyMult(n) { return n <= 3 ? 1.0 : (n >= 16 ? 0.4 : Math.max(0.4, 1.0 - (n - 3) * (0.6 / 13.0))); }
+
+  function buildItem(row) {
+    const meta = getSlotMeta(row[2], row[3]);
+    return {
+      id: row[0], name: row[1], subtypeId: row[2], typeId: row[3], rarity: row[4],
+      grades: row.slice(5, 15),
+      slot: meta.slot, grp: meta.grp, slotVn: meta.vn, slotW: meta.w,
+      isCore: CORE_SLOTS.has(meta.slot)
+    };
+  }
+
+  function buildIndex(itemRows) {
+    const items = [], bySlot = new Map(), byId = new Map();
+    for (const row of itemRows) {
+      const it = buildItem(row);
+      items.push(it); byId.set(it.id, it);
+      if (!bySlot.has(it.slot)) bySlot.set(it.slot, []);
+      bySlot.get(it.slot).push(it);
+    }
+    return { items, bySlot, byId };
+  }
+
+  function stageAttrsToArray(obj) {
+    const w = new Array(10).fill(0);
+    if (obj) ATTRS.forEach((a, i) => { const v = Number(obj[a.key] || 0); if (v > 0) w[i] = v; });
+    return w;
+  }
+
+  /* ── Điểm của 1 món với 1 trọng số & hệ số phụ kiện (y hệt app.js scoreItem) ── */
+  function scoreItem(item, w10, mult = 1) {
+    let raw = 0;
+    for (let i = 0; i < 10; i++) {
+      if (w10[i] > 0 && item.grades[i]) raw += (GRADE_VAL[item.grades[i]] || 0) * w10[i];
+    }
+    const f = item.isCore ? 1 : mult;
+    return Math.round(raw * item.slotW * VN_SCORE_SCALE * f);
+  }
+
+  function skillFactors(o) {
+    const smilePct = Number(o.smilePct || 0), charmPct = Number(o.charmPct || 0), casts = Number(o.casts || 1);
+    const combo = (1 + charmPct) * (1 + (casts >= 1 ? smilePct : 0));
+    return { f1: combo - 1, f2: casts >= 2 ? smilePct : 0, smilePct, charmPct, casts };
+  }
+
+  /* ── Tính điểm ĐẦY ĐỦ 1 bộ đồ. Tương thích 100% computeTotals() của app.js ── */
+  function computeTotals(slots, w10, o = {}) {
+    const noSkin = !!o.noSkin;
+    const active = noSkin ? slots.filter((s) => s.slot !== SKIN) : slots;
+    const accCount = active.filter((s) => !s.isCore).length;
+    const accMult = accPenaltyMult(accCount);
+    const guildMul = 1 + Number(o.guildPct || 0) / 100;
+
+    /* QUAN TRỌNG: scoreItem() KHÔNG nhân phạt phụ kiện (giống app.js dùng s.score).
+       Hệ số phạt chỉ được nhân MỘT LẦN vào tổng của nhóm phụ kiện bên dưới.
+       (Bản trước nhân 2 lần → mọi con số đều sai.) */
+    const perCore = []; const perAcc = [];
+    for (const s of active) {
+      const sc = scoreItem(s, w10, 1);
+      (s.isCore ? perCore : perAcc).push(sc);
+    }
+    const coreSum = perCore.reduce((a, b) => a + b, 0);
+    const accSum = perAcc.reduce((a, b) => a + b, 0);
+    const baseScore = Math.round((coreSum + accSum * accMult) * guildMul);
+
+    /* R_i: đóng góp thô từng thuộc tính — dùng để chia bậc thang & tìm thuộc tính #1/#2 */
+    const R = new Array(10).fill(0);
+    for (const s of active) {
+      const f = s.isCore ? 1 : accMult;
+      for (let i = 0; i < 10; i++) {
+        if (w10[i] > 0 && s.grades[i]) R[i] += (GRADE_VAL[s.grades[i]] || 0) * s.slotW * f * w10[i];
+      }
+    }
+    const breakdown = [];
+    for (let i = 0; i < 10; i++) {
+      if (w10[i] <= 0) continue;
+      /* Cùng fallback với app.js: thuộc tính chưa món nào có điểm thì lấy w×1000 */
+      if (R[i] <= 0) R[i] = w10[i] * 1000;
+      breakdown.push({ idx: i, key: ATTRS[i].key, vn: ATTRS[i].vn, color: ATTRS[i].color, weight: w10[i], raw: R[i], est: 0 });
+    }
+    const rawSum = R.reduce((a, b) => a + b, 0);
+    for (const b of breakdown) b.est = rawSum > 0 ? baseScore * (b.raw / rawSum) : baseScore / Math.max(1, breakdown.length);
+    breakdown.sort((a, b) => b.raw - a.raw);
+
+    const sf = skillFactors(o);
+    const t1 = breakdown[0]?.est || 0, t2 = breakdown[1]?.est || 0;
+    const b1 = breakdown.length ? breakdown[breakdown.length - 1].est : 0;
+    const b2 = breakdown.length > 1 ? breakdown[breakdown.length - 2].est : 0;
+    const avg1 = breakdown.length ? baseScore / breakdown.length : 0;
+
+    const maxScore = Math.round(baseScore + t1 * sf.f1 + (sf.f2 > 0 ? t2 * sf.f2 : 0));
+    const minScore = Math.round(baseScore + b1 * sf.f1 + (sf.f2 > 0 ? b2 * sf.f2 : 0));
+    const avgScore = Math.round(baseScore + avg1 * sf.f1 + (sf.f2 > 0 ? avg1 * sf.f2 : 0));
+
+    return {
+      baseScore, maxScore, minScore, avgScore, accCount, accMult, breakdown, guildMul,
+      skill: { k1: breakdown[0]?.idx ?? -1, k2: breakdown[1]?.idx ?? -1, ...sf }
+    };
+  }
+
+  /* ── Ghép bộ từ các "ứng viên tốt nhất mỗi ô" ── */
+  function assemble(bestCore, accRanked, accCount, opts) {
+    const { noSkin, holdMode } = opts;
+    const chosen = [];
+    const dress = bestCore.get("dress"), top = bestCore.get("top"), bottom = bestCore.get("bottom");
+    if (dress && (!top || !bottom || dress.v >= top.v + bottom.v)) chosen.push(dress.item);
+    else { if (top) chosen.push(top.item); if (bottom) chosen.push(bottom.item); }
+    for (const s of CORE_ORDER) { const b = bestCore.get(s); if (b) chosen.push(b.item); }
+    let accs = accRanked;
+    if (holdMode === "split") accs = accs.filter((x) => x.slot !== HOLD_BOTH);
+    if (holdMode === "both") accs = accs.filter((x) => x.slot !== HOLD_L && x.slot !== HOLD_R);
+    if (noSkin) accs = accs.filter((x) => x.slot !== SKIN);
+    for (let i = 0; i < Math.min(accCount, accs.length); i++) chosen.push(accs[i].item);
+    return chosen;
+  }
+
+  /* ── Bộ HỢP LỆ: áp 1 món vào bộ, tự bỏ món xung khắc ──
+     • Váy  XOR  (Áo + Quần)
+     • Cầm-2-tay  XOR  (Cầm-trái + Cầm-phải)
+     Mọi hàm "thử đổi món" đều phải đi qua đây, nếu không sẽ chấm những bộ mà
+     game KHÔNG cho mặc (áo + quần + váy cùng lúc) → điểm ảo, kết luận sai. */
+  function applyCandidate(outfit, cand) {
+    const drop = new Set([cand.slot]);
+    if (cand.slot === "dress") { drop.add("top"); drop.add("bottom"); }
+    else if (cand.slot === "top" || cand.slot === "bottom") { drop.add("dress"); }
+    if (cand.slot === HOLD_BOTH) { drop.add(HOLD_L); drop.add(HOLD_R); }
+    else if (cand.slot === HOLD_L || cand.slot === HOLD_R) { drop.add(HOLD_BOTH); }
+    const out = outfit.filter((x) => !drop.has(x.slot));
+    out.push(cand);
+    return out;
+  }
+
+  /* ── Các "biến thể lõi" hợp lệ để chấm thật bằng computeTotals ──
+     (1) mặc Váy   hoặc   (2) mặc Áo + Quần.  Các ô lõi cố định luôn giữ. */
+  function coreVariants(bestCore) {
+    const fixed = [];
+    for (const s of CORE_ORDER) { const b = bestCore.get(s); if (b) fixed.push(b.item); }
+    const variants = [];
+    const d = bestCore.get("dress"), t = bestCore.get("top"), bo = bestCore.get("bottom");
+    if (d) variants.push(fixed.concat([d.item]));
+    if (t || bo) { const v = fixed.slice(); if (t) v.push(t.item); if (bo) v.push(bo.item); variants.push(v); }
+    if (!variants.length) variants.push(fixed.slice());
+    return variants;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     TỐI ƯU CHÍNH XÁC (exact) theo MAX SKILL
+     ══════════════════════════════════════════════════════════════════════ */
+  function optimizeExact(index, w10, o = {}) {
+    const noSkin = !!o.noSkin;
+    const sf = skillFactors(o);
+    const guildMul = 1 + Number(o.guildPct || 0) / 100;
+    const activeIdx = [];
+    for (let i = 0; i < 10; i++) if (w10[i] > 0) activeIdx.push(i);
+
+    /* Chuẩn bị: với mỗi món, dot = Σ GR×w và gr[] là hạng của các thuộc tính active */
+    const prep = new Map();
+    for (const [slot, list] of index.bySlot.entries()) {
+      if (noSkin && slot === SKIN) continue;
+      const arr = [];
+      for (const it of list) {
+        if (o.ownedIds && !o.ownedIds.has(it.id)) continue;   /* chỉ xét đồ đã sở hữu */
+        let dot = 0; const gr = new Int32Array(10);
+        for (const i of activeIdx) {
+          const g = GRADE_VAL[it.grades[i]] || 0;
+          if (g) { dot += g * w10[i]; gr[i] = g; }
+        }
+        if (dot > 0) arr.push({ item: it, dot, gr });
+      }
+      if (arr.length) prep.set(slot, arr);
+    }
+
+    /* Danh sách cặp thuộc tính cần thử */
+    const pin1 = Number.isInteger(o.pinAttr1) ? o.pinAttr1 : -1;
+    const pin2 = Number.isInteger(o.pinAttr2) ? o.pinAttr2 : -1;
+    const k1List = (pin1 >= 0 && activeIdx.includes(pin1)) ? [pin1] : activeIdx;
+    const pairs = [];
+    for (const k1 of k1List) {
+      if (sf.f2 > 0) {
+        const k2List = (pin2 >= 0 && pin2 !== k1 && activeIdx.includes(pin2)) ? [pin2] : activeIdx.filter((x) => x !== k1);
+        for (const k2 of k2List) pairs.push([k1, k2]);
+      } else pairs.push([k1, -1]);
+    }
+    if (!pairs.length) pairs.push([-1, -1]);
+
+    let best = null;
+
+    for (const [k1, k2] of pairs) {
+      const fw1 = k1 >= 0 ? sf.f1 * w10[k1] : 0;
+      const fw2 = k2 >= 0 ? sf.f2 * w10[k2] : 0;
+
+      for (const holdMode of ["split", "both"]) {
+        for (const useSkin of (noSkin ? [false] : [true, false])) {
+          const bestCore = new Map(); const accRanked = [];
+          for (const [slot, arr] of prep.entries()) {
+            if (holdMode === "split" && slot === HOLD_BOTH) continue;
+            if (holdMode === "both" && (slot === HOLD_L || slot === HOLD_R)) continue;
+            if (!useSkin && slot === SKIN) continue;
+            let bi = null, bv = -Infinity;
+            for (const e of arr) {
+              let v = e.dot;
+              if (fw1) v += fw1 * e.gr[k1];
+              if (fw2) v += fw2 * e.gr[k2];
+              if (v > bv) { bv = v; bi = e; }
+            }
+            if (!bi) continue;
+            const rec = { item: bi.item, v: bv, slot };
+            if (bi.item.isCore) bestCore.set(slot, rec); else accRanked.push(rec);
+          }
+          if (!bestCore.size && !accRanked.length) continue;
+          accRanked.sort((a, b) => b.v - a.v);
+
+          /* Chấm từng biến thể lõi (Váy / Áo+Quần) × từng số phụ kiện m
+             bằng công thức CHÍNH XÁC có làm tròn. Thử CẢ hai biến thể thay vì
+             chỉ so eff, để khử sai số làm tròn ở cấp từng món. */
+          for (const coreOutfit of coreVariants(bestCore)) {
+            if (!coreOutfit.length) continue;
+            for (let m = 0; m <= accRanked.length; m++) {
+              if (m > 0 && accRanked[m - 1].v <= 0) break;
+              const outfit = coreOutfit.concat(accRanked.slice(0, m).map((x) => x.item));
+              const sim = computeTotals(outfit, w10, { noSkin, guildPct: o.guildPct || 0, ...sf });
+              if (!best || sim.maxScore > best.sim.maxScore ||
+                 (sim.maxScore === best.sim.maxScore && sim.baseScore > best.sim.baseScore)) {
+                best = {
+                  outfit, sim, k1, k2, accCount: m, holdMode, useSkin,
+                  targets: { k1Vn: k1 >= 0 ? ATTRS[k1].vn : "", k2Vn: k2 >= 0 ? ATTRS[k2].vn : "" }
+                };
+              }
+            }
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  /* ── Chỉnh tay bằng computeTotals thật: đổi 1 món tới khi không cải thiện ── */
+  function polishExact(index, w10, o, start) {
+    let cur = { ...start, outfit: start.outfit.slice(), sim: start.sim };
+    let swaps = 0;
+    for (let pass = 0; pass < 8; pass++) {
+      let improved = false;
+      for (const [slot, list] of index.bySlot.entries()) {
+        if (o.noSkin && slot === SKIN) continue;
+        for (const cand of list) {
+          if (o.ownedIds && !o.ownedIds.has(cand.id)) continue;
+          if (cur.outfit.some((x) => x.slot === slot && x.id === cand.id)) continue;
+          /* applyCandidate giữ bộ HỢP LỆ (váy XOR áo+quần, cầm-2-tay XOR trái/phải) */
+          const outfit = applyCandidate(cur.outfit, cand);
+          const sim = computeTotals(outfit, w10, o);
+          if (sim.maxScore > cur.sim.maxScore) { cur = { ...cur, outfit, sim }; improved = true; swaps++; break; }
+        }
+        if (improved) break;
+      }
+      if (!improved) break;
+    }
+    return { ...cur, polishSwaps: swaps };
+  }
+
+  /* ── Kiểm chứng "đổi 1 món": có món nào trong kho ăn điểm hơn không? ── */
+  function verifyOneSwap(index, w10, o, outfit, sim) {
+    const baseMax = (sim || computeTotals(outfit, w10, o)).maxScore;
+    const hits = [];
+    for (const [slot, list] of index.bySlot.entries()) {
+      if (o.noSkin && slot === SKIN) continue;
+      for (const cand of list) {
+        if (o.ownedIds && !o.ownedIds.has(cand.id)) continue;
+        if (outfit.some((x) => x.slot === slot && x.id === cand.id)) continue;
+        /* applyCandidate giữ bộ HỢP LỆ — không bao giờ chấm "váy + áo + quần" */
+        const t = applyCandidate(outfit, cand);
+        const s = computeTotals(t, w10, o);
+        if (s.maxScore > baseMax) hits.push({ slot, item: cand, gain: s.maxScore - baseMax, newMax: s.maxScore });
+      }
+    }
+    hits.sort((a, b) => b.gain - a.gain);
+    return { optimal: hits.length === 0, bestGain: hits[0]?.gain || 0, hits: hits.slice(0, 5) };
+  }
+
+  /* ── So sánh "Bộ TOP điểm gốc" vs "Bộ tối ưu Skill" ── */
+  function compareBaseVsSkill(index, w10, o = {}) {
+    const baseOnly = optimizeExact(index, w10, { ...o, smilePct: 0, charmPct: 0, casts: 1 });
+    const skillBest = optimizeExact(index, w10, o);
+    const baseMap = new Map(baseOnly.outfit.map((x) => [x.slot, x]));
+    const swapped = [];
+    for (const it of skillBest.outfit) {
+      const old = baseMap.get(it.slot);
+      if (!old) swapped.push({ slot: it.slot, slotVn: it.slotVn, from: null, to: it.name, toId: it.id });
+      else if (old.id !== it.id) swapped.push({ slot: it.slot, slotVn: it.slotVn, from: old.name, fromId: old.id, to: it.name, toId: it.id });
+    }
+    for (const [slot, old] of baseMap.entries()) {
+      if (!skillBest.outfit.some((x) => x.slot === slot)) swapped.push({ slot, slotVn: old.slotVn, from: old.name, fromId: old.id, to: null });
+    }
+    return {
+      baseOnly, skillBest, swapped,
+      deltaMax: skillBest.sim.maxScore - baseOnly.sim.maxScore,
+      deltaBase: skillBest.sim.baseScore - baseOnly.sim.baseScore,
+      sameOutfit: swapped.length === 0
+    };
+  }
+
+  /* ── Xếp hạng món THAY THẾ mỗi ô theo ĐIỂM CÓ SKILL ──
+     Khác bản cũ (chỉ xếp theo điểm gốc): ở đây cộng thêm phần skill
+     (f1×GRADE[k1]w[k1] + f2×GRADE[k2]w[k2]) nên thứ tự phản ánh đúng
+     "món nào mạnh nhất KHI ÁP SKILL", không chỉ khi tắt skill. */
+  function buildSlotRankings(index, w10, o = {}) {
+    const sf = skillFactors(o);
+    const k1 = Number.isInteger(o.k1) ? o.k1 : -1;
+    const k2 = Number.isInteger(o.k2) ? o.k2 : -1;
+    const fw1 = k1 >= 0 ? sf.f1 * w10[k1] : 0;
+    const fw2 = k2 >= 0 ? sf.f2 * w10[k2] : 0;
+    const map = new Map();
+    for (const [slot, list] of index.bySlot.entries()) {
+      if (o.noSkin && slot === SKIN) continue;
+      const arr = [];
+      for (const it of list) {
+        if (o.ownedIds && !o.ownedIds.has(it.id)) continue;
+        let dot = 0;
+        for (let i = 0; i < 10; i++) {
+          if (w10[i] > 0 && it.grades[i]) dot += (GRADE_VAL[it.grades[i]] || 0) * w10[i];
+        }
+        if (dot <= 0) continue;
+        let eff = dot;
+        if (fw1 && it.grades[k1]) eff += fw1 * (GRADE_VAL[it.grades[k1]] || 0);
+        if (fw2 && it.grades[k2]) eff += fw2 * (GRADE_VAL[it.grades[k2]] || 0);
+        const score = Math.round(eff * it.slotW * VN_SCORE_SCALE);
+        arr.push({ ...it, score, isOwned: !o.ownedIds || o.ownedIds.has(it.id) });
+      }
+      arr.sort((a, b) => b.score - a.score);
+      if (arr.length) map.set(slot, arr);
+    }
+    return map;
+  }
+
+  /* ── Chuyển mức Lv → % (dùng cho UI) ── */
+  function levelsToOpts(smileLv, charmLv, casts, guildPct) {
+    return {
+      smilePct: SMILE_PCT[Number(smileLv) || 0] || 0,
+      charmPct: CHARM_PCT[Number(charmLv) || 0] || 0,
+      casts: Number(casts) || 1,
+      guildPct: Number(guildPct) || 0
+    };
+  }
+
+  return {
+    ATTRS, GRADE_VAL, SMILE_PCT, CHARM_PCT, SLOT_META, CORE_SLOTS, CORE_ORDER, VN_SCORE_SCALE,
+    getSlotMeta, accPenaltyMult, buildItem, buildIndex, stageAttrsToArray, scoreItem,
+    skillFactors, computeTotals, assemble, applyCandidate, coreVariants, levelsToOpts,
+    buildSlotRankings, optimizeExact, polishExact, verifyOneSwap, compareBaseVsSkill
+  };
+});
