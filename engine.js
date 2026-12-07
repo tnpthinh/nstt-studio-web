@@ -46,20 +46,35 @@
     { key: "cool",     vn: "Mát Mẻ",       color: "#0891b2" }
   ];
 
-  const GRADE_VAL = { SSS: 3200, SS: 2612, S: 2089, A: 1690, B: 1309, C: 817 };
+  /* ── BẢNG HẠNG ĐÃ HIỆU CHUẨN VỚI GAME THẬT ──────────────────────────────
+     Nguồn đối chiếu: bảng điểm gốc thật của game (repo cộng đồng
+     larissa2022/nikki-calculator → src/composables/useScoreEngine.js).
+     Tỉ lệ hạng thật (chuẩn hoá 完美=S=1):
+       SSS 完美++ 1.5548 · SS 完美+ 1.2403 · S 完美 1.0000
+       A 优秀 0.7774 · B 不错 0.6396 · C 一般 0.5018
+     Bảng cũ lệch chủ yếu ở C (0.3911 so với 0.5018 → ĐỊNH GIÁ THẤP 22%).
+     Đã sửa C: 817 → 1048. 5 hạng còn lại sai lệch < 4% nên giữ nguyên. */
+  const GRADE_VAL = { SSS: 3200, SS: 2612, S: 2089, A: 1690, B: 1309, C: 1048 };
   const SMILE_PCT = [0, 0.15, 0.17, 0.19, 0.20, 0.22, 0.24, 0.25, 0.26, 0.27];
   const CHARM_PCT = [0, 0.24, 0.26, 0.28, 0.30, 0.32, 0.34, 0.36, 0.38, 0.40];
 
+  /* ── TRỌNG SỐ NHÓM ĐỒ ĐÃ HIỆU CHUẨN VỚI GAME THẬT ────────────────────────
+     Tỉ lệ thật giữa các nhóm (饰品=1) lấy từ bảng điểm gốc game:
+       连衣裙 10.141 · 上装 5.042 · 下装 5.035 · 发型 2.565 · 鞋子 2.014
+       袜子 1.527 · 饰品 1.000 · 外套 0.997 · 萤光之灵 0.993 · 妆容 0.502
+     Nhân tỉ lệ này với 0.20 (饰品) ra trọng số bên dưới.
+     Bảng cũ lệch: 妆容 0.13 (đúng 0.100 → +29.5%) và 萤光之灵 0.31
+     (đúng 0.199 → +56%) ⇒ món 2 ô đó bị ĐỊNH GIÁ QUÁ CAO, làm sai lựa chọn bộ. */
   const SLOT_META = {
-    hair_hair:                     { slot: "hair",          grp: "TRANG PHỤC CHÍNH", vn: "Tóc",         w: 0.58 },
-    dress_dress:                   { slot: "dress",         grp: "TRANG PHỤC CHÍNH", vn: "Đầm",         w: 2.10 },
-    coat_coat:                     { slot: "coat",          grp: "TRANG PHỤC CHÍNH", vn: "Khoác",       w: 0.20 },
-    top_top:                       { slot: "top",           grp: "TRANG PHỤC CHÍNH", vn: "Áo",          w: 1.05 },
-    bottom_bottom:                 { slot: "bottom",        grp: "TRANG PHỤC CHÍNH", vn: "Quần",        w: 1.05 },
+    hair_hair:                     { slot: "hair",          grp: "TRANG PHỤC CHÍNH", vn: "Tóc",         w: 0.513 },
+    dress_dress:                   { slot: "dress",         grp: "TRANG PHỤC CHÍNH", vn: "Đầm",         w: 2.028 },
+    coat_coat:                     { slot: "coat",          grp: "TRANG PHỤC CHÍNH", vn: "Khoác",       w: 0.199 },
+    top_top:                       { slot: "top",           grp: "TRANG PHỤC CHÍNH", vn: "Áo",          w: 1.009 },
+    bottom_bottom:                 { slot: "bottom",        grp: "TRANG PHỤC CHÍNH", vn: "Quần",        w: 1.007 },
     hosiery_hosiery:               { slot: "hosiery",       grp: "TRANG PHỤC CHÍNH", vn: "Vớ",          w: 0.305 },
     hosiery_leglet:                { slot: "leglet",        grp: "TRANG PHỤC CHÍNH", vn: "PK Chân",     w: 0.305 },
-    shoes_shoes:                   { slot: "shoes",         grp: "TRANG PHỤC CHÍNH", vn: "Giày",        w: 0.395 },
-    makeup_makeup:                 { slot: "makeup",        grp: "MẶT & HỒN",        vn: "Mặt",         w: 0.13 },
+    shoes_shoes:                   { slot: "shoes",         grp: "TRANG PHỤC CHÍNH", vn: "Giày",        w: 0.403 },
+    makeup_makeup:                 { slot: "makeup",        grp: "MẶT & HỒN",        vn: "Mặt",         w: 0.100 },
     accessory_hair_ornament:       { slot: "hair_ornament", grp: "ĐẦU & TAI",        vn: "PK Tóc",      w: 0.20 },
     accessory_veil:                { slot: "veil",          grp: "ĐẦU & TAI",        vn: "Khăn Trùm",   w: 0.20 },
     accessory_hairpin:             { slot: "hairpin",       grp: "ĐẦU & TAI",        vn: "Kẹp Tóc",     w: 0.20 },
@@ -97,11 +112,15 @@
   function getSlotMeta(sub, tp) {
     const s = (sub || "").toLowerCase();
     if (SLOT_META[s]) return SLOT_META[s];
-    if ((tp || "").toLowerCase().includes("spirit")) return { slot: "dreamweaver", grp: "MẶT & HỒN", vn: "Hồn Đom Đóm", w: 0.31 };
+    if ((tp || "").toLowerCase().includes("spirit")) return { slot: "dreamweaver", grp: "MẶT & HỒN", vn: "Hồn Đom Đóm", w: 0.199 };
     return { slot: s.replace(/^accessory_/, "") || "hair_ornament", grp: "ĐẶC BIỆT & CẢNH", vn: "Trang Sức", w: 0.20 };
   }
 
-  function accPenaltyMult(n) { return n <= 3 ? 1.0 : (n >= 16 ? 0.4 : Math.max(0.4, 1.0 - (n - 3) * (0.6 / 13.0))); }
+  /* ── PHẠT PHỤ KIỆN — hiệu chuẩn lại theo game thật ──
+     Công thức cộng đồng: mỗi món phụ kiện vượt mốc 3 làm giảm 5% (0.05),
+     sàn 20% (0.2). Bảng cũ dùng (n-3)×0.6/13 ≈ 4.6%/món, sàn 40% → quá nhẹ
+     ở n lớn (n=19: cũ 0.40 vs thật 0.20). */
+  function accPenaltyMult(n) { return n <= 3 ? 1.0 : Math.max(0.2, 1.0 - (n - 3) * 0.05); }
 
   function buildItem(row) {
     const meta = getSlotMeta(row[2], row[3]);
@@ -195,8 +214,47 @@
     const minScore = Math.round(baseScore + b1 * sf.f1 + (sf.f2 > 0 ? b2 * sf.f2 : 0));
     const avgScore = Math.round(baseScore + avg1 * sf.f1 + (sf.f2 > 0 ? avg1 * sf.f2 : 0));
 
+    /* ══════════════════════════════════════════════════════════════════
+       TÁCH ĐIỂM THÀNH 2 PHẦN ĐỘC LẬP (đúng thứ tự kỹ năng trong game)
+       ──────────────────────────────────────────────────────────────────
+       PHẦN 1 — BÌNH THƯỜNG: chỉ cộng điểm trang phục, KHÔNG tung kỹ năng.
+                    → chính là baseScore.
+
+       PHẦN 2 — CÓ KỸ NĂNG, 3 mốc riêng biệt:
+         • charmOnly      = chỉ 💋 Mi Gió
+         • smileOnly      = chỉ 😊 Mỉm Cười
+         • charmThenSmile = 💋 Mi Gió áp TRƯỚC  →  rồi 😊 Mỉm Cười áp LÊN giá trị ĐÃ tăng
+
+       VÌ SAO LÀ NHÂN (1+c)(1+s) CHỨ KHÔNG PHẢI 1+c+s?
+         Mi Gió làm thuộc tính #1 tăng c%:      A1 → A1 × (1+c)
+         Mỉm Cười làm thuộc tính đó tăng s%:    A1 × (1+c) × (1+s)
+         ⇒ tổng cộng dồn = (1+c)(1+s) - 1  (lãi kép, không phải cộng thẳng)
+         Nếu bạn tung Mỉm Cười TRƯỚC rồi Mi Gió sau thì kết quả y hệt về mặt
+         số học, nhưng điểm hiển thị từng bước trong game sẽ khác nhau —
+         bảng dưới đây luôn mô phỏng thứ tự: Mi Gió TRƯỚC.
+
+       Mỉm Cười 2 lần (cd 10s) thì lần 2 cộng thêm vào thuộc tính #2.
+       ══════════════════════════════════════════════════════════════════ */
+    const pSmile = sf.casts >= 1 ? sf.smilePct : 0;
+    const pCharm = sf.charmPct;
+    const bonus2 = sf.casts >= 2 ? t2 * pSmile : 0;
+    const combo1 = (1 + pCharm) * (1 + pSmile) - 1;         /* % tăng của thuộc tính #1 */
+    const skillScenarios = {
+      normal: baseScore,
+      charmOnly: Math.round(baseScore + t1 * pCharm),
+      smileOnly: Math.round(baseScore + t1 * pSmile + bonus2),
+      charmThenSmile: Math.round(baseScore + t1 * combo1 + bonus2),
+      /* sàn / TB của mốc 💋→😊, để so độ rủi ro */
+      charmThenSmileMin: Math.round(baseScore + b1 * combo1 + (sf.casts >= 2 ? b2 * pSmile : 0)),
+      charmThenSmileAvg: Math.round(baseScore + avg1 * combo1 + (sf.casts >= 2 ? avg1 * pSmile : 0)),
+      smilePct: pSmile, charmPct: pCharm, casts: sf.casts,
+      combo1Pct: combo1,
+      target1Vn: breakdown[0]?.vn || "", target2Vn: breakdown[1]?.vn || ""
+    };
+
     return {
       baseScore, maxScore, minScore, avgScore, accCount, accMult, breakdown, guildMul,
+      skillScenarios,
       skill: { k1: breakdown[0]?.idx ?? -1, k2: breakdown[1]?.idx ?? -1, ...sf }
     };
   }

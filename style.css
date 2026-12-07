@@ -331,6 +331,70 @@ button, input, select { font: inherit; color: inherit; }
 
 .skill-settings-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
 .scenario-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.sc-box.span-3 { grid-column: 1 / -1; }
+.sc-box.span-3 strong { font-size: 26px; color: var(--emerald); }
+
+/* ── Tách 2 phần điểm: BÌNH THƯỜNG vs KỸ NĂNG ── */
+.score-part-label {
+  margin: 16px 0 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-transform: uppercase;
+  border-left: 3px solid var(--accent);
+  padding-left: 9px;
+}
+.score-part-label b { color: var(--gold); }
+
+.skill-part-table { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.skill-step {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.skill-step .st-num {
+  width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 11.5px; font-weight: 800;
+  background: var(--bg2); color: var(--muted);
+}
+.skill-step .st-body { font-size: 12.5px; line-height: 1.45; }
+.skill-step .st-body b { font-weight: 700; }
+.skill-step .st-val { font-family: 'Playfair Display', serif; font-size: 19px; font-variant-numeric: tabular-nums; }
+.skill-step .st-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.skill-step.sk-normal .st-val { color: var(--emerald); }
+.skill-step.sk-charm .st-val { color: #e11d48; }
+.skill-step.sk-smile .st-val { color: #ec4899; }
+.skill-step.sk-combo {
+  border-color: var(--line-gold);
+  background: color-mix(in srgb, var(--gold) 10%, var(--panel2));
+}
+.skill-step.sk-combo .st-val { color: var(--gold); font-size: 22px; }
+
+/* ── Ghi chú độ chính xác & nguồn dữ liệu ── */
+.accuracy-note { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.acc-row {
+  display: grid; grid-template-columns: 108px 1fr; gap: 12px; align-items: start;
+  padding: 11px 13px; border-radius: 12px;
+  background: var(--panel2); border: 1px solid var(--line);
+  font-size: 12.5px; line-height: 1.6;
+}
+.acc-row .acc-tag { font-weight: 800; font-size: 11px; letter-spacing: 0.02em; padding-top: 1px; }
+.acc-row.ok { border-color: color-mix(in srgb, var(--emerald) 45%, var(--line)); }
+.acc-row.ok .acc-tag { color: var(--emerald); }
+.acc-row.warn { border-color: color-mix(in srgb, var(--gold) 50%, var(--line)); }
+.acc-row.warn .acc-tag { color: var(--gold); }
+.acc-row.info .acc-tag { color: var(--accent); }
+.acc-row code {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 11.5px; background: var(--bg2); padding: 1px 5px; border-radius: 5px;
+}
 .sc-box { background: var(--panel2); border: 1px solid var(--line); border-radius: 13px; padding: 12px; text-align: center; }
 .sc-box span { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; }
 .sc-box strong { font-family: 'Playfair Display', serif; font-size: 22px; }

@@ -15,21 +15,25 @@ const ATTRS = [
   { key: "cool",     vn: "Mát Mẻ",       color: "#0891b2", bg: "rgba(8,145,178,0.14)" }
 ];
 
-const GRADE_VAL = { SSS: 3200, SS: 2612, S: 2089, A: 1690, B: 1309, C: 817 };
+/* Bảng hạng — đã hiệu chuẩn với bảng điểm gốc thật của game (xem engine.js).
+   Chỉ hạng C bị định giá thấp trước đây (817 → 1048, chuẩn thật 0.5018). */
+const GRADE_VAL = { SSS: 3200, SS: 2612, S: 2089, A: 1690, B: 1309, C: 1048 };
 const SMILE_PCT = [0, 0.15, 0.17, 0.19, 0.20, 0.22, 0.24, 0.25, 0.26, 0.27];
 const CHARM_PCT = [0, 0.24, 0.26, 0.28, 0.30, 0.32, 0.34, 0.36, 0.38, 0.40];
 const CORE_SLOTS = new Set(["hair", "dress", "coat", "top", "bottom", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"]);
 
 const SLOT_META = {
-  hair_hair:                     { slot: "hair",          cat: "hair",      grp: "TRANG PHỤC CHÍNH", vn: "Tóc",         w: 0.58 },
-  dress_dress:                   { slot: "dress",         cat: "dress",     grp: "TRANG PHỤC CHÍNH", vn: "Đầm",         w: 2.10 },
-  coat_coat:                     { slot: "coat",          cat: "coat",      grp: "TRANG PHỤC CHÍNH", vn: "Khoác",       w: 0.20 },
-  top_top:                       { slot: "top",           cat: "top",       grp: "TRANG PHỤC CHÍNH", vn: "Áo",          w: 1.05 },
-  bottom_bottom:                 { slot: "bottom",        cat: "bottom",    grp: "TRANG PHỤC CHÍNH", vn: "Quần",        w: 1.05 },
+  /* w đã hiệu chuẩn theo tỉ lệ trọng số nhóm đồ THẬT của game (饰品 = 0.20).
+     Sửa lớn: makeup 0.13→0.100 (đang cao hơn thật 29.5%), spirit 0.31→0.199 (+56%). */
+  hair_hair:                     { slot: "hair",          cat: "hair",      grp: "TRANG PHỤC CHÍNH", vn: "Tóc",         w: 0.513 },
+  dress_dress:                   { slot: "dress",         cat: "dress",     grp: "TRANG PHỤC CHÍNH", vn: "Đầm",         w: 2.028 },
+  coat_coat:                     { slot: "coat",          cat: "coat",      grp: "TRANG PHỤC CHÍNH", vn: "Khoác",       w: 0.199 },
+  top_top:                       { slot: "top",           cat: "top",       grp: "TRANG PHỤC CHÍNH", vn: "Áo",          w: 1.009 },
+  bottom_bottom:                 { slot: "bottom",        cat: "bottom",    grp: "TRANG PHỤC CHÍNH", vn: "Quần",        w: 1.007 },
   hosiery_hosiery:               { slot: "hosiery",       cat: "hosiery",   grp: "TRANG PHỤC CHÍNH", vn: "Vớ",          w: 0.305 },
   hosiery_leglet:                { slot: "leglet",        cat: "hosiery",   grp: "TRANG PHỤC CHÍNH", vn: "PK Chân",     w: 0.305 },
-  shoes_shoes:                   { slot: "shoes",         cat: "shoes",     grp: "TRANG PHỤC CHÍNH", vn: "Giày",        w: 0.395 },
-  makeup_makeup:                 { slot: "makeup",        cat: "makeup",    grp: "MẶT & HỒN",        vn: "Mặt",         w: 0.13 },
+  shoes_shoes:                   { slot: "shoes",         cat: "shoes",     grp: "TRANG PHỤC CHÍNH", vn: "Giày",        w: 0.403 },
+  makeup_makeup:                 { slot: "makeup",        cat: "makeup",    grp: "MẶT & HỒN",        vn: "Mặt",         w: 0.100 },
   accessory_hair_ornament:       { slot: "hair_ornament", cat: "accessory", grp: "ĐẦU & TAI",        vn: "PK Tóc",      w: 0.20 },
   accessory_veil:                { slot: "veil",          cat: "accessory", grp: "ĐẦU & TAI",        vn: "Khăn Trùm",   w: 0.20 },
   accessory_hairpin:             { slot: "hairpin",       cat: "accessory", grp: "ĐẦU & TAI",        vn: "Kẹp Tóc",     w: 0.20 },
@@ -176,11 +180,12 @@ function showToast(msg) {
 function getSlotMeta(sub, tp) {
   const s = (sub || "").toLowerCase();
   if (SLOT_META[s]) return SLOT_META[s];
-  if ((tp || "").toLowerCase().includes("spirit")) return { slot: "dreamweaver", cat: "spirit", grp: "MẶT & HỒN", vn: "Hồn Đom Đóm", w: 0.31 };
+  if ((tp || "").toLowerCase().includes("spirit")) return { slot: "dreamweaver", cat: "spirit", grp: "MẶT & HỒN", vn: "Hồn Đom Đóm", w: 0.199 };
   return { slot: s.replace(/^accessory_/, "") || "hair_ornament", cat: "accessory", grp: "ĐẶC BIỆT & CẢNH", vn: "Trang Sức", w: 0.20 };
 }
 
-function accPenaltyMult(n) { return n <= 3 ? 1.0 : (n >= 16 ? 0.4 : Math.max(0.4, 1.0 - (n - 3) * (0.6 / 13.0))); }
+/* Phạt phụ kiện — hiệu chuẩn theo game thật: -5%/món vượt mốc 3, sàn 20%. */
+function accPenaltyMult(n) { return n <= 3 ? 1.0 : Math.max(0.2, 1.0 - (n - 3) * 0.05); }
 
 function mapCategoryName(vName) {
   const v = (vName || "").trim();
@@ -325,6 +330,24 @@ function computeTotals(slots, w10, noSkin = false) {
   const minScore = Math.round(baseScore + b1 * (combo - 1) + (sCasts >= 2 ? b2 * sPct : 0));
   const avgScore = Math.round(baseScore + avg1 * (combo - 1) + (sCasts >= 2 ? avg1 * sPct : 0));
 
+  /* ── PHẦN 2: 3 mốc kỹ năng riêng biệt (đúng thứ tự Mi Gió → Mỉm Cười) ──
+     normal         = chỉ điểm đồ (không skill) = baseScore
+     charmOnly      = 💋 Mi Gió áp lên thuộc tính #1
+     smileOnly      = 😊 Mỉm Cười (1× lên #1, cast thứ 2 lên #2)
+     charmThenSmile = 💋 trước → 😊 sau, lãi kép (1+c)(1+s) trên thuộc tính #1 */
+  const pSmile = sCasts >= 1 ? sPct : 0, pCharm = cPct;
+  const combo1 = (1 + pCharm) * (1 + pSmile) - 1;
+  const skillScenarios = {
+    normal: baseScore,
+    charmOnly: Math.round(baseScore + t1 * pCharm),
+    smileOnly: Math.round(baseScore + t1 * pSmile + bonus2),
+    charmThenSmile: Math.round(baseScore + t1 * combo1 + bonus2),
+    charmThenSmileMin: Math.round(baseScore + b1 * combo1 + (sCasts >= 2 ? b2 * pSmile : 0)),
+    charmThenSmileAvg: Math.round(baseScore + avg1 * combo1 + (sCasts >= 2 ? avg1 * pSmile : 0)),
+    smilePct: pSmile, charmPct: pCharm, casts: sCasts, combo1Pct: combo1,
+    target1Vn: breakdown[0]?.vn || "", target2Vn: breakdown[1]?.vn || ""
+  };
+
   const parts = [];
   if (breakdown[0] && (cPct > 0 || sPct > 0)) {
     const lbl = cPct > 0 && sPct > 0 ? "💋 Mi Gió + 😊 Mỉm Cười #1" : cPct > 0 ? "💋 Mi Gió" : "😊 Mỉm Cười #1";
@@ -341,6 +364,7 @@ function computeTotals(slots, w10, noSkin = false) {
 
   return {
     baseScore, maxScore, minScore, avgScore, accCount, accMult: mult, breakdown, poseAdvice,
+    skillScenarios,
     timingGuide: parts.length ? parts.join(" · ") : "Chưa bật kỹ năng Mi Gió / Mỉm Cười"
   };
 }
@@ -433,6 +457,8 @@ function renderScores() {
   $("valMinScore").textContent = fmt(sim.minScore);
   $("valAvgScore").textContent = fmt(sim.avgScore);
   animateScore($("valMaxScore2"), sim.maxScore, " đ");
+  if ($("valNormalScore")) animateScore($("valNormalScore"), sim.baseScore, " đ");
+  renderSkillPartTable(sim);
   $("valAccMeta").textContent = `${state.outfit.length} món · ${sim.accCount} PK (${sim.accMult.toFixed(2)}×)`;
   $("lblPoseAdvice").textContent = sim.poseAdvice;
   $("lblTimingGuide").textContent = `🎯 ${sim.timingGuide}`;
@@ -451,6 +477,57 @@ function renderScores() {
     bars.appendChild(row);
   });
   updateVerdict();
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   BẢNG "2 PHẦN ĐIỂM": Phần 1 = điểm bình thường; Phần 2 = 3 mốc kỹ năng.
+   Luôn mô phỏng đúng THỨ TỰ trong game: 💋 Mi Gió áp TRƯỚC → 😊 Mỉm Cười
+   áp lên phần đã tăng (lãi kép). Đây là phần user yêu cầu "chia ra 2 phần".
+   ══════════════════════════════════════════════════════════════════════════ */
+function renderSkillPartTable(sim) {
+  const box = $("skillPartTable"); if (!box) return;
+  const sk = sim.skillScenarios;
+  if (!sk) { box.innerHTML = `<div class="muted">Không có dữ liệu kỹ năng.</div>`; return; }
+  const c = sk.charmPct, s = sk.smilePct;
+  const hasCharm = c > 0, hasSmile = s > 0;
+  const t1 = esc(sk.target1Vn), t2 = esc(sk.target2Vn);
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  const rows = [];
+
+  /* — Phần 1 — */
+  rows.push(`<div class="skill-step sk-normal">
+    <div class="st-num">1</div>
+    <div class="st-body"><b>👗 Điểm bình thường</b> (không tung kỹ năng)
+      <span class="st-sub">Chỉ cộng điểm trang phục — bất kỳ ai cũng đạt được số này.</span></div>
+    <div class="st-val">${fmt(sk.normal)} đ</div>
+  </div>`);
+
+  /* — Phần 2 — */
+  rows.push(`<div class="score-part-label" style="margin:6px 0 0">PHẦN 2 · TUNG KỸ NĂNG (theo đúng thứ tự)</div>`);
+
+  rows.push(`<div class="skill-step sk-charm">
+    <div class="st-num">2</div>
+    <div class="st-body"><b>💋 Mi Gió ${hasCharm ? `Lv → +${pct(c)}` : "(chưa bật)"}</b> áp lên <b>[${t1}]</b>
+      <span class="st-sub">${hasCharm ? `Thuộc tính ${t1} tăng ${pct(c)} ⇒ +${fmt(sk.charmOnly - sk.normal)} đ` : "Tăng Lv ô Mi Gió để thấy mốc này."}</span></div>
+    <div class="st-val">${fmt(sk.charmOnly)} đ</div>
+  </div>`);
+
+  rows.push(`<div class="skill-step sk-smile">
+    <div class="st-num">3</div>
+    <div class="st-body"><b>😊 Mỉm Cười ${hasSmile ? `Lv → +${pct(s)}` : "(chưa bật)"}</b> áp lên <b>[${t1}]</b>${sk.casts >= 2 ? ` + cast 2 lên <b>[${t2}]</b>` : ""}
+      <span class="st-sub">${hasSmile ? `Nếu CHỈ tung Mỉm Cười (không có Mi Gió): +${fmt(sk.smileOnly - sk.normal)} đ` : "Tăng Lv ô Mỉm Cười để thấy mốc này."}</span></div>
+    <div class="st-val">${fmt(sk.smileOnly)} đ</div>
+  </div>`);
+
+  rows.push(`<div class="skill-step sk-combo">
+    <div class="st-num">4</div>
+    <div class="st-body"><b>💋 Mi Gió → 😊 Mỉm Cười</b> (Mi Gió TRƯỚC, Mỉm Cười áp LÊN giá trị đã tăng)
+      <span class="st-sub">Lãi kép (1+${pct(c)})×(1+${pct(s)}) trên [${t1}] ⇒ +${fmt(sk.charmThenSmile - sk.normal)} đ
+      · Sàn: ${fmt(sk.charmThenSmileMin)} · TB: ${fmt(sk.charmThenSmileAvg)}</span></div>
+    <div class="st-val">${fmt(sk.charmThenSmile)} đ</div>
+  </div>`);
+
+  box.innerHTML = rows.join("");
 }
 
 function updateVerdict() {

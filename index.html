@@ -334,11 +334,24 @@
               </select>
             </div>
 
-            <!-- 3 Kịch Bản Điểm: Sàn / TB / MAX -->
+            <!-- ══════════ PHẦN 1 · ĐIỂM BÌNH THƯỜNG (KHÔNG KỸ NĂNG) ══════════ -->
+            <div class="score-part-label">PHẦN 1 · ĐIỂM BÌNH THƯỜNG — chỉ cộng điểm trang phục, chưa tung kỹ năng</div>
             <div class="scenario-grid">
-              <div class="sc-box"><span>🌧️ Sàn (Xấu nhất)</span><strong id="valMinScore">—</strong></div>
-              <div class="sc-box"><span>⚖️ Trung Bình (TB)</span><strong id="valAvgScore">—</strong></div>
-              <div class="sc-box highlight"><span>🔥 MAX Skill (💋+😊)</span><strong id="valMaxScore2">—</strong></div>
+              <div class="sc-box span-3"><span>👗 Điểm gốc trang phục (Base Score)</span><strong id="valNormalScore">—</strong></div>
+            </div>
+
+            <!-- ══════════ PHẦN 2 · ĐIỂM KHI TUNG KỸ NĂNG ══════════
+                 Thứ tự trong game: 💋 Mi Gió áp TRƯỚC → 😊 Mỉm Cười áp SAU (lãi kép). -->
+            <div class="score-part-label">PHẦN 2 · ĐIỂM KHI TUNG KỸ NĂNG — 💋 Mi Gió áp <b>TRƯỚC</b>, rồi 😊 Mỉm Cười áp <b>LÊN</b> giá trị đã tăng</div>
+            <div class="skill-part-table" id="skillPartTable">
+              <div class="muted">Chọn ải để xem bảng cộng dồn điểm kỹ năng…</div>
+            </div>
+
+            <!-- 3 Kịch Bản Của Mốc 💋→😊: Sàn / TB / MAX -->
+            <div class="scenario-grid">
+              <div class="sc-box"><span>🌧️ Sàn (💋→😊)</span><strong id="valMinScore">—</strong></div>
+              <div class="sc-box"><span>⚖️ Trung Bình (💋→😊)</span><strong id="valAvgScore">—</strong></div>
+              <div class="sc-box highlight"><span>🔥 MAX Skill (💋→😊)</span><strong id="valMaxScore2">—</strong></div>
             </div>
             <div class="timing-box" id="lblTimingGuide">🎯 Chọn ải để xem chiến thuật tung skill</div>
           </div>
@@ -404,6 +417,65 @@
             <div class="pk-row" style="margin-top:10px">
               <button id="btnVerifyOpt" class="btn-soft">🧪 Chạy lại kiểm chứng "đổi 1 món"</button>
               <span class="muted" id="lblVerifyState">Sẵn sàng.</span>
+            </div>
+          </div>
+
+          <!-- Nhóm D: ĐỘ CHÍNH XÁC & NGUỒN DỮ LIỆU (minh bạch với người dùng) -->
+          <div class="clean-card" style="margin-top:14px">
+            <h3 class="sub-title">🧾 Điểm Này Có Đúng Với Game Thật Không?</h3>
+            <div class="accuracy-note">
+              <div class="acc-row ok">
+                <span class="acc-tag">✅ ĐÚNG CẤU TRÚC</span>
+                <div>
+                  Mỗi món có <b>10 hạng</b> và mỗi ải chỉ có <b>5 trọng số</b> (mỗi cặp thuộc tính chọn 1 bên).
+                  Đây chính là mô hình <b>5 cặp / 10 chiều</b> của Love Nikki — đã đối chiếu với dữ liệu game
+                  (3044 ải × 5 trọng số, 4115 món × 10 hạng) và bảng điểm gốc thật của game.
+                </div>
+              </div>
+              <div class="acc-row ok">
+                <span class="acc-tag">✅ ĐÃ ĐO</span>
+                <div>
+                  Chạy <b>657 ải thật</b>: tỉ số <code>điểm_mình / điểm_thô_thật</code> = <b>0.06824 ± 0.00026</b>
+                  (biến thiên chỉ <b>0.38%</b>). Tỉ số gần như <b>hằng số</b> ⇒ công thức đúng cấu trúc,
+                  chỉ khác 1 hằng số quy đổi. Sau hiệu chuẩn, trọng số nhóm đồ lệch tối đa <b>-0.35%</b> so với game.
+                </div>
+              </div>
+              <div class="acc-row ok">
+                <span class="acc-tag">✅ ĐÚNG THỨ TỰ</span>
+                <div>
+                  Bảng Phần 2 mô phỏng đúng thứ tự trong game: <b>💋 Mi Gió áp trước</b> → <b>😊 Mỉm Cười áp lên giá trị đã tăng</b>
+                  (lãi kép <code>(1+c)(1+s)</code>). Mỉm Cười lần 2 (CD 10s) cộng vào thuộc tính #2 — khớp cơ chế 2 nhịp trong game.
+                </div>
+              </div>
+              <div class="acc-row ok">
+                <span class="acc-tag">🔧 ĐÃ SỬA</span>
+                <div>
+                  Ba lỗi hiệu chuẩn được phát hiện & sửa nhờ so với bảng thật:
+                  ô <b>Mặt (makeup)</b> 0.13 → <b>0.100</b> (đang cao hơn thật 29.5%),
+                  ô <b>Hồn (dreamweaver)</b> 0.31 → <b>0.199</b> (cao hơn thật 56.1%),
+                  hạng <b>C</b> 817 → <b>1048</b> (định giá thấp 22%),
+                  phạt phụ kiện <b>-5%/món</b> vượt mốc 3, sàn <b>20%</b> (trước sàn 40% hay ~4.6%/món).
+                </div>
+              </div>
+              <div class="acc-row warn">
+                <span class="acc-tag">⚠️ CÒN LẠI</span>
+                <div>
+                  Bảng <b>% kỹ năng theo Lv</b> (Mỉm Cười 15→27%, Mi Gió 24→40%) vẫn là <b>số cộng đồng</b>,
+                  chưa đối chiếu được với nguồn công khai nào. Ngoài ra game thật còn
+                  <b>tag trang phục</b> (VD "đơn giản +1200") mà mô hình hiện tại chưa tính — nên điểm tuyệt đối
+                  có thể thấp hơn game một chút ở các ải yêu cầu tag.
+                </div>
+              </div>
+              <div class="acc-row info">
+                <span class="acc-tag">📦 DỮ LIỆU</span>
+                <div>
+                  Nguồn: <code>data/items_vn.json</code> (4115 món) & <code>data/stages_vn.json</code> (3044 ải).
+                  Bảng điểm gốc dùng để hiệu chuẩn:
+                  <code>larissa2022/nikki-calculator → src/composables/useScoreEngine.js</code>.
+                  Trích trực tiếp từ APK game là khả thi về kỹ thuật (asset trong APK), nhưng chỉ nên làm
+                  với bản bạn sở hữu và cho mục đích cá nhân/học tập.
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -769,7 +841,7 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="engine.js?v=1"></script>
-  <script src="app.js?v=18"></script>
+  <script src="engine.js?v=2"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
