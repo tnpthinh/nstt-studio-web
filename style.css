@@ -1839,3 +1839,35 @@ body.dark .gw-oval, body.dark .attr-gem, body.dark .idm-attr-chip {
 }
 
 .gw-load-more { grid-column: 1 / -1; display: flex; justify-content: center; padding: 12px 0 6px; }
+
+/* Dedicated Right Detail Panel inside Tủ Đồ (Phần Chi Tiết Riêng) */
+.gw-body { grid-template-columns: 74px 1fr 330px !important; }
+.gw-card.selected {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent), 0 4px 12px rgba(178, 58, 112, 0.16) !important;
+}
+.gw-detail-pane {
+  background: var(--panel2); border-left: 1px solid var(--line);
+  padding: 16px; overflow-y: auto; display: flex; flex-direction: column;
+}
+.gw-detail-empty {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 24px 12px;
+}
+.gw-detail-content { display: flex; flex-direction: column; gap: 10px; }
+.gwd-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gwd-name { font-size: 16px; font-weight: 700; margin: 0; color: var(--ink); }
+.gwd-art-box {
+  width: 100%; height: 210px; border-radius: 14px; display: grid; place-items: center; padding: 10px;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 12%, var(--panel2)), var(--bg2));
+  border: 1px solid var(--line-gold);
+}
+.gwd-art-box img { max-width: 100%; max-height: 190px; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(145, 36, 86, 0.16)); }
+.gwd-hearts { text-align: center; color: #F25565; font-size: 13px; letter-spacing: 2px; font-weight: 700; }
+.gwd-meta { text-align: center; font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: -4px; }
+.gwd-sec { display: flex; flex-direction: column; gap: 4px; }
+.gwd-actions { display: flex; flex-direction: column; gap: 7px; padding-top: 6px; border-top: 1px solid var(--line); }
+@media (max-width: 960px) {
+  .gw-body { grid-template-columns: 68px 1fr !important; }
+  .gw-detail-pane { display: none !important; }
+}

@@ -717,6 +717,51 @@
                 <!-- Lưới Thẻ 2 Cột Chuẩn Hệt Ảnh Chụp Game -->
                 <div id="browseGrid" class="gw-cards-grid"></div>
               </div>
+
+              <!-- Phần Chi Tiết Riêng Bên Phải Tủ Đồ (Ảnh HD · 5 Thuộc Tính · Tag · Mô Tả · Đổi Đã Nhận) -->
+              <aside class="gw-detail-pane" id="gwDetailPane">
+                <div class="gw-detail-empty" id="gwDetailEmpty">
+                  <div style="font-size:32px;margin-bottom:8px">👗</div>
+                  <div style="font-weight:700;color:var(--ink)">Bấm vào bất kỳ món đồ nào</div>
+                  <div class="muted" style="font-size:12px;margin-top:4px">Xem ảnh HD, 5 thuộc tính chuẩn game, tag &amp; chữ mô tả tại đây (không bị bấm nhầm bỏ Đã nhận!)</div>
+                </div>
+                <div class="gw-detail-content hidden" id="gwDetailContent">
+                  <div class="gwd-top">
+                    <span class="slot-tag" id="gwdSlot">Tóc</span>
+                    <span class="pose-tag hidden" id="gwdPose">🎭 Dáng ĐB</span>
+                  </div>
+                  <h3 class="gwd-name" id="gwdName">—</h3>
+                  <div class="gwd-art-box">
+                    <img id="gwdImg" src="" alt="" />
+                  </div>
+                  <div class="gwd-hearts" id="gwdHearts">♥♥♥♥♥</div>
+                  <div class="gwd-meta" id="gwdMeta">#00000</div>
+
+                  <div class="gwd-sec">
+                    <div class="idm-lbl">✨ 5 Thuộc Tính</div>
+                    <div id="gwdAttrs" class="idm-attrs-grid"></div>
+                  </div>
+                  <div class="gwd-sec">
+                    <div class="idm-lbl">🏷️ Tag Trang Phục</div>
+                    <div id="gwdTags" class="idm-tags-wrap"></div>
+                  </div>
+                  <div class="gwd-sec">
+                    <div class="idm-lbl">📖 Chữ Mô Tả Trong Game</div>
+                    <div id="gwdDesc" class="idm-desc">—</div>
+                  </div>
+                  <div class="gwd-sec hidden" id="gwdObtainSec">
+                    <div class="idm-lbl">🎁 Bộ &amp; Cách Nhận</div>
+                    <div id="gwdObtain" class="idm-obtain"></div>
+                  </div>
+                  <div class="gwd-actions">
+                    <button id="btnGwdToggleOwn" class="btn-soft full">✓ Đã nhận</button>
+                    <div style="display:flex;gap:6px">
+                      <button id="btnGwdEquip" class="btn-primary" style="flex:1">👗 Mặc lên sân khấu</button>
+                      <button id="btnGwdCopy" class="btn-soft" title="Copy tên món">📋</button>
+                    </div>
+                  </div>
+                </div>
+              </aside>
             </div>
           </div>
         </section>

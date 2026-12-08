@@ -1493,7 +1493,7 @@ function renderBrowseGallery() {
     const ovalsHtml = top2.map((x) => `<span class="gw-oval a-${x.a.key}">${x.a.vn}</span>`).join("");
 
     const c = document.createElement("div");
-    c.className = "gw-card" + (isOwn ? " owned" : " unowned");
+    c.className = "gw-card" + (isOwn ? " owned" : " unowned") + (activeDetailItem?.id === it.id ? " selected" : "");
     c.innerHTML = `
       <div class="gw-card-hdr">
         <span class="gw-card-id">${String(it.id).padStart(3, "0")}</span>
@@ -1513,15 +1513,11 @@ function renderBrowseGallery() {
         </div>
       </div>
     `;
-    c.addEventListener("click", (e) => {
-      if (e.target.closest(".gw-own-pill")) {
-        e.stopPropagation();
-        if (!state.ownedIds) state.ownedIds = new Set(state.items.map((x) => x.id));
-        if (state.ownedIds.has(it.id)) state.ownedIds.delete(it.id); else state.ownedIds.add(it.id);
-        saveOwned(); updateWardrobeBadges(); renderBrowseGallery();
-        return;
-      }
-      openItemDetailModal(it);
+    c.addEventListener("click", () => {
+      // NEVER accidentally uncheck 'Đã nhận' when clicking a card — ALWAYS show in the dedicated Detail Panel!
+      grid.querySelectorAll(".gw-card.selected").forEach((x) => x.classList.remove("selected"));
+      c.classList.add("selected");
+      showWardrobeDetail(it);
     });
     frag.appendChild(c);
   });
@@ -1553,6 +1549,107 @@ const ZH_TAG_TO_VN = {
 };
 const itemDetailCache = new Map();
 let activeDetailItem = null;
+
+function showWardrobeDetail(it) {
+  if (!it) return;
+  // On narrow screens (< 960px), open the full-screen modal; on desktop, populate the dedicated right panel!
+  if (window.innerWidth < 960) { openItemDetailModal(it); return; }
+  activeDetailItem = it;
+  $("gwDetailEmpty")?.classList.add("hidden");
+  $("gwDetailContent")?.classList.remove("hidden");
+
+  const isOwn = !state.ownedIds || state.ownedIds.has(it.id);
+  const isPose = Engine?.isPosed ? Engine.isPosed(it.id) : false;
+  const sb = (it.slot === "dreamweaver" && Engine?.getSpiritBonus) ? Engine.getSpiritBonus(it) : null;
+
+  $("gwdSlot").textContent = it.slotVn || "Trang phục";
+  $("gwdPose").classList.toggle("hidden", !isPose);
+  $("gwdName").textContent = it.name || `#${it.id}`;
+  const img = $("gwdImg");
+  img.dataset.fb = "0";
+  img.onerror = () => window.__nsttImgErr(img, it.id, 1);
+  img.src = fullUrl(it.id);
+  $("gwdHearts").textContent = "♥".repeat(Math.min(6, Math.max(1, it.rarity || 3)));
+  $("gwdMeta").textContent = `Mã #${it.id} · ${it.rarity || 0} sao${sb ? ` · ✨ Hồn +${fmt(sb.pts)} ${sb.vn}` : ""}`;
+
+  const attrsEl = $("gwdAttrs");
+  attrsEl.innerHTML = "";
+  if (sb) {
+    const spb = document.createElement("div");
+    spb.className = "idm-attr-chip spirit-bonus-pill";
+    spb.innerHTML = `<span>✨ Hồn</span><b>+${fmt(sb.pts)} ${sb.vn}</b>`;
+    attrsEl.appendChild(spb);
+  }
+  ATTRS.forEach((a, i) => {
+    if (!it.grades?.[i]) return;
+    const g = formatSubGrade(it.grades[i]);
+    const rv = Math.round(attrVal(it, i));
+    const chip = document.createElement("div");
+    chip.className = "idm-attr-chip";
+    chip.style.background = a.bg;
+    chip.style.color = a.color;
+    chip.innerHTML = `<span>${a.vn}</span><span class="grade-badge ${gradeBadgeClass(g)}">${g}</span><small>${fmt(rv)}đ</small>`;
+    attrsEl.appendChild(chip);
+  });
+
+  const renderTags = (extraTags = []) => {
+    const localTags = (Engine?.getTags ? Engine.getTags(it.id) : null) || [];
+    const merged = [], seen = new Set();
+    for (const t of extraTags) { const s = String(t || "").trim(); if (s && !seen.has(s.toLowerCase())) { seen.add(s.toLowerCase()); merged.push(s); } }
+    for (const t of localTags) { const vn = ZH_TAG_TO_VN[t] || t; if (!seen.has(vn.toLowerCase())) { seen.add(vn.toLowerCase()); merged.push(vn); } }
+    $("gwdTags").innerHTML = merged.length
+      ? merged.map((t) => `<span class="idm-tag-pill">🏷️ ${t}</span>`).join("")
+      : `<span class="muted" style="font-size:12px">Không có tag đặc biệt</span>`;
+  };
+  renderTags();
+
+  const ownBtn = $("btnGwdToggleOwn");
+  const syncOwnBtn = (ownedNow) => {
+    ownBtn.textContent = ownedNow ? "✓ Đang sở hữu (Bấm để bỏ Đã nhận)" : "○ Chưa nhận (Bấm để đánh dấu Đã nhận)";
+    ownBtn.className = ownedNow ? "btn-soft full" : "btn-primary full";
+  };
+  syncOwnBtn(isOwn);
+  ownBtn.onclick = () => {
+    if (!state.ownedIds) state.ownedIds = new Set(state.items.map((x) => x.id));
+    if (state.ownedIds.has(it.id)) state.ownedIds.delete(it.id); else state.ownedIds.add(it.id);
+    saveOwned(); updateWardrobeBadges(); renderBrowseGallery();
+    const nowOwn = state.ownedIds.has(it.id);
+    syncOwnBtn(nowOwn);
+    showToast(nowOwn ? `✓ Đã thêm "${it.name}" vào Tủ Đồ!` : `○ Đã bỏ "${it.name}" khỏi Tủ Đồ`);
+  };
+  $("btnGwdEquip").onclick = () => { equipItem(it); switchView("dressing"); };
+  $("btnGwdCopy").onclick = () => copyText(it.name, "tên món");
+
+  $("gwdDesc").textContent = "⏳ Đang tải mô tả...";
+  $("gwdObtainSec").classList.add("hidden");
+  const applyDetail = (data) => {
+    if (!activeDetailItem || activeDetailItem.id !== it.id) return;
+    const dItem = data?.item || {};
+    $("gwdDesc").textContent = dItem.description || "Chưa có mô tả chi tiết cho món đồ này.";
+    if (dItem.pose === true) $("gwdPose").classList.remove("hidden");
+    const apiTags = Array.isArray(dItem.item_tags) ? dItem.item_tags.map((x) => x.name || x.tag_name || x).filter(Boolean) : [];
+    if (apiTags.length) renderTags(apiTags);
+    const lines = [];
+    if (dItem.suits?.name) lines.push(`👑 Bộ: ${dItem.suits.name}`);
+    if (Array.isArray(data?.obtain) && data.obtain.length) {
+      data.obtain.slice(0, 3).forEach((o) => { if (o.detail || o.name) lines.push(`• ${o.detail || o.name}`); });
+    }
+    if (lines.length) {
+      $("gwdObtain").innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
+      $("gwdObtainSec").classList.remove("hidden");
+    }
+  };
+  const detailKey = `${state.server}:${it.id}`;
+  if (itemDetailCache.has(detailKey)) {
+    applyDetail(itemDetailCache.get(detailKey));
+  } else {
+    const apiSrv = state.server === "cn" ? "cn" : "vn";
+    fetch(`https://annie-nikki.homes/api/items/${it.id}?server=${apiSrv}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j) { itemDetailCache.set(detailKey, j); applyDetail(j); } else if (activeDetailItem?.id === it.id) $("gwdDesc").textContent = "Chưa có mô tả chi tiết."; })
+      .catch(() => { if (activeDetailItem?.id === it.id) $("gwdDesc").textContent = "Chưa có mô tả chi tiết (offline)."; });
+  }
+}
 
 function openItemDetailModal(it) {
   const modal = $("itemDetailModal");
