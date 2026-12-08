@@ -59,7 +59,8 @@ const SLOT_META = {
   accessory_background:          { slot: "background",    cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Hậu Cảnh",    w: 0.20 },
   accessory_head_ornament:       { slot: "head_ornament", cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Đỉnh Đầu",    w: 0.20 },
   accessory_ground:              { slot: "ground",        cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Mặt Đất",     w: 0.20 },
-  accessory_skin:                { slot: "skin",          cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Da",          w: 0.20 }
+  accessory_skin:                { slot: "skin",          cat: "accessory", grp: "ĐẶC BIỆT & CẢNH",  vn: "Da",          w: 0.20 },
+  soul_soul:                     { slot: "dreamweaver",   cat: "spirit",    grp: "MẶT & HỒN",        vn: "Hồn Đom Đóm", w: 0.199 }
 };
 
 /* Engine = bộ não tính điểm & tối ưu chính xác (engine.js nạp trước app.js) */
@@ -214,7 +215,8 @@ function showToast(msg) {
 function getSlotMeta(sub, tp) {
   const s = (sub || "").toLowerCase();
   if (SLOT_META[s]) return SLOT_META[s];
-  if ((tp || "").toLowerCase().includes("spirit")) return { slot: "dreamweaver", cat: "spirit", grp: "MẶT & HỒN", vn: "Hồn Đom Đóm", w: 0.199 };
+  const t = (tp || "").toLowerCase();
+  if (t.includes("spirit") || t.includes("soul") || s.includes("soul")) return { slot: "dreamweaver", cat: "spirit", grp: "MẶT & HỒN", vn: "Hồn Đom Đóm", w: 0.199 };
   return { slot: s.replace(/^accessory_/, "") || "hair_ornament", cat: "accessory", grp: "ĐẶC BIỆT & CẢNH", vn: "Trang Sức", w: 0.20 };
 }
 
@@ -256,7 +258,12 @@ function scoreItem(item, w10) {
   for (let i = 0; i < 10; i++) {
     if (w10[i] > 0) { const v = attrVal(item, i); if (v) raw += v * w10[i]; }
   }
-  return Math.round(raw * VN_SCORE_SCALE);
+  let pts = Math.round(raw * VN_SCORE_SCALE);
+  if (item.slot === "dreamweaver" && Engine?.getSpiritBonus) {
+    const sb = Engine.getSpiritBonus(item);
+    if (sb && w10[sb.attrIdx] > 0) pts += sb.pts;
+  }
+  return pts;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -336,7 +343,10 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds) {
 }
 
 function computeTotals(slots, w10, noSkin = false) {
-  const active = noSkin ? slots.filter((s) => s.slot !== "skin") : slots;
+  const posedItems = Engine?.isPosed ? slots.filter((s) => Engine.isPosed(s.id)) : [];
+  const hasPosed = posedItems.length > 0;
+  const effNoSkin = !!noSkin || hasPosed;
+  const active = effNoSkin ? slots.filter((s) => s.slot !== "skin") : slots;
   /* Món do Engine.optimizeExact/polishExact trả về KHÔNG có sẵn .score
      (chỉ buildSlotRankings/equipItem mới gắn). Nếu cộng thẳng s.score thì
      tổng = NaN → cả giao diện trắng số. Vì vậy phải tự tính lại bằng scoreItem(). */
@@ -357,6 +367,10 @@ function computeTotals(slots, w10, noSkin = false) {
     let r = 0;
     for (const s of active) {
       r += attrVal(s, i) * (CORE_SLOTS.has(s.slot) ? 1 : mult) * w10[i];
+      if (s.slot === "dreamweaver" && Engine?.getSpiritBonus) {
+        const sb = Engine.getSpiritBonus(s);
+        if (sb && sb.attrIdx === i) r += sb.pts / VN_SCORE_SCALE;
+      }
     }
     if (r <= 0) r = w10[i] * 1000;
     rawSum += r;
@@ -405,10 +419,12 @@ function computeTotals(slots, w10, noSkin = false) {
 
   const skinItem = slots.find((s) => s.slot === "skin");
   const skinLoss = skinItem ? Math.round(itemScore(skinItem) * accPenaltyMult(slots.filter((x) => !CORE_SLOTS.has(x.slot)).length)) : 0;
-  const poseAdvice = !skinItem
-    ? "Bộ này chưa đeo ô Da — mặc Dáng đặc biệt không mất điểm."
-    : (noSkin ? `Đang bật Bỏ Da (-${fmt(skinLoss)}đ của [${skinItem.name}], giữ nguyên phụ kiện khác).`
-              : `Bỏ Da [${skinItem.name}] mất ~${fmt(skinLoss)}đ → Dáng ĐB hơn đồ thường > ${fmt(skinLoss)}đ thì LỜI!`);
+  const poseAdvice = hasPosed
+    ? `🎭 Bộ đang mặc Dáng đặc biệt (${posedItems.map((x) => x.name).join(", ")}) → đã tự bỏ ô Da theo đúng luật game!`
+    : (!skinItem
+      ? "👗 Bộ đang dùng Dáng thường (chưa đeo ô Da)."
+      : (noSkin ? `Đang bật Bỏ Da (-${fmt(skinLoss)}đ của [${skinItem.name}], giữ nguyên phụ kiện khác).`
+                : `👗 Dáng thường + Da [${skinItem.name}] (+${fmt(skinLoss)}đ). Nếu đổi sang Dáng đặc biệt sẽ tự bỏ Da!`));
 
   return {
     baseScore, maxScore, minScore, avgScore, accCount, accMult: mult, breakdown, poseAdvice,
@@ -692,12 +708,26 @@ function showPreview(item) {
   const isWornNow = state.outfit.some((x) => x.id === item.id);
   const netDelta = calcNetScoreDelta(item, isWornNow);
   const deltaStr = netDelta > 0 ? `+${fmt(netDelta)}đ` : (netDelta < 0 ? `-${fmt(Math.abs(netDelta))}đ` : "±0đ");
-  $("lblPreviewSlot").textContent = item.slotVn;
+  const isPoseItem = Engine?.isPosed ? Engine.isPosed(item.id) : false;
+  const spiritB = (item.slot === "dreamweaver" && Engine?.getSpiritBonus) ? Engine.getSpiritBonus(item) : null;
+  $("lblPreviewSlot").textContent = item.slotVn + (isPoseItem ? " · 🎭 Dáng ĐB (Bỏ Da)" : "");
   $("lblPreviewName").textContent = item.name;
   $("lblPreviewMeta").textContent = `${"♥".repeat(Math.min(6, item.rarity || 0))} · Mã #${item.id} · ${fmt(item.score)}đ (${isWornNow ? "Ròng" : "So đang mặc"}: ${deltaStr})`;
 
   const aw = $("wrapPreviewAttrs"); aw.innerHTML = "";
   const w10 = state.currentWeights || [];
+  if (spiritB) {
+    const sbActive = (w10[spiritB.attrIdx] || 0) > 0;
+    const spb = document.createElement("span");
+    spb.className = "attr-mini " + (sbActive ? "spirit-bonus-pill" : "attr-neg");
+    spb.title = sbActive
+      ? `Kỹ năng Hồn Đom Đóm: cộng thẳng +${fmt(spiritB.pts)}đ vào ${spiritB.vn} (đã tính vào tổng điểm & Skill!)`
+      : `Kỹ năng Hồn Đom Đóm (+${fmt(spiritB.pts)} ${spiritB.vn}) — ải này không chấm ${spiritB.vn} nên không cộng thêm`;
+    spb.innerHTML = sbActive
+      ? `✨ Hồn +${fmt(spiritB.pts)} ${spiritB.vn}`
+      : `✨ Hồn ${spiritB.vn} (-0 · không khớp ải)`;
+    aw.appendChild(spb);
+  }
   const accMult = (!CORE_SLOTS.has(item.slot) && state.lastSim) ? state.lastSim.accMult : 1.0;
   ATTRS.forEach((a, i) => {
     if (!item.grades[i]) return;
@@ -732,17 +762,26 @@ function normalizeVi(str) {
 
 function equipItem(rawItem, silent = false) {
   const it = { ...rawItem, score: scoreItem(rawItem, state.currentWeights), isOwned: !state.ownedIds || state.ownedIds.has(rawItem.id) };
-  // Enforce exact NSTT mutual exclusions (Dress <-> Top+Bottom, BothHolding <-> Right+Left)
+  const isPoseItem = Engine?.isPosed ? Engine.isPosed(it.id) : false;
+  let extraNote = "";
+  // Enforce exact NSTT mutual exclusions (Dress <-> Top+Bottom, BothHolding <-> Right+Left, Posed <-> Skin!)
   if (it.slot === "dress") state.outfit = state.outfit.filter((x) => x.slot !== "top" && x.slot !== "bottom");
   else if (it.slot === "top" || it.slot === "bottom") state.outfit = state.outfit.filter((x) => x.slot !== "dress");
   else if (it.slot === "both_holding") state.outfit = state.outfit.filter((x) => x.slot !== "right_holding" && x.slot !== "left_holding");
   else if (it.slot === "right_holding" || it.slot === "left_holding") state.outfit = state.outfit.filter((x) => x.slot !== "both_holding");
+  if (isPoseItem && state.outfit.some((x) => x.slot === "skin")) {
+    state.outfit = state.outfit.filter((x) => x.slot !== "skin");
+    extraNote = " (🎭 Dáng ĐB → đã tự bỏ Da!)";
+  } else if (it.slot === "skin" && Engine?.isPosed && state.outfit.some((x) => Engine.isPosed(x.id))) {
+    state.outfit = state.outfit.filter((x) => !Engine.isPosed(x.id));
+    extraNote = " (Đã gỡ món Dáng ĐB để giữ Da!)";
+  }
 
   const idx = state.outfit.findIndex((x) => x.slot === it.slot);
   if (idx >= 0) state.outfit[idx] = it; else state.outfit.push(it);
   if (!silent) {
     renderScores(); showPreview(it); renderWornStrip(); renderWardrobeDrawer();
-    showToast(`👗 Đã mặc [${it.slotVn}] ${it.name}!`);
+    showToast(`👗 Đã mặc [${it.slotVn}] ${it.name}${extraNote}`);
   }
 }
 
@@ -795,14 +834,18 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
     if (v > bestV) { bestV = v; bestG = formatSubGrade(it.grades[i]); }
   }
   const gradeHtml = bestG ? `<span class="grade-badge ${gradeBadgeClass(bestG)}">${bestG}</span>` : "";
+  const isPoseItem = Engine?.isPosed ? Engine.isPosed(it.id) : false;
+  const poseTagHtml = isPoseItem ? `<span class="pose-tag" title="Dáng đặc biệt — mặc vào sẽ tự bỏ ô Da">🎭 Dáng ĐB</span>` : "";
+  const sb = (it.slot === "dreamweaver" && Engine?.getSpiritBonus) ? Engine.getSpiritBonus(it) : null;
+  const sbHtml = sb ? `<span class="spirit-mini-tag ${(state.currentWeights?.[sb.attrIdx] || 0) > 0 ? "on" : "off"}" title="Cộng điểm riêng Hồn Đom Đóm">✨+${fmt(sb.pts)} ${sb.vn}</span>` : "";
   const netDelta = showPts ? calcNetScoreDelta(it, isEq) : 0;
   const deltaHtml = showPts ? formatDeltaBadge(netDelta) : "";
 
   row.innerHTML = `
     <div class="thumb"><img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" loading="lazy" alt="" /></div>
     <div class="row-meta">
-      <div class="row-name">${own}${it.name}${isSkillSwap ? '<span class="skill-swap-tag">Skill</span>' : ''}</div>
-      <div class="row-sub">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn} · #${it.id}${gradeHtml}</div>
+      <div class="row-name">${own}${it.name}${poseTagHtml}${isSkillSwap ? '<span class="skill-swap-tag">Skill</span>' : ''}</div>
+      <div class="row-sub">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn} · #${it.id}${gradeHtml}${sbHtml}</div>
     </div>
     <div class="row-right">
       ${showPts ? `<div class="score-col"><span class="score-tag">${fmt(it.score)}</span>${deltaHtml}</div>` : ''}
@@ -1860,12 +1903,14 @@ function initUI() {
 async function boot() {
   initUI();
   try {
-    const [stRes, itRes, realRes] = await Promise.all([
+    const [stRes, itRes, realRes, posedRes] = await Promise.all([
       fetch("data/stages_vn.json").then((r) => r.json()),
       fetch("data/items_vn.json").then((r) => r.json()),
-      fetch("data/real_scores.json").then((r) => r.json()).catch(() => null)
+      fetch("data/real_scores.json").then((r) => r.json()).catch(() => null),
+      fetch("data/posed_ids.json").then((r) => r.json()).catch(() => [])
     ]);
     if (Engine.setRealScores && realRes) Engine.setRealScores(realRes);
+    if (Engine.setPosedIds && posedRes) Engine.setPosedIds(posedRes);
     for (const vol of stRes.volumes || []) {
       const cat = mapCategoryName(vol.name);
       for (const ch of vol.chapters || []) {

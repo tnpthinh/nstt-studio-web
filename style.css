@@ -1605,3 +1605,12 @@ body.dark .game-res-pill { background: rgba(255,255,255,0.1); border-color: rgba
 body.dark .delta-pos { color: #34d399; }
 body.dark .delta-neg { color: #f87171; }
 body.dark .attr-mini.attr-neg { background: rgba(248, 113, 113, 0.14); color: #f87171; }
+
+/* Posed (Dáng ĐB) & Dreamweaver (Hồn Đom Đóm) Bonus Pills */
+.pose-tag { display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 99px; font-size: 9.5px; font-weight: 700; background: rgba(139, 92, 246, 0.14); color: #7c3aed; border: 1px solid rgba(139, 92, 246, 0.32); vertical-align: middle; }
+.spirit-mini-tag { display: inline-block; margin-left: 5px; padding: 1px 5px; border-radius: 6px; font-size: 9.5px; font-weight: 700; }
+.spirit-mini-tag.on { background: rgba(217, 119, 6, 0.14); color: #b45309; border: 1px solid rgba(217, 119, 6, 0.35); }
+.spirit-mini-tag.off { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
+.attr-mini.spirit-bonus-pill { background: rgba(217, 119, 6, 0.14); color: #b45309; border-color: rgba(217, 119, 6, 0.45); font-weight: 700; }
+body.dark .pose-tag { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
+body.dark .spirit-mini-tag.on, body.dark .attr-mini.spirit-bonus-pill { background: rgba(251, 191, 36, 0.18); color: #fcd34d; }

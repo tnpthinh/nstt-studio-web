@@ -106,7 +106,8 @@
     accessory_background:          { slot: "background",    grp: "ĐẶC BIỆT & CẢNH",  vn: "Hậu Cảnh",    w: 0.20 },
     accessory_head_ornament:       { slot: "head_ornament", grp: "ĐẶC BIỆT & CẢNH",  vn: "Đỉnh Đầu",    w: 0.20 },
     accessory_ground:              { slot: "ground",        grp: "ĐẶC BIỆT & CẢNH",  vn: "Mặt Đất",     w: 0.20 },
-    accessory_skin:                { slot: "skin",          grp: "ĐẶC BIỆT & CẢNH",  vn: "Da",          w: 0.20 }
+    accessory_skin:                { slot: "skin",          grp: "ĐẶC BIỆT & CẢNH",  vn: "Da",          w: 0.20 },
+    soul_soul:                     { slot: "dreamweaver",   grp: "MẶT & HỒN",        vn: "Hồn Đom Đóm", w: 0.199 }
   };
 
   const CORE_SLOTS = new Set(["hair", "dress", "coat", "top", "bottom", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"]);
@@ -143,6 +144,28 @@
   let REAL_BY_ID = null;          /* Map id → Float64Array(10) theo thứ tự ATTRS của app */
   let REAL_TAGS = null;           /* Map id → [tag,...] */
   let REAL_META = null;
+  let POSED_IDS = new Set();      /* Set id các món Dáng đặc biệt (mặc vào tự động bỏ ô Da!) */
+
+  function setPosedIds(ids) {
+    POSED_IDS = new Set(Array.isArray(ids) ? ids.map((x) => Number(x)) : []);
+    return POSED_IDS.size;
+  }
+  const isPosed = (id) => POSED_IDS.has(Number(id));
+
+  /* Hồn Đom Đóm (Dreamweaver / soul_soul) có kỹ năng CỘNG ĐIỂM RIÊNG vào 1 thuộc tính chính
+     (5★: +1200 · 4★: +900 · 3★: +600 · ≤2★: +300) khi thuộc tính đó nằm trong 5 thuộc tính của ải! */
+  function getSpiritBonus(item) {
+    if (!item || item.slot !== "dreamweaver") return null;
+    let bestI = -1, bestV = -1;
+    for (let i = 0; i < 10; i++) {
+      const v = attrVal(item, i);
+      if (v > bestV) { bestV = v; bestI = i; }
+    }
+    if (bestI < 0 || bestV <= 0) return null;
+    const r = Number(item.rarity || 4);
+    const pts = r >= 5 ? 1200 : r === 4 ? 900 : r === 3 ? 600 : 300;
+    return { attrIdx: bestI, pts, vn: ATTRS[bestI].vn, color: ATTRS[bestI].color };
+  }
 
   /* real: [simple, gorgeous, cute, mature, active, elegant, pure, sexy, cool, warm]
      app : [gorgeous, simple, elegant, lively, mature, cute, sexy, pure, warm, cool]
@@ -194,7 +217,8 @@
   function getSlotMeta(sub, tp) {
     const s = (sub || "").toLowerCase();
     if (SLOT_META[s]) return SLOT_META[s];
-    if ((tp || "").toLowerCase().includes("spirit")) return { slot: "dreamweaver", grp: "MẶT & HỒN", vn: "Hồn Đom Đóm", w: 0.199 };
+    const t = (tp || "").toLowerCase();
+    if (t.includes("spirit") || t.includes("soul") || s.includes("soul")) return { slot: "dreamweaver", grp: "MẶT & HỒN", vn: "Hồn Đom Đóm", w: 0.199 };
     return { slot: s.replace(/^accessory_/, "") || "hair_ornament", grp: "ĐẶC BIỆT & CẢNH", vn: "Trang Sức", w: 0.20 };
   }
 
@@ -240,7 +264,12 @@
       if (w10[i] > 0) { const v = attrVal(item, i); if (v) raw += v * w10[i]; }
     }
     const f = item.isCore ? 1 : mult;
-    return Math.round(raw * VN_SCORE_SCALE * f);
+    let pts = Math.round(raw * VN_SCORE_SCALE * f);
+    if (item.slot === "dreamweaver") {
+      const sb = getSpiritBonus(item);
+      if (sb && w10[sb.attrIdx] > 0) pts += sb.pts;
+    }
+    return pts;
   }
 
   function skillFactors(o) {
@@ -251,7 +280,8 @@
 
   /* ── Tính điểm ĐẦY ĐỦ 1 bộ đồ. Tương thích 100% computeTotals() của app.js ── */
   function computeTotals(slots, w10, o = {}) {
-    const noSkin = !!o.noSkin;
+    const hasPosed = slots.some((s) => isPosed(s.id));
+    const noSkin = !!o.noSkin || hasPosed;
     const active = noSkin ? slots.filter((s) => s.slot !== SKIN) : slots;
     const accCount = active.filter((s) => !s.isCore).length;
     const accMult = accPenaltyMult(accCount);
@@ -275,6 +305,10 @@
       const f = s.isCore ? 1 : accMult;
       for (let i = 0; i < 10; i++) {
         if (w10[i] > 0) { const v = attrVal(s, i); if (v) R[i] += v * f * w10[i]; }
+      }
+      if (s.slot === "dreamweaver") {
+        const sb = getSpiritBonus(s);
+        if (sb && w10[sb.attrIdx] > 0) R[sb.attrIdx] += sb.pts / VN_SCORE_SCALE;
       }
     }
     const breakdown = [];
@@ -338,6 +372,7 @@
 
     return {
       baseScore, maxScore, minScore, avgScore, accCount, accMult, breakdown, guildMul,
+      hasPosed, skinAutoRemoved: hasPosed && slots.some((s) => s.slot === SKIN),
       skillScenarios,
       skill: { k1: breakdown[0]?.idx ?? -1, k2: breakdown[1]?.idx ?? -1, ...sf }
     };
@@ -370,7 +405,8 @@
     else if (cand.slot === "top" || cand.slot === "bottom") { drop.add("dress"); }
     if (cand.slot === HOLD_BOTH) { drop.add(HOLD_L); drop.add(HOLD_R); }
     else if (cand.slot === HOLD_L || cand.slot === HOLD_R) { drop.add(HOLD_BOTH); }
-    const out = outfit.filter((x) => !drop.has(x.slot));
+    if (isPosed(cand.id)) drop.add(SKIN);
+    const out = outfit.filter((x) => !drop.has(x.slot) && !(cand.slot === SKIN && isPosed(x.id)));
     out.push(cand);
     return out;
   }
@@ -411,7 +447,15 @@
           const g = attrVal(it, i);
           if (g) { dot += g * w10[i]; gr[i] = g; }
         }
-        if (dot > 0) arr.push({ item: it, dot, gr });
+        if (it.slot === "dreamweaver") {
+          const sb = getSpiritBonus(it);
+          if (sb && w10[sb.attrIdx] > 0) {
+            const sbRaw = sb.pts / VN_SCORE_SCALE;
+            dot += sbRaw;
+            gr[sb.attrIdx] += sbRaw / w10[sb.attrIdx];
+          }
+        }
+        if (dot > 0) arr.push({ item: it, dot, gr, posed: isPosed(it.id) });
       }
       if (arr.length) prep.set(slot, arr);
     }
@@ -444,6 +488,7 @@
             if (!useSkin && slot === SKIN) continue;
             let bi = null, bv = -Infinity;
             for (const e of arr) {
+              if (useSkin && e.posed) continue; /* Mặc Da (useSkin=true) thì KHÔNG được chọn Dáng đặc biệt! */
               let v = e.dot;
               if (fw1) v += fw1 * e.gr[k1];
               if (fw2) v += fw2 * e.gr[k2];
@@ -564,12 +609,15 @@
         for (let i = 0; i < 10; i++) {
           if (w10[i] > 0) { const v = attrVal(it, i); if (v) dot += v * w10[i]; }
         }
+        const sb = it.slot === "dreamweaver" ? getSpiritBonus(it) : null;
+        const sbRaw = (sb && w10[sb.attrIdx] > 0) ? (sb.pts / VN_SCORE_SCALE) : 0;
+        dot += sbRaw;
         if (dot <= 0) continue;
         let eff = dot;
-        if (fw1 && k1 >= 0) eff += fw1 * attrVal(it, k1);
-        if (fw2 && k2 >= 0) eff += fw2 * attrVal(it, k2);
+        if (fw1 && k1 >= 0) eff += fw1 * (attrVal(it, k1) + (sb && sb.attrIdx === k1 && w10[k1] > 0 ? sbRaw / w10[k1] : 0));
+        if (fw2 && k2 >= 0) eff += fw2 * (attrVal(it, k2) + (sb && sb.attrIdx === k2 && w10[k2] > 0 ? sbRaw / w10[k2] : 0));
         const score = Math.round(eff * VN_SCORE_SCALE);
-        arr.push({ ...it, score, isOwned: !o.ownedIds || o.ownedIds.has(it.id) });
+        arr.push({ ...it, score, isPose: isPosed(it.id), spiritBonus: sb, isOwned: !o.ownedIds || o.ownedIds.has(it.id) });
       }
       arr.sort((a, b) => b.score - a.score);
       if (arr.length) map.set(slot, arr);
@@ -592,8 +640,9 @@
     getSlotMeta, accPenaltyMult, buildItem, buildIndex, stageAttrsToArray, scoreItem,
     skillFactors, computeTotals, assemble, applyCandidate, coreVariants, levelsToOpts,
     buildSlotRankings, optimizeExact, polishExact, verifyOneSwap, compareBaseVsSkill,
-    /* ── Điểm THẬT từng món (data/real_scores.json) ── */
+    /* ── Điểm THẬT từng món (data/real_scores.json) · Dáng ĐB (posed_ids.json) · Hồn Đom Đóm ── */
     setRealScores, hasRealScore, getRealScore, getTags, realStats,
+    setPosedIds, isPosed, getSpiritBonus,
     attrVal, itemAttrVals, REAL_PERM
   };
 });
