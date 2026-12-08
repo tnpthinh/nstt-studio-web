@@ -3,16 +3,16 @@
    ========================================================================== */
 
 const ATTRS = [
-  { key: "gorgeous", vn: "Quý Phái",     color: "#B5811E", bg: "#F9E5B4" },
-  { key: "simple",   vn: "Đơn Giản",     color: "#3A648F", bg: "#D4E6F7" },
-  { key: "elegant",  vn: "Thanh Lịch",   color: "#67529E", bg: "#E8E2FA" },
-  { key: "lively",   vn: "Năng Động",    color: "#AD7B14", bg: "#FEF0A3" },
-  { key: "mature",   vn: "Trưởng Thành", color: "#764380", bg: "#E5CEE8" },
-  { key: "cute",     vn: "Dễ Thương",    color: "#CF5B70", bg: "#FEE2E6" },
-  { key: "sexy",     vn: "Gợi Cảm",      color: "#6E4699", bg: "#D8C6EB" },
-  { key: "pure",     vn: "Trong Sáng",   color: "#388547", bg: "#DBF6DD" },
-  { key: "warm",     vn: "Giữ Ấm",       color: "#B55828", bg: "#FBD7C2" },
-  { key: "cool",     vn: "Mát Mẻ",       color: "#247A8A", bg: "#D2F3F8" }
+  { key: "gorgeous", vn: "Quý Phái",     color: "#FFFFFF", textColor: "#B38022", bg: "#E8B858" },
+  { key: "simple",   vn: "Đơn Giản",     color: "#4C667E", textColor: "#4C667E", bg: "#D5E3EE" },
+  { key: "elegant",  vn: "Thanh Lịch",   color: "#7E6BA8", textColor: "#7E6BA8", bg: "#EEEBFF" },
+  { key: "lively",   vn: "Năng Động",    color: "#B87E1A", textColor: "#B87E1A", bg: "#FDE373" },
+  { key: "mature",   vn: "Trưởng Thành", color: "#FFFFFF", textColor: "#C95262", bg: "#DF6A78" },
+  { key: "cute",     vn: "Dễ Thương",    color: "#D66D7A", textColor: "#D66D7A", bg: "#FDE7E8" },
+  { key: "sexy",     vn: "Gợi Cảm",      color: "#FFFFFF", textColor: "#7E6BA6", bg: "#9F90BE" },
+  { key: "pure",     vn: "Trong Sáng",   color: "#529659", textColor: "#529659", bg: "#DFF6DE" },
+  { key: "warm",     vn: "Giữ Ấm",       color: "#9E5328", textColor: "#9E5328", bg: "#F4C8A8" },
+  { key: "cool",     vn: "Mát Mẻ",       color: "#2A7D8C", textColor: "#2A7D8C", bg: "#C6EEF4" }
 ];
 
 /* Bảng hạng — đã hiệu chuẩn với bảng điểm gốc thật của game (xem engine.js).
@@ -601,10 +601,11 @@ function renderScores() {
   const maxEst = sim.breakdown[0]?.est || 1;
   sim.breakdown.forEach((b, idx) => {
     const row = document.createElement("div"); row.className = "bar-row";
+    const barC = b.textColor || b.color;
     row.innerHTML = `
-      <span style="color:${b.color}">${idx === 0 ? "🔥 " : idx === 1 ? "😊 " : "• "}${b.vn}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (b.est / maxEst) * 100)}%;background:${b.color}"></div></div>
-      <span style="text-align:right;color:${b.color}">${fmt(b.est)}</span>
+      <span style="color:${barC}">${idx === 0 ? "🔥 " : idx === 1 ? "😊 " : "• "}${b.vn}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (b.est / maxEst) * 100)}%;background:${barC}"></div></div>
+      <span style="text-align:right;color:${barC}">${fmt(b.est)}</span>
     `;
     bars.appendChild(row);
   });
@@ -640,14 +641,15 @@ function renderSkillTargets(sim) {
       : (casts >= 2
           ? `<span class="tc-skill smile">😊 Mỉm Cười lần 2 ${pctTxt(s)}</span>`
           : `<span class="tc-skill off">Không ăn skill (chỉ ×1 Mỉm Cười)</span>`);
-    return `<div class="target-card ${isFirst ? "primary" : "secondary"}" style="--tc:${b.color}">
+    const tcCol = b.textColor || b.color;
+    return `<div class="target-card ${isFirst ? "primary" : "secondary"}" style="--tc:${tcCol}">
       <div class="tc-head">
         <span class="tc-orb">${isFirst ? "1️⃣" : "2️⃣"}</span>
-        <span class="tc-name" style="color:${b.color}">${esc(b.vn)}</span>
+        <span class="tc-name" style="color:${tcCol}">${esc(b.vn)}</span>
         ${copyBtn(b.vn, "Sao chép tên thuộc tính")}
       </div>
       <div class="tc-score">${fmt(b.est)}<em>đ</em></div>
-      <div class="tc-bar"><i style="width:${Math.min(100, ((b.est / (sim.breakdown[0].est || 1)) * 100))}%;background:${b.color}"></i></div>
+      <div class="tc-bar"><i style="width:${Math.min(100, ((b.est / (sim.breakdown[0].est || 1)) * 100))}%;background:${tcCol}"></i></div>
       <div class="tc-skills">${skills}</div>
       <div class="tc-gain">${isFirst ? `Skill cộng thêm <b>+${fmt(gift1)}đ</b>` : (gift2 ? `Skill cộng thêm <b>+${fmt(gift2)}đ</b>` : `—`)}</div>
     </div>`;
@@ -794,7 +796,7 @@ function showPreview(item) {
     const contrib = stageWeight > 0 ? Math.round(rawVal * stageWeight * accMult * VN_SCORE_SCALE) : 0;
     const sp = document.createElement("span");
     if (stageWeight > 0) {
-      sp.className = "attr-mini attr-pos"; sp.style.color = a.color;
+      sp.className = "attr-mini attr-pos"; sp.style.color = a.textColor || a.color;
       sp.title = `Điểm thô: ${Math.round(rawVal)}đ | Trọng số ải: ${stageWeight}% | Hệ số PK: ${accMult.toFixed(2)}× | Đóng góp: +${fmt(contrib)}đ`;
       sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span> <small class="delta-pos" style="font-weight:700">(+${fmt(contrib)})</small>`;
     } else if (oppWeight > 0) {
@@ -802,7 +804,7 @@ function showPreview(item) {
       sp.title = `Ngược chiều ải: ải yêu cầu ${ATTRS[oppIdx].vn} (${oppWeight}%), món này là ${a.vn} → không cộng điểm (0đ)`;
       sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span> <small class="delta-neg" style="font-weight:700">(-0 · ngược)</small>`;
     } else {
-      sp.className = "attr-mini"; sp.style.color = a.color;
+      sp.className = "attr-mini"; sp.style.color = a.textColor || a.color;
       sp.title = `Điểm thô: ${Math.round(rawVal)}đ | Thuộc tính không tính ở ải này`;
       sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span>`;
     }

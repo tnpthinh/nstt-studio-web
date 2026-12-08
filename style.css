@@ -1480,16 +1480,16 @@ body.dark .gw-card-name { color: #f8e8f0; }
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
 }
 /* Đúng 10 màu viên thuộc tính trong game NSTT */
-.gw-oval.a-gorgeous { background: #F9E5B4; color: #8C6014; }
-.gw-oval.a-simple   { background: #D4E6F7; color: #3A648F; }
-.gw-oval.a-elegant  { background: #E8E2FA; color: #67529E; }
-.gw-oval.a-lively   { background: #FEF0A3; color: #946914; }
-.gw-oval.a-mature   { background: #E5CEE8; color: #764380; }
-.gw-oval.a-cute     { background: #FEE2E6; color: #CF5B70; }
-.gw-oval.a-sexy     { background: #D8C6EB; color: #6E4699; }
-.gw-oval.a-pure     { background: #DBF6DD; color: #388547; }
-.gw-oval.a-warm     { background: #FBD7C2; color: #B55828; }
-.gw-oval.a-cool     { background: #D2F3F8; color: #247A8A; }
+.gw-oval.a-gorgeous { background: #E8B858; color: #FFFFFF; }
+.gw-oval.a-simple   { background: #D5E3EE; color: #4C667E; }
+.gw-oval.a-elegant  { background: #EEEBFF; color: #7E6BA8; }
+.gw-oval.a-lively   { background: #FDE373; color: #B87E1A; }
+.gw-oval.a-mature   { background: #DF6A78; color: #FFFFFF; }
+.gw-oval.a-cute     { background: #FDE7E8; color: #D66D7A; }
+.gw-oval.a-sexy     { background: #9F90BE; color: #FFFFFF; }
+.gw-oval.a-pure     { background: #DFF6DE; color: #529659; }
+.gw-oval.a-warm     { background: #F4C8A8; color: #9E5328; }
+.gw-oval.a-cool     { background: #C6EEF4; color: #2A7D8C; }
 
 .gw-card-foot { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
 .gw-own-pill {
@@ -1793,3 +1793,47 @@ body.dark .item-row:hover { box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45); }
   outline: none; appearance: auto;
 }
 .hdr-server-sel:focus { border-color: var(--accent); }
+
+/* ==========================================================================
+   v18.1 AUTHENTIC NSTT IN-GAME 1:1 MATCH (Typography · Double-Ring Ovals · Warm Cocoa Ink)
+   ========================================================================== */
+:root {
+  --ink: #5E423F;
+  --muted: #8E706C;
+}
+/* Real NSTT game uses clean soft sans-serif everywhere — NO Playfair serif! */
+h1, h2, h3, .brand-name, .stage-ribbon-title, .sf-val, .gt-title {
+  font-family: 'Be Vietnam Pro', 'Nunito', system-ui, sans-serif !important;
+  letter-spacing: -0.015em;
+}
+/* Iconic NSTT Double-Ring Pastel Attribute Ovals (exact match to Screenshot_20261209-012325.png) */
+.gw-oval, .attr-gem, .idm-attr-chip {
+  border: 1.5px solid #ffffff !important;
+  box-shadow: 0 0 0 1px rgba(138, 108, 112, 0.34), 0 1px 2px rgba(90, 50, 55, 0.08);
+  font-weight: 600;
+}
+.attr-mini.attr-pos {
+  border-color: rgba(138, 108, 112, 0.28);
+}
+/* Authentic NSTT Tủ Đồ Card Look (Cream-Beige Frame + White Pill Title + Soft Pink Hairline) */
+.gw-card {
+  background: linear-gradient(180deg, #FAF6F3 0%, #F3ECE8 100%);
+  border: 1.5px solid #D5C1BC;
+  box-shadow: 0 2px 5px rgba(110, 75, 70, 0.10);
+}
+.gw-card-hdr {
+  background: #FFFFFF;
+  border-radius: 99px;
+  border: 1px solid #F3D5D2;
+  padding: 3px 10px;
+  margin-bottom: 6px;
+}
+.gw-card-name { color: #694D4A; font-weight: 600; }
+.gw-card-id { color: #A68682; font-weight: 600; }
+.gw-hearts { color: #F25565; }
+body.dark .gw-card { background: var(--panel2); border-color: var(--line); }
+body.dark .gw-card-hdr { background: var(--bg2); border-color: var(--line); }
+body.dark .gw-card-name { color: var(--ink); }
+body.dark .gw-oval, body.dark .attr-gem, body.dark .idm-attr-chip {
+  border-color: rgba(255, 255, 255, 0.35) !important;
+}
