@@ -274,16 +274,55 @@
     return w;
   }
 
-  /* ── Điểm của 1 món với 1 trọng số & hệ số phụ kiện ──
-     raw = Σ attrVal(món, i) × w[i] — attrVal đã là điểm THẬT quy theo nhóm đồ
-     nên KHÔNG nhân slotW nữa (slotW chỉ nằm trong nhánh fallback). */
-  function scoreItem(item, w10, mult = 1) {
+  const STAGE_TAG_MAP = {
+    "11": { vn: "Vận động",   zh: ["运动系"] },
+    "12": { vn: "Pop",        zh: ["现代流行"] },
+    "14": { vn: "Cổ điển",    zh: ["中式古典"] },
+    "15": { vn: "Văn phòng",  zh: ["OL", "轻熟风"] },
+    "17": { vn: "Cổ xưa",     zh: ["中式古典"] },
+    "19": { vn: "Âu cổ",      zh: ["欧式古典"] },
+    "28": { vn: "Động vật",   zh: ["动物系", "小动物"] },
+    "30": { vn: "Đồ bơi",     zh: ["泳装"] },
+    "35": { vn: "Dạ Hội",     zh: ["晚礼服"] },
+    "39": { vn: "Hầu gái",    zh: ["女仆装"] },
+    "40": { vn: "Mùa Đông",   zh: ["冬装"] },
+    "42": { vn: "Hiệp khách", zh: ["侠客联盟"] },
+    "43": { vn: "Hiện đại",   zh: ["中式现代"] },
+    "50": { vn: "Dân tộc",    zh: ["民族风", "异域风"] },
+    "51": { vn: "Quân phục",  zh: ["军装"] },
+    "52": { vn: "Thủy thủ",   zh: ["海军风"] },
+    "53": { vn: "Tương lai",  zh: ["未来系"] },
+    "54": { vn: "Trào lưu",   zh: ["潮酷风"] }
+  };
+
+  function getStageTagBonus(item, stageTags) {
+    if (!item || !stageTags || !REAL_TAGS) return 0;
+    const itemTags = REAL_TAGS.get(Number(item.id));
+    if (!itemTags || !itemTags.length) return 0;
+    let total = 0;
+    for (const tid of Object.keys(stageTags)) {
+      const m = STAGE_TAG_MAP[String(tid)];
+      const bonusVal = Number(stageTags[tid] || 0);
+      if (!m || bonusVal <= 0) continue;
+      if (itemTags.some((t) => m.zh.includes(t))) {
+        total += Math.round(bonusVal * 0.1 * (item.slotW || 0.2));
+      }
+    }
+    return total;
+  }
+
+  /* ── Điểm của 1 món với 1 trọng số, hệ số phụ kiện & tag ải ── */
+  function scoreItem(item, w10, mult = 1, stageTags = null) {
     let raw = 0;
     for (let i = 0; i < 10; i++) {
       if (w10[i] > 0) { const v = attrVal(item, i); if (v) raw += v * w10[i]; }
     }
     const f = item.isCore ? 1 : mult;
     let pts = Math.round(raw * VN_SCORE_SCALE * f);
+    if (stageTags) {
+      const tb = getStageTagBonus(item, stageTags);
+      if (tb > 0) pts += Math.round(tb * f);
+    }
     if (item.slot === "dreamweaver") {
       const sb = getSpiritBonus(item);
       if (sb && w10[sb.attrIdx] > 0) pts += sb.pts;
@@ -311,7 +350,7 @@
        (Bản trước nhân 2 lần → mọi con số đều sai.) */
     const perCore = []; const perAcc = [];
     for (const s of active) {
-      const sc = scoreItem(s, w10, 1);
+      const sc = scoreItem(s, w10, 1, o.stageTags || null);
       (s.isCore ? perCore : perAcc).push(sc);
     }
     const coreSum = perCore.reduce((a, b) => a + b, 0);
@@ -465,6 +504,10 @@
         for (const i of activeIdx) {
           const g = attrVal(it, i);
           if (g) { dot += g * w10[i]; gr[i] = g; }
+        }
+        if (o.stageTags) {
+          const tb = getStageTagBonus(it, o.stageTags);
+          if (tb > 0) dot += tb / VN_SCORE_SCALE;
         }
         if (it.slot === "dreamweaver") {
           const sb = getSpiritBonus(it);
@@ -659,9 +702,9 @@
     getSlotMeta, accPenaltyMult, buildItem, buildIndex, stageAttrsToArray, scoreItem,
     skillFactors, computeTotals, assemble, applyCandidate, coreVariants, levelsToOpts,
     buildSlotRankings, optimizeExact, polishExact, verifyOneSwap, compareBaseVsSkill,
-    /* ── Điểm THẬT từng món (data/real_scores.json) · Dáng ĐB (posed_ids.json) · Hồn Đom Đóm (spirit_bonuses.json) ── */
+    /* ── Điểm THẬT từng món (data/real_scores.json) · Dáng ĐB (posed_ids.json) · Hồn Đom Đóm (spirit_bonuses.json) · Tag ải ── */
     setRealScores, hasRealScore, getRealScore, getTags, realStats,
-    setPosedIds, isPosed, setSpiritBonuses, getSpiritBonus,
+    setPosedIds, isPosed, setSpiritBonuses, getSpiritBonus, STAGE_TAG_MAP, getStageTagBonus,
     attrVal, itemAttrVals, REAL_PERM
   };
 });

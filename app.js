@@ -283,7 +283,7 @@ function parseStagesForServer(stRes, srv) {
         let sName = String(st.name || "");
         if (srv === "en" && ARENA_EN_MAP[sName]) sName = ARENA_EN_MAP[sName];
         const display = `[${chLbl}] ${st.stage_num || ""} — ${sName}`.replace(/\s+/g, " ").trim();
-        out.push({ id: String(st.id), stageNum: String(st.stage_num || ""), name: sName, category: cat, chapter: chLbl, display, searchKey: `${cat} ${display} ${st.id}`.toLowerCase(), weights: stageAttrsToArray(st.attributes) });
+        out.push({ id: String(st.id), stageNum: String(st.stage_num || ""), name: sName, category: cat, chapter: chLbl, display, searchKey: `${cat} ${display} ${st.id}`.toLowerCase(), weights: stageAttrsToArray(st.attributes), stageTags: st.stage_tags || null });
       }
     }
   }
@@ -309,16 +309,13 @@ const attrVal = (item, i) => (Engine && Engine.attrVal) ? Engine.attrVal(item, i
   : (item.grades[i] ? (GRADE_VAL[item.grades[i]] || 0) * item.slotW : 0);
 
 function scoreItem(item, w10) {
+  const stageTags = state.currentStage?.stageTags || null;
+  if (Engine?.scoreItem) return Engine.scoreItem(item, w10, 1, stageTags);
   let raw = 0;
   for (let i = 0; i < 10; i++) {
     if (w10[i] > 0) { const v = attrVal(item, i); if (v) raw += v * w10[i]; }
   }
-  let pts = Math.round(raw * VN_SCORE_SCALE);
-  if (item.slot === "dreamweaver" && Engine?.getSpiritBonus) {
-    const sb = Engine.getSpiritBonus(item);
-    if (sb && w10[sb.attrIdx] > 0) pts += sb.pts;
-  }
-  return pts;
+  return Math.round(raw * VN_SCORE_SCALE);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -336,8 +333,9 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds) {
   const guildPct = Number($("selGuildBonus")?.value || 0);
   const ownedIds = ownedSet || null;
 
+  const stageTags = state.currentStage?.stageTags || null;
   /* 1) Bộ "điểm gốc top" (skills tắt) — chỉ để so sánh */
-  const baseRes = Engine.optimizeExact(state.engineIndex, w10, { noSkin, guildPct, ownedIds, smilePct: 0, charmPct: 0, casts: 1 });
+  const baseRes = Engine.optimizeExact(state.engineIndex, w10, { noSkin, guildPct, ownedIds, stageTags, smilePct: 0, charmPct: 0, casts: 1 });
   const baseChosen = baseRes ? baseRes.outfit : [];
   const baseSim = computeTotals(baseChosen, w10, noSkin);
   /* Xếp hạng "món thay thế" cho chế độ Điểm Gốc (skill tắt) */
@@ -362,7 +360,7 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds) {
   const pin1 = Number($("selSkillAttr1")?.value ?? -1);
   const pin2 = Number($("selSkillAttr2")?.value ?? -1);
   const res = Engine.optimizeExact(state.engineIndex, w10, {
-    noSkin, guildPct, ownedIds, smilePct: sPct, charmPct: cPct, casts: sCasts,
+    noSkin, guildPct, ownedIds, stageTags, smilePct: sPct, charmPct: cPct, casts: sCasts,
     pinAttr1: pin1, pinAttr2: pin2
   });
   if (!res) return { slots: baseChosen, rankings: baseRankings, skillMeta: emptyMeta };
@@ -552,6 +550,17 @@ function renderGems(w10) {
     sp.textContent = `${a.vn} ${pct}%`;
     wrap.appendChild(sp);
   });
+  const stTags = state.currentStage?.stageTags;
+  if (stTags && Engine?.STAGE_TAG_MAP) {
+    for (const tid of Object.keys(stTags)) {
+      const tm = Engine.STAGE_TAG_MAP[String(tid)];
+      if (!tm) continue;
+      const sp = document.createElement("span");
+      sp.className = "attr-gem"; sp.style.background = "#FEF3C7"; sp.style.color = "#92400E";
+      sp.textContent = `🏷️ ${tm.vn}`;
+      wrap.appendChild(sp);
+    }
+  }
 
   // Sync NikkiCalc Advanced Skills Mode attribute pin dropdowns
   ["selSkillAttr1", "selSkillAttr2"].forEach((id, idx) => {
