@@ -222,11 +222,11 @@
     return { slot: s.replace(/^accessory_/, "") || "hair_ornament", grp: "ĐẶC BIỆT & CẢNH", vn: "Trang Sức", w: 0.20 };
   }
 
-  /* ── PHẠT PHỤ KIỆN — hiệu chuẩn lại theo game thật ──
-     Công thức cộng đồng: mỗi món phụ kiện vượt mốc 3 làm giảm 5% (0.05),
-     sàn 20% (0.2). Bảng cũ dùng (n-3)×0.6/13 ≈ 4.6%/món, sàn 40% → quá nhẹ
-     ở n lớn (n=19: cũ 0.40 vs thật 0.20). */
-  function accPenaltyMult(n) { return n <= 3 ? 1.0 : Math.max(0.2, 1.0 - (n - 3) * 0.05); }
+  /* ── PHẠT PHỤ KIỆN CHUẨN GAME NSTT / NIKKICALC ──
+     • ≤ 3 phụ kiện: 100% (1.00)
+     • 4 → 16 phụ kiện: giảm tuyến tính về sàn 40% (0.40)
+     • ≥ 16 phụ kiện: giữ nguyên sàn 40% (0.40) → mặc đủ 22–23 phụ kiện (tổng ~30–31 món) luôn cho điểm cao nhất! */
+  function accPenaltyMult(n) { return n <= 3 ? 1.0 : (n >= 16 ? 0.4 : Math.max(0.4, 1.0 - (n - 3) * (0.6 / 13.0))); }
 
   function buildItem(row) {
     const meta = getSlotMeta(row[2], row[3]);

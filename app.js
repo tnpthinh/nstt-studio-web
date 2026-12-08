@@ -220,8 +220,8 @@ function getSlotMeta(sub, tp) {
   return { slot: s.replace(/^accessory_/, "") || "hair_ornament", cat: "accessory", grp: "ĐẶC BIỆT & CẢNH", vn: "Trang Sức", w: 0.20 };
 }
 
-/* Phạt phụ kiện — hiệu chuẩn theo game thật: -5%/món vượt mốc 3, sàn 20%. */
-function accPenaltyMult(n) { return n <= 3 ? 1.0 : Math.max(0.2, 1.0 - (n - 3) * 0.05); }
+/* Phạt phụ kiện chuẩn game NSTT / NikkiCalc: ≤3 món = 100%, 4→16 giảm dần, ≥16 giữ nguyên sàn 40% (mặc đủ 30–31 món!). */
+function accPenaltyMult(n) { return n <= 3 ? 1.0 : (n >= 16 ? 0.4 : Math.max(0.4, 1.0 - (n - 3) * (0.6 / 13.0))); }
 
 function mapCategoryName(vName) {
   const v = (vName || "").trim();
