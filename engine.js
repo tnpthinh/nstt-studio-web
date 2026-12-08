@@ -153,7 +153,7 @@
   const isPosed = (id) => POSED_IDS.has(Number(id));
 
   /* Hồn Đom Đóm (Dreamweaver / soul_soul) có kỹ năng CỘNG ĐIỂM RIÊNG vào 1 thuộc tính chính
-     (5★: +1200 · 4★: +900 · 3★: +600 · ≤2★: +300) khi thuộc tính đó nằm trong 5 thuộc tính của ải! */
+     chuẩn game NSTT: 5★: +1500 · 4★: +1200 · 3★: +800 · 2★: +500 · 1★: +200 khi khớp thuộc tính ải! */
   function getSpiritBonus(item) {
     if (!item || item.slot !== "dreamweaver") return null;
     let bestI = -1, bestV = -1;
@@ -163,7 +163,7 @@
     }
     if (bestI < 0 || bestV <= 0) return null;
     const r = Number(item.rarity || 4);
-    const pts = r >= 5 ? 1200 : r === 4 ? 900 : r === 3 ? 600 : 300;
+    const pts = r >= 5 ? 1500 : r === 4 ? 1200 : r === 3 ? 800 : r === 2 ? 500 : 200;
     return { attrIdx: bestI, pts, vn: ATTRS[bestI].vn, color: ATTRS[bestI].color };
   }
 
