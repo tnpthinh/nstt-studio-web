@@ -1837,3 +1837,5 @@ body.dark .gw-card-name { color: var(--ink); }
 body.dark .gw-oval, body.dark .attr-gem, body.dark .idm-attr-chip {
   border-color: rgba(255, 255, 255, 0.35) !important;
 }
+
+.gw-load-more { grid-column: 1 / -1; display: flex; justify-content: center; padding: 12px 0 6px; }

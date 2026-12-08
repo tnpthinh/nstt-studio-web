@@ -1466,7 +1466,7 @@ function renderBrowseGallery() {
     }
   }
 
-  const list = [];
+  const allMatched = [];
   for (const it of state.items) {
     if (!qNorm && it.cat !== cat) continue;
     if (!qNorm && state.browseSubSlot !== "all" && it.slot !== state.browseSubSlot) continue;
@@ -1474,9 +1474,15 @@ function renderBrowseGallery() {
     if (isOwn && !showOwned) continue;
     if (!isOwn && !showUnowned) continue;
     if (qNorm && !normalizeVi(it.name).includes(qNorm) && !String(it.id).includes(qNorm)) continue;
-    list.push({ it, isOwn });
-    if (list.length >= 100) break;
+    allMatched.push({ it, isOwn });
   }
+  const filterKey = `${cat}|${state.browseSubSlot}|${showOwned}|${showUnowned}|${qNorm}`;
+  if (state._browseFilterKey !== filterKey) {
+    state._browseFilterKey = filterKey;
+    state.browseLimit = 120;
+  }
+  const limit = state.browseLimit || 120;
+  const list = allMatched.slice(0, limit);
 
   grid.innerHTML = "";
   const frag = document.createDocumentFragment();
@@ -1519,6 +1525,16 @@ function renderBrowseGallery() {
     });
     frag.appendChild(c);
   });
+  if (allMatched.length > list.length) {
+    const moreWrap = document.createElement("div");
+    moreWrap.className = "gw-load-more";
+    moreWrap.innerHTML = `<button class="btn-primary">➕ Xem thêm 120 món (đang hiện ${fmt(list.length)} / ${fmt(allMatched.length)})</button>`;
+    moreWrap.querySelector("button").addEventListener("click", () => {
+      state.browseLimit = limit + 120;
+      renderBrowseGallery();
+    });
+    frag.appendChild(moreWrap);
+  }
   grid.appendChild(frag);
 }
 
