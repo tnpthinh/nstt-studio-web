@@ -642,15 +642,33 @@ function updateVerdict() {
   else { el.textContent = `⚠️ THIẾU ${fmt(v - state.lastSim.maxScore)} (Đổi địch!)`; el.style.color = "#ef4444"; }
 }
 
-function formatSubGrade(g, rarity = 5, isPrimary = false) {
+function formatSubGrade(g) {
   if (!g) return "";
-  const u = String(g).toUpperCase().trim();
-  if (u === "SSS") return rarity >= 5 ? "SSS" : "SS+";
-  if (u === "SS")  return (rarity >= 5 && isPrimary) ? "SS+" : (rarity <= 3 ? "SS-" : "SS");
-  if (u === "S")   return (rarity >= 5 || isPrimary) ? "S+" : (rarity <= 3 ? "S-" : "S");
-  if (u === "A")   return rarity >= 5 ? "A+" : (rarity <= 2 ? "A-" : "A");
-  if (u === "B")   return rarity >= 4 ? "B+" : (rarity <= 2 ? "B-" : "B");
-  return u;
+  return String(g).toUpperCase().trim();
+}
+
+function calcNetScoreDelta(it, isEquipped) {
+  const w10 = state.currentWeights;
+  const noSkin = $("chkNoSkin")?.checked || false;
+  const curBase = state.lastSim ? state.lastSim.baseScore : computeTotals(state.outfit, w10, noSkin).baseScore;
+  if (isEquipped) {
+    const without = state.outfit.filter((x) => x.slot !== it.slot);
+    return curBase - computeTotals(without, w10, noSkin).baseScore;
+  }
+  const cand = { ...it, score: scoreItem(it, w10) };
+  let next = state.outfit.filter((x) => x.slot !== cand.slot);
+  if (cand.slot === "dress") next = next.filter((x) => x.slot !== "top" && x.slot !== "bottom");
+  else if (cand.slot === "top" || cand.slot === "bottom") next = next.filter((x) => x.slot !== "dress");
+  else if (cand.slot === "both_holding") next = next.filter((x) => x.slot !== "right_holding" && x.slot !== "left_holding");
+  else if (cand.slot === "right_holding" || cand.slot === "left_holding") next = next.filter((x) => x.slot !== "both_holding");
+  next.push(cand);
+  return computeTotals(next, w10, noSkin).baseScore - curBase;
+}
+
+function formatDeltaBadge(delta) {
+  if (delta > 0) return `<span class="delta-badge delta-pos">+${fmt(delta)}</span>`;
+  if (delta < 0) return `<span class="delta-badge delta-neg">-${fmt(Math.abs(delta))}</span>`;
+  return `<span class="delta-badge delta-zero">±0</span>`;
 }
 
 function gradeBadgeClass(g) {
@@ -671,24 +689,38 @@ function showPreview(item) {
   img.onerror = () => window.__nsttImgErr(img, item.id, 1);
   img.src = fullUrl(item.id);
 
+  const isWornNow = state.outfit.some((x) => x.id === item.id);
+  const netDelta = calcNetScoreDelta(item, isWornNow);
+  const deltaStr = netDelta > 0 ? `+${fmt(netDelta)}đ` : (netDelta < 0 ? `-${fmt(Math.abs(netDelta))}đ` : "±0đ");
   $("lblPreviewSlot").textContent = item.slotVn;
   $("lblPreviewName").textContent = item.name;
-  $("lblPreviewMeta").textContent = `${"♥".repeat(Math.min(6, item.rarity || 0))} · Mã #${item.id} · +${fmt(item.score)}đ`;
-
-  // Determine item's top-2 highest grade indices for accurate + / - sub-grade display
-  const ranked = ATTRS.map((a, i) => ({ i, v: attrVal(item, i) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
-  const top2Set = new Set(ranked.slice(0, 2).map((x) => x.i));
+  $("lblPreviewMeta").textContent = `${"♥".repeat(Math.min(6, item.rarity || 0))} · Mã #${item.id} · ${fmt(item.score)}đ (${isWornNow ? "Ròng" : "So đang mặc"}: ${deltaStr})`;
 
   const aw = $("wrapPreviewAttrs"); aw.innerHTML = "";
+  const w10 = state.currentWeights || [];
+  const accMult = (!CORE_SLOTS.has(item.slot) && state.lastSim) ? state.lastSim.accMult : 1.0;
   ATTRS.forEach((a, i) => {
     if (!item.grades[i]) return;
-    const subG = formatSubGrade(item.grades[i], item.rarity || 4, top2Set.has(i));
+    const subG = formatSubGrade(item.grades[i]);
     const rawVal = attrVal(item, i);
-    const stageWeight = state.currentWeights ? (state.currentWeights[i] || 0) : 0;
-    const contrib = stageWeight > 0 ? Math.round(rawVal * stageWeight * VN_SCORE_SCALE) : 0;
-    const sp = document.createElement("span"); sp.className = "attr-mini"; sp.style.color = a.color;
-    sp.title = `Điểm thô: ${Math.round(rawVal)}đ | Trọng số ải: ${stageWeight}% | Đóng góp: +${fmt(contrib)}đ`;
-    sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span>${contrib > 0 ? ` <small style="opacity:0.85;font-weight:700">(+${fmt(contrib)})</small>` : ''}`;
+    const stageWeight = w10[i] || 0;
+    const oppIdx = i ^ 1;
+    const oppWeight = w10[oppIdx] || 0;
+    const contrib = stageWeight > 0 ? Math.round(rawVal * stageWeight * accMult * VN_SCORE_SCALE) : 0;
+    const sp = document.createElement("span");
+    if (stageWeight > 0) {
+      sp.className = "attr-mini attr-pos"; sp.style.color = a.color;
+      sp.title = `Điểm thô: ${Math.round(rawVal)}đ | Trọng số ải: ${stageWeight}% | Hệ số PK: ${accMult.toFixed(2)}× | Đóng góp: +${fmt(contrib)}đ`;
+      sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span> <small class="delta-pos" style="font-weight:700">(+${fmt(contrib)})</small>`;
+    } else if (oppWeight > 0) {
+      sp.className = "attr-mini attr-neg";
+      sp.title = `Ngược chiều ải: ải yêu cầu ${ATTRS[oppIdx].vn} (${oppWeight}%), món này là ${a.vn} → không cộng điểm (0đ)`;
+      sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span> <small class="delta-neg" style="font-weight:700">(-0 · ngược)</small>`;
+    } else {
+      sp.className = "attr-mini"; sp.style.color = a.color;
+      sp.title = `Điểm thô: ${Math.round(rawVal)}đ | Thuộc tính không tính ở ải này`;
+      sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span>`;
+    }
     aw.appendChild(sp);
   });
   $("tabBtnAlts").textContent = `🔄 Top 20 [${item.slotVn}]`;
@@ -755,14 +787,16 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
   const showPts = $("chkShowPts") ? $("chkShowPts").checked : true;
   const isSkillSwap = isEq && state.skillMeta?.swappedSlots?.has(it.slot);
 
-  // Top active attribute sub-grade (SS+, SS-, S+, SSS...)
+  // Top active attribute exact grade (SSS / SS / S / A / B / C)
   let bestG = "", bestV = 0;
   for (let i = 0; i < 10; i++) {
     if (!it.grades[i]) continue;
     const v = attrVal(it, i) * (state.currentWeights[i] || 1);
-    if (v > bestV) { bestV = v; bestG = formatSubGrade(it.grades[i], it.rarity || 4, true); }
+    if (v > bestV) { bestV = v; bestG = formatSubGrade(it.grades[i]); }
   }
   const gradeHtml = bestG ? `<span class="grade-badge ${gradeBadgeClass(bestG)}">${bestG}</span>` : "";
+  const netDelta = showPts ? calcNetScoreDelta(it, isEq) : 0;
+  const deltaHtml = showPts ? formatDeltaBadge(netDelta) : "";
 
   row.innerHTML = `
     <div class="thumb"><img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" loading="lazy" alt="" /></div>
@@ -771,7 +805,7 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
       <div class="row-sub">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn} · #${it.id}${gradeHtml}</div>
     </div>
     <div class="row-right">
-      ${showPts ? `<span class="score-tag">${fmt(it.score)}</span>` : ''}
+      ${showPts ? `<div class="score-col"><span class="score-tag">${fmt(it.score)}</span>${deltaHtml}</div>` : ''}
       <button class="w-copy-btn" title="Copy tên món">📋</button>
       ${isEq ? '<button class="btn-unequip-row" title="Gỡ khỏi người">Gỡ</button>' : '<button class="btn-swap">Mặc</button>'}
     </div>

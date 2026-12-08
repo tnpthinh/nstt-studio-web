@@ -1594,3 +1594,14 @@ body.dark .game-res-pill { background: rgba(255,255,255,0.1); border-color: rgba
   background: linear-gradient(135deg, var(--accent), var(--accent-deep)) !important;
   color: #fff !important; border-color: transparent !important;
 }
+
+/* NikkiCalc-style +/- Score Delta & Opposing Attribute Indicators */
+.score-col { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; line-height: 1.15; }
+.delta-badge { font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.delta-pos { color: #059669; }
+.delta-neg { color: #dc2626; }
+.delta-zero { color: var(--muted); }
+.attr-mini.attr-neg { border-color: rgba(220, 38, 38, 0.35); background: rgba(220, 38, 38, 0.08); color: #dc2626; }
+body.dark .delta-pos { color: #34d399; }
+body.dark .delta-neg { color: #f87171; }
+body.dark .attr-mini.attr-neg { background: rgba(248, 113, 113, 0.14); color: #f87171; }
