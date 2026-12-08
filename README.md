@@ -10,6 +10,10 @@ Giao diện **Phòng Thay Đồ Ngôi Sao Thời Trang (Love Nikki)** kết hợ
 - **📥 Nạp trực tiếp file `clothes_date`** trên trình duyệt (xử lý 100% cục bộ, không gửi lên mạng).
 - **🏆 Quét nhanh 17 Chủ Đề Khu Thi Đấu** chỉ trong 1 cú click.
 - **🧠 Tối ưu CHÍNH XÁC theo Skill (mới)**: quét **toàn bộ 4.115 món × mọi cặp thuộc tính × mọi số phụ kiện**, đảm bảo bộ mặc là **điểm MAX cao nhất thật** — không phải bộ "điểm gốc top" rồi vá víu. Kèm panel **🧪 Kiểm chứng tối ưu** chứng minh "không đổi 1 món nào ăn điểm hơn".
+- **📦 Điểm THẬT của từng món (mới)**: **3.724 / 4.115 món** đã được gắn **điểm 10 thuộc tính thật** lấy từ bảng điểm gốc của game (không còn suy từ hạng A/B/C nữa) → 2 món cùng hạng S giờ ra **2 điểm khác nhau**, đúng như trong game. Nhãn `📦 Điểm thật N món` hiện ngay trong khu kỹ năng để bạn biết đang dùng dữ liệu thật.
+- **🎯 Giao diện "2 thuộc tính đích" (mới)**: 2 thẻ **nói rõ TÊN** thuộc tính mà skill sẽ nhắm tới — thẻ #1 = ô ăn **cả 💋 Mi Gió và 😊 Mỉm Cười lần 1**, thẻ #2 = ô chỉ ăn **😊 Mỉm Cười lần 2**. Mỗi thẻ có **nút 📋 sao chép tên thuộc tính**.
+- **📋 Nút sao chép khắp nơi**: bảng cộng dồn kỹ năng, 2 thẻ thuộc tính, tên món trên bục, **📋 Cả bộ** ở dải đồ đang mặc, báo cáo, bảng 17 ải — bấm là copy (có fallback cho `file://` khi trình duyệt chặn clipboard).
+- **🔁 Mỉm Cười ×2 / trận**: đúng như game (CD 10s), badge **`×2`** hiện ngay trên orb Mỉm Cười; có dòng riêng "Mỉm Cười lần 2 → [thuộc tính #2]" và tự **làm mờ** nếu bạn chọn ×1.
 
 ## 🚀 Đưa lên GitHub Pages trong 30 giây
 ```bash
@@ -110,7 +114,25 @@ Việc so với bảng thật lộ ra 4 chỗ app tính **lệch thật** (khôn
 
 Sau khi sửa, chạy lại phép đo: **mọi ô lệch ≤ 0,35%** (Tóc 0,0% · Đầm 0,0% · Khoác −0,1% · Áo +0,1% · Quần 0,0% · Vớ −0,1% · PK Chân −0,1% · Giày 0,0% · Mặt −0,4%), và `K` còn ổn định hơn (**0,06824**, CV **0,38%**).
 
-### 4. Những gì **CHƯA** khớp 100% (nói thật)
+### 4. Đã lấy được **điểm thật từng món** (quan trọng)
+
+Trước đây app chỉ có **hạng** (SSS/SS/S/A/B/C) và suy điểm theo hạng ⇒ mọi món cùng hạng ra **cùng một số điểm**. Điều này **sai với game**: trong NSTT **mỗi món có bảng điểm 10 thuộc tính riêng**.
+
+Đã sửa bằng dữ liệu thật:
+
+| Bước | Kết quả |
+|---|---|
+| Nguồn | `larissa2022/nikki-calculator` → `src/assets/wardrobe_lite.json` (36.147 món toàn cầu) |
+| Khớp với tủ đồ VN | **3.724 / 4.115 món** (90,5%) — 391 món còn lại rơi về hạng (app ghi rõ) |
+| Kiểm tra chéo hạng | **99,9% khớp** — chỉ **3 / 37.240 ô** lệch hạng so với tủ đồ VN |
+| Dữ liệu xuất ra | [`data/real_scores.json`](data/real_scores.json) — **214 KB**, tự nạp khi mở trang |
+| Dữ liệu thô | `data/wardrobe_real.json` (16,5 MB) — **đã `.gitignore`**, chỉ để build lại ở máy |
+
+Nhờ vậy: **`scoreItem()` lấy đúng điểm thật từng món**, và bộ tối ưu chọn đồ **theo điểm thật** chứ không theo hạng.
+
+> Chạy lại ở máy: `node tools/_fetch-real-data.cjs` → `node tools/_build-real-scores.cjs`. Kiểm tra tích hợp: `node tools/_smoke-ui.cjs`, `node tools/_check-score-display.cjs`.
+
+### 5. Những gì **CHƯA** khớp 100% (nói thật)
 
 Để bạn không bị "điểm ảo":
 
@@ -118,7 +140,7 @@ Sau khi sửa, chạy lại phép đo: **mọi ô lệch ≤ 0,35%** (Tóc 0,0% 
 - ⚠️ **Tag trang phục** (kiểu "Đơn giản +1200 điểm" trong game) **chưa được mô hình hoá** — đây là điểm thưởng phụ theo tag của ải.
 - ℹ️ Sàn/TB/MAX trong app là **khoảng ước tính** theo % skill, không phải con số game in ra.
 
-### 5. Có lấy được dữ liệu game ra không?
+### 6. Có lấy được dữ liệu game ra không?
 
 - **Về kỹ thuật: CÓ.** Dữ liệu đồ/ải nằm trong file asset của APK (`clothes_date`, bảng score). App này đã có sẵn nút **📥 Nạp `clothes_date`** để đọc tủ đồ của chính bạn ngay trên trình duyệt (xử lý 100% cục bộ, không upload).
 - **Về pháp lý/đạo đức:** chỉ nên trích xuất từ **bản cài bạn sở hữu**, cho **mục đích cá nhân & học tập**. Không phát tán lại asset của game.
@@ -127,8 +149,13 @@ Sau khi sửa, chạy lại phép đo: **mọi ô lệch ≤ 0,35%** (Tóc 0,0% 
 ---
 
 ## 🧾 Cấu trúc file
-- [`engine.js`](engine.js) — "bộ não" tính điểm & tối ưu chính xác, **dùng chung cho cả trình duyệt và Node** (UMD). Chứa `skillScenarios` (2 phần điểm) và các hằng số đã hiệu chuẩn.
-- [`app.js`](app.js) — giao diện; `computeTotals()` + `renderSkillPartTable()` hiển thị 2 phần điểm; `optimizeForWeights()` gọi engine để chọn bộ tối ưu skill.
+- [`engine.js`](engine.js) — "bộ não" tính điểm & tối ưu chính xác, **dùng chung cho cả trình duyệt và Node** (UMD). Chứa `skillScenarios` (2 phần điểm), bảng **`REAL_BY_ID`** (điểm thật từng món) + `setRealScores()`/`attrVal()` và các hằng số đã hiệu chuẩn.
+- [`app.js`](app.js) — giao diện; `computeTotals()` + `renderSkillPartTable()` + `renderSkillTargets()` (2 thẻ thuộc tính đích) hiển thị điểm; `copyText()`/`copyBtn()` cho mọi nút 📋; `optimizeForWeights()` gọi engine để chọn bộ tối ưu skill.
+- [`data/real_scores.json`](data/real_scores.json) — **điểm thật 10 thuộc tính của 3.724 món** (214 KB), nạp tự động khi mở trang.
+- [`tools/_fetch-real-data.cjs`](tools/_fetch-real-data.cjs) — tải & khớp `wardrobe_lite.json` (36.147 món) với tủ đồ VN.
+- [`tools/_build-real-scores.cjs`](tools/_build-real-scores.cjs) — sinh `data/real_scores.json` từ dữ liệu thô.
+- [`tools/_check-score-display.cjs`](tools/_check-score-display.cjs) — chứng minh lỗi NaN cũ (12/12 ải hỏng) và bản sửa (0/12 ải hỏng).
+- [`tools/_smoke-ui.cjs`](tools/_smoke-ui.cjs) — smoke-test 20 ải qua đúng luồng UI (680 ô rankings).
 - [`tools/verify-optimality.mjs`](tools/verify-optimality.mjs) — chạy toàn bộ ải, xuất báo cáo số liệu thật (`report.json`).
 - [`tools/_check-two-parts.cjs`](tools/_check-two-parts.cjs) — chứng minh công thức Mi Gió→Mỉm Cười gộp **khớp 100%** với điểm MAX cũ.
 - [`tools/_calibrate-real.cjs`](tools/_calibrate-real.cjs) — đo tỉ số `K` so với **bảng điểm gốc thật** của game (bằng chứng độ chính xác).

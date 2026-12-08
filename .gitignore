@@ -1,0 +1,14 @@
+# File tạm khi phân tích / debug Ở THƯ MỤC GỐC (dấu / đầu = chỉ gốc repo)
+/_*
+/report.json
+
+# Đảm bảo dữ liệu thật dùng cho web vẫn được commit
+!data/*.json
+
+# Dữ liệu thô 16.5 MB — chỉ dùng ở máy để build data/real_scores.json, KHÔNG đẩy lên GitHub
+data/wardrobe_real.json
+
+# Hệ thống
+.DS_Store
+Thumbs.db
+desktop.ini

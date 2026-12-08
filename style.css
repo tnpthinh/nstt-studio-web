@@ -312,15 +312,27 @@ button, input, select { font: inherit; color: inherit; }
 .sub-title { font-size: 16px; margin-bottom: 10px; }
 .two-col-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
-/* 4 Skill Orbs Page */
-.battle-orbs-panel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 12px 0; }
+/* 4 Skill Orbs Page — HUD gọn 1 hàng giống thanh kỹ năng trong game */
+.battle-orbs-panel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 8px; }
+.skill-hud .orb-item {
+  flex-direction: row; text-align: left; gap: 8px; padding: 8px 10px; border-radius: 12px;
+}
+.skill-hud .orb-title { font-size: 11.5px; line-height: 1.2; }
+.skill-hud .clean-select.sm { width: 100%; max-width: 74px; font-size: 11px; padding: 3px 4px; }
+.skill-hud .orb-pill { font-size: 10px; padding: 2px 7px; }
 .orb-item {
   background: var(--panel2); border: 1px solid var(--line); border-radius: 14px;
   padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center;
 }
 .orb-ball {
-  width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center;
-  font-size: 23px; border: 2.5px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  position: relative; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center;
+  font-size: 20px; border: 2.5px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+}
+/* Nhãn số lần dùng được (Mỉm Cười ×2/trận) — giống badge CD trong game */
+.orb-cd {
+  position: absolute; right: -5px; bottom: -5px; min-width: 19px; height: 17px; padding: 0 4px;
+  border-radius: 99px; background: #fff; color: #db2777; font-size: 10px; font-weight: 800;
+  display: grid; place-items: center; border: 1.5px solid #db2777; line-height: 1;
 }
 .orb-ball.pink   { background: linear-gradient(135deg, #f472b6, #db2777); }
 .orb-ball.sky    { background: linear-gradient(135deg, #38bdf8, #0284c7); }
@@ -376,6 +388,63 @@ button, input, select { font: inherit; color: inherit; }
   background: color-mix(in srgb, var(--gold) 10%, var(--panel2));
 }
 .skill-step.sk-combo .st-val { color: var(--gold); font-size: 22px; }
+.skill-step.sk-smile2 .st-val { color: #ec4899; font-weight: 800; font-size: 15px; }
+.skill-step.sk-smile2.off { opacity: 0.62; border-style: dashed; }
+.skill-step .st-tgt { color: var(--accent); }
+/* Bảng gọn hơn: giảm đệm dọc để xem được nhiều dòng trong 1 màn */
+.skill-part-table .skill-step { padding: 7px 11px; grid-template-columns: 24px 1fr auto; gap: 8px; }
+.skill-part-table .skill-step .st-val { font-size: 17px; }
+.skill-part-table .skill-step.sk-combo .st-val { font-size: 20px; }
+
+/* ── 2 THẺ THUỘC TÍNH ĐÍCH (ô #1 ăn Mi Gió+Mỉm Cười, ô #2 ăn Mỉm Cười lần 2) ── */
+.skill-target-head {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 12px; margin: 6px 0 8px; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel2));
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+}
+.skill-target-head .sth-icon { font-size: 19px; line-height: 1.1; }
+.skill-target-head .sth-text { display: flex; flex-direction: column; gap: 2px; font-size: 12px; line-height: 1.5; }
+.skill-target-head .sth-text > b { font-size: 12.5px; }
+.skill-target-head .sth-text > span { color: var(--muted); font-size: 11.5px; }
+.skill-target-head .sth-badge {
+  align-self: flex-start; margin-top: 3px; padding: 2px 8px; border-radius: 99px;
+  background: color-mix(in srgb, var(--emerald) 16%, transparent);
+  color: var(--emerald); font-size: 10.5px; font-weight: 800;
+}
+.skill-target-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.target-card {
+  position: relative; padding: 9px 11px 10px; border-radius: 13px;
+  background: var(--panel2); border: 1px solid var(--line);
+  border-left: 4px solid var(--tc, var(--accent));
+}
+.target-card.primary { background: color-mix(in srgb, var(--tc) 9%, var(--panel2)); box-shadow: 0 3px 10px rgba(0,0,0,0.05); }
+.tc-head { display: flex; align-items: center; gap: 5px; }
+.tc-orb { font-size: 12px; }
+.tc-name { font-size: 14px; font-weight: 800; letter-spacing: 0.01em; }
+.tc-score { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; line-height: 1.15; margin-top: 1px; }
+.tc-score em { font-size: 12px; font-style: normal; color: var(--muted); margin-left: 2px; }
+.tc-bar { height: 6px; border-radius: 99px; background: var(--bg2); overflow: hidden; margin: 3px 0 6px; }
+.tc-bar i { display: block; height: 100%; border-radius: 99px; transition: width 0.25s; }
+.tc-skills { display: flex; flex-wrap: wrap; gap: 4px; }
+.tc-skill { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 99px; border: 1px solid transparent; }
+.tc-skill.charm { background: color-mix(in srgb, #e11d48 14%, transparent); color: #e11d48; border-color: color-mix(in srgb, #e11d48 32%, transparent); }
+.tc-skill.smile { background: color-mix(in srgb, #db2777 14%, transparent); color: #db2777; border-color: color-mix(in srgb, #db2777 32%, transparent); }
+.tc-skill.off   { background: var(--bg2); color: var(--muted); }
+.tc-gain { font-size: 11px; color: var(--muted); margin-top: 5px; }
+.tc-gain b { color: var(--emerald); }
+
+/* ── Nút 📋 mini dùng chung (bảng skill, bục, dải đồ) ── */
+.mini-copy {
+  border: 1px solid var(--line); background: var(--panel2); color: var(--muted);
+  border-radius: 7px; padding: 1px 6px; font-size: 11px; line-height: 1.5; cursor: pointer;
+  transition: 0.14s; flex-shrink: 0;
+}
+.mini-copy:hover { color: var(--accent); border-color: var(--accent); transform: translateY(-1px); }
+.pedestal-name-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.worn-strip-row { display: flex; align-items: center; gap: 6px; }
+.worn-strip-row .worn-strip { flex: 1; min-width: 0; }
+.strip-copy { padding: 6px 9px; font-size: 10.5px; font-weight: 700; align-self: stretch; }
 
 /* ── Ghi chú độ chính xác & nguồn dữ liệu ── */
 .accuracy-note { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
@@ -401,6 +470,45 @@ button, input, select { font: inherit; color: inherit; }
 .sc-box.highlight { border-color: var(--line-gold); background: color-mix(in srgb, var(--gold) 10%, var(--panel2)); }
 .sc-box.highlight strong { color: var(--gold); }
 .timing-box { background: var(--bg2); padding: 10px 14px; border-radius: 11px; font-size: 12.5px; font-weight: 600; }
+
+/* ── BẢNG KẾT QUẢ TRẬN kiểu game: Điểm gốc → MAX skill ── */
+.match-result {
+  display: grid; grid-template-columns: 1fr auto 1.35fr; align-items: stretch; gap: 10px;
+  margin: 12px 0 14px;
+}
+.mr-score {
+  display: flex; flex-direction: column; gap: 2px; justify-content: center;
+  padding: 10px 14px; border-radius: 14px;
+  background: var(--panel2); border: 1px solid var(--line);
+}
+.mr-lbl { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.01em; }
+.mr-score strong {
+  font-family: 'Playfair Display', serif; font-size: 26px; line-height: 1.1;
+  font-variant-numeric: tabular-nums; color: var(--text);
+}
+.mr-score.big {
+  border-color: var(--line-gold);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--gold) 16%, var(--panel2)),
+    color-mix(in srgb, var(--gold) 5%, var(--panel2)));
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--gold) 22%, transparent);
+}
+.mr-score.big strong {
+  font-size: 40px; color: var(--gold);
+  text-shadow: 0 1px 0 color-mix(in srgb, #000 10%, transparent);
+}
+.mr-arrow {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 800; color: var(--gold); padding: 0 2px;
+}
+.mr-gain {
+  font-size: 11.5px; font-weight: 800; color: var(--emerald); margin-top: 1px;
+}
+@media (max-width: 620px) {
+  .match-result { grid-template-columns: 1fr; gap: 6px; }
+  .mr-arrow { transform: rotate(90deg); font-size: 16px; }
+  .mr-score.big strong { font-size: 32px; }
+}
 
 .bars-wrap { display: flex; flex-direction: column; gap: 7px; }
 .bar-row { display: grid; grid-template-columns: 105px 1fr 60px; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }

@@ -79,6 +79,40 @@ const fmt = (n) => Math.round(n || 0).toLocaleString("vi-VN");
 /* esc: thoát ký tự HTML khi chèn tên món vào innerHTML (tránh vỡ thẻ/vỡ layout) */
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 function debounce(fn, ms = 90) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+/* ── SAO CHÉP (clipboard) ─────────────────────────────────────────────────
+   navigator.clipboard chỉ chạy trên https/localhost. Nếu mở file:// thì tự
+   fallback sang textarea + execCommand để nút 📋 luôn hoạt động. */
+function copyText(text, label = "nội dung") {
+  const t = String(text == null ? "" : text);
+  const ok = () => showToast(`📋 Đã copy ${label}: ${t.length > 46 ? t.slice(0, 46) + "…" : t}`);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(ok).catch(() => legacyCopy(t, ok));
+  } else legacyCopy(t, ok);
+}
+function legacyCopy(t, done) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.style.position = "fixed"; ta.style.top = "-9999px";
+    document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); done();
+  } catch { showToast("⚠️ Trình duyệt chặn copy — hãy bôi đen rồi Ctrl+C"); }
+}
+/* Gắn lên window để dùng được trong inline onclick của HTML */
+window.copyText = copyText;
+window.nsttCopyReport = () => copyText(window._lastReportText || "", "báo cáo");
+/* Nút 📋 mini: KHÔNG nhúng chuỗi vào onclick (dễ vỡ dấu nháy).
+   Thay vào đó ghi chuỗi đã mã hoá HTML vào data-copy, rồi 1 listener duy nhất
+   trên document đọc dataset.copy → copyText(). An toàn với mọi ký tự. */
+function copyBtn(text, title = "Sao chép") {
+  const t = String(text == null ? "" : text).replace(/[\r\n]+/g, " ");
+  return `<button class="mini-copy" type="button" data-copy="${esc(t)}" title="${esc(title)}">📋</button>`;
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest && e.target.closest(".mini-copy[data-copy]");
+  if (!btn) return;
+  e.preventDefault(); e.stopPropagation();
+  copyText(btn.dataset.copy, "tên");
+}, true);
 function animateScore(el, target, suffix = "") {
   if (!el) return;
   const to = Math.round(target || 0);
@@ -207,12 +241,18 @@ function stageAttrsToArray(obj) {
 
 const VN_SCORE_SCALE = 0.0685;
 
+/* ĐIỂM THẬT TỪNG MÓN: Engine.attrVal() trả điểm thô thật của món ở thuộc tính i
+   (tra data/real_scores.json nếu có; không có thì fallback GRADE_VAL × slotW).
+   Nhờ vậy 2 món cùng hạng S vẫn có thể ra 2 điểm khác nhau — đúng như game. */
+const attrVal = (item, i) => (Engine && Engine.attrVal) ? Engine.attrVal(item, i)
+  : (item.grades[i] ? (GRADE_VAL[item.grades[i]] || 0) * item.slotW : 0);
+
 function scoreItem(item, w10) {
   let raw = 0;
   for (let i = 0; i < 10; i++) {
-    if (w10[i] > 0 && item.grades[i]) raw += (GRADE_VAL[item.grades[i]] || 0) * w10[i];
+    if (w10[i] > 0) { const v = attrVal(item, i); if (v) raw += v * w10[i]; }
   }
-  return Math.round(raw * item.slotW * VN_SCORE_SCALE);
+  return Math.round(raw * VN_SCORE_SCALE);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -293,10 +333,14 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds) {
 
 function computeTotals(slots, w10, noSkin = false) {
   const active = noSkin ? slots.filter((s) => s.slot !== "skin") : slots;
+  /* Món do Engine.optimizeExact/polishExact trả về KHÔNG có sẵn .score
+     (chỉ buildSlotRankings/equipItem mới gắn). Nếu cộng thẳng s.score thì
+     tổng = NaN → cả giao diện trắng số. Vì vậy phải tự tính lại bằng scoreItem(). */
+  const itemScore = (s) => (typeof s.score === "number" && Number.isFinite(s.score)) ? s.score : scoreItem(s, w10);
   let sumMain = 0, sumAccRaw = 0, accCount = 0;
   for (const s of active) {
-    if (CORE_SLOTS.has(s.slot)) sumMain += s.score;
-    else { sumAccRaw += s.score; accCount++; }
+    if (CORE_SLOTS.has(s.slot)) sumMain += itemScore(s);
+    else { sumAccRaw += itemScore(s); accCount++; }
   }
   const mult = accPenaltyMult(accCount);
   const guildPct = Number($("selGuildBonus").value || 0);
@@ -308,7 +352,7 @@ function computeTotals(slots, w10, noSkin = false) {
     if (w10[i] <= 0) continue;
     let r = 0;
     for (const s of active) {
-      if (s.grades[i]) r += (GRADE_VAL[s.grades[i]] || 0) * (CORE_SLOTS.has(s.slot) ? s.slotW : s.slotW * mult) * w10[i];
+      r += attrVal(s, i) * (CORE_SLOTS.has(s.slot) ? 1 : mult) * w10[i];
     }
     if (r <= 0) r = w10[i] * 1000;
     rawSum += r;
@@ -356,7 +400,7 @@ function computeTotals(slots, w10, noSkin = false) {
   if (breakdown[1] && bonus2 > 0) parts.push(`😊 Mỉm Cười #2 → [${breakdown[1].vn}] (+${fmt(bonus2)}đ)`);
 
   const skinItem = slots.find((s) => s.slot === "skin");
-  const skinLoss = skinItem ? Math.round(skinItem.score * accPenaltyMult(slots.filter((x) => !CORE_SLOTS.has(x.slot)).length)) : 0;
+  const skinLoss = skinItem ? Math.round(itemScore(skinItem) * accPenaltyMult(slots.filter((x) => !CORE_SLOTS.has(x.slot)).length)) : 0;
   const poseAdvice = !skinItem
     ? "Bộ này chưa đeo ô Da — mặc Dáng đặc biệt không mất điểm."
     : (noSkin ? `Đang bật Bỏ Da (-${fmt(skinLoss)}đ của [${skinItem.name}], giữ nguyên phụ kiện khác).`
@@ -457,8 +501,21 @@ function renderScores() {
   $("valMinScore").textContent = fmt(sim.minScore);
   $("valAvgScore").textContent = fmt(sim.avgScore);
   animateScore($("valMaxScore2"), sim.maxScore, " đ");
+  animateScore($("valMaxScore2b"), sim.maxScore, " đ");
   if ($("valNormalScore")) animateScore($("valNormalScore"), sim.baseScore, " đ");
+  const gainEl = $("lblMatchGain");
+  if (gainEl) {
+    const g = sim.maxScore - sim.baseScore;
+    gainEl.textContent = g > 0 ? `+${fmt(g)} đ nhờ kỹ năng` : "Chưa bật kỹ năng → chưa có lãi";
+  }
   renderSkillPartTable(sim);
+  renderSkillTargets(sim);
+  const cd = $("orbSmileCd"); if (cd) cd.textContent = sim.skillScenarios?.casts >= 2 ? "×2" : "×1";
+  const rb = $("lblRealBadge");
+  if (rb && Engine && Engine.realStats) {
+    const rs = Engine.realStats();
+    rb.textContent = rs.loaded ? `📦 Điểm thật ${rs.loaded.toLocaleString("vi-VN")} món` : "📦 Chưa nạp điểm thật";
+  }
   $("valAccMeta").textContent = `${state.outfit.length} món · ${sim.accCount} PK (${sim.accMult.toFixed(2)}×)`;
   $("lblPoseAdvice").textContent = sim.poseAdvice;
   $("lblTimingGuide").textContent = `🎯 ${sim.timingGuide}`;
@@ -484,47 +541,90 @@ function renderScores() {
    Luôn mô phỏng đúng THỨ TỰ trong game: 💋 Mi Gió áp TRƯỚC → 😊 Mỉm Cười
    áp lên phần đã tăng (lãi kép). Đây là phần user yêu cầu "chia ra 2 phần".
    ══════════════════════════════════════════════════════════════════════════ */
+/* ── 2 THẺ THUỘC TÍNH ĐÍCH ────────────────────────────────────────────────
+   Trả lời đúng câu hỏi "2 thuộc tính đó là gì, cái nào ăn Mỉm Cười cái nào
+   ăn Mi Gió". Thẻ #1 = ô mạnh nhất của ải; thẻ #2 = ô mạnh thứ 2. */
+function renderSkillTargets(sim) {
+  const box = $("skillTargetCards"); if (!box) return;
+  const sk = sim.skillScenarios;
+  if (!sk || !sim.breakdown?.length) { box.innerHTML = `<div class="muted">Chưa có dữ liệu ải.</div>`; return; }
+
+  const c = sk.charmPct, s = sk.smilePct, casts = sk.casts;
+  const pctTxt = (v) => `+${Math.round(v * 100)}%`;
+
+  /* Điểm từng ô: breakdown đã sort giảm dần theo điểm ước tính */
+  const b1 = sim.breakdown[0], b2 = sim.breakdown[1];
+  const gift1 = Math.round((b1?.est || 0) * ((1 + c) * (1 + s) - 1));
+  const gift2 = casts >= 2 ? Math.round((b2?.est || 0) * s) : 0;
+
+  const card = (b, idx) => {
+    if (!b) return "";
+    const isFirst = idx === 0;
+    const skills = isFirst
+      ? `<span class="tc-skill charm">💋 Mi Gió ${pctTxt(c)}</span><span class="tc-skill smile">😊 Mỉm Cười ${pctTxt(s)}</span>`
+      : (casts >= 2
+          ? `<span class="tc-skill smile">😊 Mỉm Cười lần 2 ${pctTxt(s)}</span>`
+          : `<span class="tc-skill off">Không ăn skill (chỉ ×1 Mỉm Cười)</span>`);
+    return `<div class="target-card ${isFirst ? "primary" : "secondary"}" style="--tc:${b.color}">
+      <div class="tc-head">
+        <span class="tc-orb">${isFirst ? "1️⃣" : "2️⃣"}</span>
+        <span class="tc-name" style="color:${b.color}">${esc(b.vn)}</span>
+        ${copyBtn(b.vn, "Sao chép tên thuộc tính")}
+      </div>
+      <div class="tc-score">${fmt(b.est)}<em>đ</em></div>
+      <div class="tc-bar"><i style="width:${Math.min(100, ((b.est / (sim.breakdown[0].est || 1)) * 100))}%;background:${b.color}"></i></div>
+      <div class="tc-skills">${skills}</div>
+      <div class="tc-gain">${isFirst ? `Skill cộng thêm <b>+${fmt(gift1)}đ</b>` : (gift2 ? `Skill cộng thêm <b>+${fmt(gift2)}đ</b>` : `—`)}</div>
+    </div>`;
+  };
+  box.innerHTML = card(b1, 0) + card(b2, 1);
+}
+
 function renderSkillPartTable(sim) {
   const box = $("skillPartTable"); if (!box) return;
   const sk = sim.skillScenarios;
   if (!sk) { box.innerHTML = `<div class="muted">Không có dữ liệu kỹ năng.</div>`; return; }
-  const c = sk.charmPct, s = sk.smilePct;
+  const c = sk.charmPct, s = sk.smilePct, casts = sk.casts;
   const hasCharm = c > 0, hasSmile = s > 0;
-  const t1 = esc(sk.target1Vn), t2 = esc(sk.target2Vn);
-  const pct = (v) => `${Math.round(v * 100)}%`;
+  const t1 = sk.target1Vn, t2 = sk.target2Vn;
+  const pct = (v) => `+${Math.round(v * 100)}%`;
   const rows = [];
 
-  /* — Phần 1 — */
   rows.push(`<div class="skill-step sk-normal">
-    <div class="st-num">1</div>
-    <div class="st-body"><b>👗 Điểm bình thường</b> (không tung kỹ năng)
-      <span class="st-sub">Chỉ cộng điểm trang phục — bất kỳ ai cũng đạt được số này.</span></div>
-    <div class="st-val">${fmt(sk.normal)} đ</div>
+    <div class="st-num">👗</div>
+    <div class="st-body"><b>Điểm bình thường</b>
+      <span class="st-sub">Chỉ tính trang phục — ai mặc đúng bộ này cũng ra số này.</span></div>
+    <div class="st-val">${fmt(sk.normal)}</div>
   </div>`);
 
-  /* — Phần 2 — */
-  rows.push(`<div class="score-part-label" style="margin:6px 0 0">PHẦN 2 · TUNG KỸ NĂNG (theo đúng thứ tự)</div>`);
-
   rows.push(`<div class="skill-step sk-charm">
-    <div class="st-num">2</div>
-    <div class="st-body"><b>💋 Mi Gió ${hasCharm ? `Lv → +${pct(c)}` : "(chưa bật)"}</b> áp lên <b>[${t1}]</b>
-      <span class="st-sub">${hasCharm ? `Thuộc tính ${t1} tăng ${pct(c)} ⇒ +${fmt(sk.charmOnly - sk.normal)} đ` : "Tăng Lv ô Mi Gió để thấy mốc này."}</span></div>
-    <div class="st-val">${fmt(sk.charmOnly)} đ</div>
+    <div class="st-num">💋</div>
+    <div class="st-body"><b>Mi Gió ${hasCharm ? pct(c) : "(tắt)"}</b> → <b class="st-tgt">${esc(t1)}</b> ${copyBtn(t1)}
+      <span class="st-sub">${hasCharm ? `Chỉ Mi Gió: +${fmt(sk.charmOnly - sk.normal)}đ` : "Tăng Lv ô Mi Gió để thấy mốc này."}</span></div>
+    <div class="st-val">${fmt(sk.charmOnly)}</div>
   </div>`);
 
   rows.push(`<div class="skill-step sk-smile">
-    <div class="st-num">3</div>
-    <div class="st-body"><b>😊 Mỉm Cười ${hasSmile ? `Lv → +${pct(s)}` : "(chưa bật)"}</b> áp lên <b>[${t1}]</b>${sk.casts >= 2 ? ` + cast 2 lên <b>[${t2}]</b>` : ""}
-      <span class="st-sub">${hasSmile ? `Nếu CHỈ tung Mỉm Cười (không có Mi Gió): +${fmt(sk.smileOnly - sk.normal)} đ` : "Tăng Lv ô Mỉm Cười để thấy mốc này."}</span></div>
-    <div class="st-val">${fmt(sk.smileOnly)} đ</div>
+    <div class="st-num">😊</div>
+    <div class="st-body"><b>Mỉm Cười lần 1 ${hasSmile ? pct(s) : "(tắt)"}</b> → <b class="st-tgt">${esc(t1)}</b> ${copyBtn(t1)}
+      <span class="st-sub">Chỉ Mỉm Cười (không Mi Gió): +${fmt(sk.smileOnly - sk.normal)}đ</span></div>
+    <div class="st-val">${fmt(sk.smileOnly)}</div>
+  </div>`);
+
+  rows.push(`<div class="skill-step sk-smile2 ${casts >= 2 ? "" : "off"}">
+    <div class="st-num">😊<sup>2</sup></div>
+    <div class="st-body"><b>Mỉm Cười lần 2 ${hasSmile ? pct(s) : "(tắt)"}</b> → <b class="st-tgt">${esc(t2)}</b> ${copyBtn(t2)}
+      <span class="st-sub">${casts >= 2
+        ? `Lần 2 (CD 10s) cộng ${pct(s)} vào ô mạnh thứ 2 ⇒ ~+${fmt(Math.round((sim.breakdown[1]?.est || 0) * s))}đ`
+        : `Đang để ×1/trận ⇒ lần 2 KHÔNG được tính. Đổi sang "×2 / trận" để cộng thêm ô này.`}</span></div>
+    <div class="st-val">${casts >= 2 ? "×2" : "×1"}</div>
   </div>`);
 
   rows.push(`<div class="skill-step sk-combo">
-    <div class="st-num">4</div>
-    <div class="st-body"><b>💋 Mi Gió → 😊 Mỉm Cười</b> (Mi Gió TRƯỚC, Mỉm Cười áp LÊN giá trị đã tăng)
-      <span class="st-sub">Lãi kép (1+${pct(c)})×(1+${pct(s)}) trên [${t1}] ⇒ +${fmt(sk.charmThenSmile - sk.normal)} đ
-      · Sàn: ${fmt(sk.charmThenSmileMin)} · TB: ${fmt(sk.charmThenSmileAvg)}</span></div>
-    <div class="st-val">${fmt(sk.charmThenSmile)} đ</div>
+    <div class="st-num">🔥</div>
+    <div class="st-body"><b>Chuỗi chuẩn game: 💋 trước → 😊 sau ${casts >= 2 ? "(×2)" : ""}</b>
+      <span class="st-sub">Lãi kép ${pct(c)} × ${pct(s)} trên <b>${esc(t1)}</b>${casts >= 2 ? ` + ${pct(s)} trên <b>${esc(t2)}</b>` : ""} ⇒ <b>+${fmt(sk.charmThenSmile - sk.normal)}đ</b></span></div>
+    <div class="st-val">${fmt(sk.charmThenSmile)}</div>
   </div>`);
 
   box.innerHTML = rows.join("");
@@ -572,7 +672,7 @@ function showPreview(item) {
   $("lblPreviewMeta").textContent = `${"♥".repeat(Math.min(6, item.rarity || 0))} · Mã #${item.id} · +${fmt(item.score)}đ`;
 
   // Determine item's top-2 highest grade indices for accurate + / - sub-grade display
-  const ranked = ATTRS.map((a, i) => ({ i, v: GRADE_VAL[item.grades[i]] || 0 })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const ranked = ATTRS.map((a, i) => ({ i, v: attrVal(item, i) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const top2Set = new Set(ranked.slice(0, 2).map((x) => x.i));
 
   const aw = $("wrapPreviewAttrs"); aw.innerHTML = "";
@@ -651,7 +751,7 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
   let bestG = "", bestV = 0;
   for (let i = 0; i < 10; i++) {
     if (!it.grades[i]) continue;
-    const v = (GRADE_VAL[it.grades[i]] || 0) * (state.currentWeights[i] || 1);
+    const v = attrVal(it, i) * (state.currentWeights[i] || 1);
     if (v > bestV) { bestV = v; bestG = formatSubGrade(it.grades[i], it.rarity || 4, true); }
   }
   const gradeHtml = bestG ? `<span class="grade-badge ${gradeBadgeClass(bestG)}">${bestG}</span>` : "";
@@ -671,8 +771,7 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
   row.addEventListener("click", (e) => {
     if (e.target.classList.contains("w-copy-btn")) {
       e.stopPropagation();
-      navigator.clipboard?.writeText(it.name).catch(() => {});
-      showToast(`📋 Đã copy: ${it.name}`);
+      copyText(it.name, "tên món");
       return;
     }
     if (e.target.classList.contains("btn-swap")) { e.stopPropagation(); equipItem(it); return; }
@@ -917,7 +1016,10 @@ function runOptimization() {
   renderGems(state.currentWeights);
   updateBlacklistBanner($("lblStageTitle")?.textContent || "");
   const res = optimizeForWeights(state.currentWeights, state.ownedIds);
-  state.outfit = res.slots;
+  /* GẮN .score cho từng món: engine trả món "thô" (chưa có score) → trước đây
+     computeTotals cộng s.score = undefined ⇒ tổng NaN ⇒ màn hình trắng số.
+     Giờ tính sẵn ở đây để mọi chỗ (chip, tooltip, report) đều có điểm. */
+  state.outfit = res.slots.map((it) => ({ ...it, score: scoreItem(it, state.currentWeights) }));
   state.rankingsBySlot = res.rankings;
   state.skillMeta = res.skillMeta;
   renderScores();
@@ -1234,7 +1336,7 @@ function renderBrowseGallery() {
   const frag = document.createDocumentFragment();
   list.forEach(({ it, isOwn }) => {
     // Pick item's top-2 attributes for the 2 iconic pastel oval pills
-    const top2 = ATTRS.map((a, i) => ({ a, g: it.grades[i], v: GRADE_VAL[it.grades[i]] || 0 }))
+    const top2 = ATTRS.map((a, i) => ({ a, g: it.grades[i], v: attrVal(it, i) }))
       .filter((x) => x.v > 0).sort((x, y) => y.v - x.v).slice(0, 2);
     const ovalsHtml = top2.map((x) => `<span class="gw-oval a-${x.a.key}">${x.a.vn}</span>`).join("");
 
@@ -1627,10 +1729,29 @@ function initUI() {
   });
   $("btnCopyReport").addEventListener("click", () => {
     const sim = state.lastSim;
-    const txt = [`=== 👗 ${$("lblStageTitle").textContent} ===`, `Gốc: ${fmt(sim.baseScore)} | Sàn: ${fmt(sim.minScore)} | MAX: ${fmt(sim.maxScore)}`, `🎯 ${sim.timingGuide}`, ...state.outfit.map((s) => `[${s.slotVn}] ${s.name} (#${s.id} · +${fmt(s.score)})`)].join("\n");
-    navigator.clipboard.writeText(txt); showToast("📋 Đã copy báo cáo + cả bộ!");
+    if (!sim) { showToast("⚠️ Chưa có bộ đồ để copy"); return; }
+    const txt = [
+      `=== 👗 ${$("lblStageTitle").textContent} ===`,
+      `Gốc: ${fmt(sim.baseScore)} | Sàn: ${fmt(sim.minScore)} | MAX: ${fmt(sim.maxScore)}`,
+      `🎯 Thuộc tính đích: ${sim.skillScenarios?.target1Vn || "—"} (ô 1)${sim.skillScenarios?.casts >= 2 ? ` · ${sim.skillScenarios?.target2Vn || "—"} (ô 2)` : ""}`,
+      `⚡ ${sim.timingGuide}`,
+      ...state.outfit.map((s) => `[${s.slotVn}] ${s.name} (#${s.id} · +${fmt(s.score)})`)
+    ].join("\n");
+    copyText(txt, "báo cáo + cả bộ");
   });
-  $("btnCopyArena17").addEventListener("click", () => { if (window._arena17Report) { navigator.clipboard.writeText(window._arena17Report); showToast("📋 Đã copy bảng 17 ải!"); } });
+  $("btnCopyArena17").addEventListener("click", () => {
+    if (window._arena17Report) copyText(window._arena17Report, "bảng 17 ải");
+  });
+  /* Nút 📋 cạnh tên món trên bục trưng bày */
+  $("btnCopyPreviewName")?.addEventListener("click", () => {
+    if (state.selectedItem) copyText(state.selectedItem.name, "tên món");
+    else showToast("⚠️ Chưa chọn món nào");
+  });
+  /* Nút 📋 copy TOÀN BỘ bộ đồ đang mặc (chỉ tên, mỗi dòng 1 món) */
+  $("btnCopyWornNames")?.addEventListener("click", () => {
+    if (!state.outfit.length) { showToast("⚠️ Chưa mặc món nào"); return; }
+    copyText(state.outfit.map((s) => s.name).join("\n"), `cả bộ (${state.outfit.length} món)`);
+  });
 
   if ($("txtEventEnd")) $("txtEventEnd").value = defaultFutureIso(7);
   const syncDia = () => { const d = loadDiary(); d.diamonds = Math.max(0, Number($("txtMyDiamonds").value || 0)); d.daily65 = $("chkDaily65").checked; d.monthly60 = $("chkMonthly60").checked; d.share15 = $("chkShare15").checked; saveDiary(d); renderEventsView(); };
@@ -1697,7 +1818,12 @@ function initUI() {
 async function boot() {
   initUI();
   try {
-    const [stRes, itRes] = await Promise.all([fetch("data/stages_vn.json").then((r) => r.json()), fetch("data/items_vn.json").then((r) => r.json())]);
+    const [stRes, itRes, realRes] = await Promise.all([
+      fetch("data/stages_vn.json").then((r) => r.json()),
+      fetch("data/items_vn.json").then((r) => r.json()),
+      fetch("data/real_scores.json").then((r) => r.json()).catch(() => null)
+    ]);
+    if (Engine.setRealScores && realRes) Engine.setRealScores(realRes);
     for (const vol of stRes.volumes || []) {
       const cat = mapCategoryName(vol.name);
       for (const ch of vol.chapters || []) {

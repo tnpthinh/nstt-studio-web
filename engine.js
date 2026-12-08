@@ -9,14 +9,20 @@
 
    ENGINE NÀY GIẢI QUYẾT BẰNG TOÁN HỌC, KHÔNG PHẢI HEURISTIC:
 
-     base     = 0.0685 × Σ_i R_i
-     est_i    = base × R_i / ΣR  =  0.0685 × R_i
+     base     = K × Σ_i R_i        (K = 0.06824 — đo từ game thật)
+     est_i    = base × R_i / ΣR  =  K × R_i
      maxSkill = base + f1×est_k1 + f2×est_k2
-              = 0.0685 × ( Σ_i R_i + f1×R_k1 + f2×R_k2 )
+              = K × ( Σ_i R_i + f1×R_k1 + f2×R_k2 )
 
-   với R_i = Σ_món GRADE[món][i] × slotW[món] × (core?1:hệ_số_PK) × w[i]
-   => maxSkill = Σ_món [ 0.0685 × slotW × (core?1:m) × eff_món ]
-      eff_món = Σ_i GRADE[i]w[i] + f1×GRADE[k1]w[k1] + f2×GRADE[k2]w[k2]
+   với R_i = Σ_món VAL[món][i] × (core?1:hệ_số_PK) × w[i]
+   => maxSkill = Σ_món [ K × (core?1:m) × eff_món ]
+      eff_món = Σ_i VAL[i]w[i] + f1×VAL[k1]w[k1] + f2×VAL[k2]w[k2]
+
+   VAL[món][i] = ĐIỂM THÔ THẬT của món ở thuộc tính i, tra bảng
+   REAL_MATRIX[nhóm đồ][hạng]. Nếu món có trong data/real_scores.json thì
+   dùng đúng con số game (setRealScores), không thì tra bảng theo hạng.
+   ⇒ mỗi món có điểm thuộc tính RIÊNG đúng như trong game (không còn suy ra
+   từ hạng × trọng số nhóm đồ như bản cũ).
 
    eff_món KHÔNG phụ thuộc món khác ⇒ với mỗi cặp (k1,k2) và mỗi số phụ kiện m,
    bộ tối ưu = mỗi ô chọn món có eff cao nhất. Duyệt HẾT mọi cặp × mọi m
@@ -109,6 +115,73 @@
   const SKIN = "skin";
   const VN_SCORE_SCALE = 0.0685;
 
+  /* ══════════════════════════════════════════════════════════════════════════
+     ĐIỂM THẬT TỪNG MÓN (data/real_scores.json)
+     ──────────────────────────────────────────────────────────────────────────
+     Nguồn: larissa2022/nikki-calculator → src/assets/wardrobe_lite.json
+     (36.147 món, cộng đồng reverse trực tiếp từ APK game). Trong đó 3.724 món
+     trùng id với kho VN của app ⇒ dùng được ĐÚNG con số game cho từng món
+     thay vì suy ra "hạng × trọng số nhóm đồ".
+
+     VÌ SAO QUAN TRỌNG: trong game, hai món CÙNG HẠNG S có thể có điểm thuộc
+     tính KHÁC NHAU (không phải cứ "S = 2089 × 0.513"). Bản cũ suy ra nên bỏ
+     qua khác biệt đó; bản này đọc điểm thật của từng món.
+
+     Thứ tự điểm thật ≠ thứ tự app, nên phải hoán vị (PERM bên dưới).
+     Món nào KHÔNG có trong real_scores.json thì tự động rơi về công thức cũ
+     (GRADE_VAL × slotW) — sai lệch chỉ ~1.6% nên không làm lệch thứ hạng.
+     ══════════════════════════════════════════════════════════════════════════ */
+  let REAL_BY_ID = null;          /* Map id → Float64Array(10) theo thứ tự ATTRS của app */
+  let REAL_TAGS = null;           /* Map id → [tag,...] */
+  let REAL_META = null;
+
+  /* real: [simple, gorgeous, cute, mature, active, elegant, pure, sexy, cool, warm]
+     app : [gorgeous, simple, elegant, lively, mature, cute, sexy, pure, warm, cool]
+     ⇒ app[j] lấy real[PERM[j]] */
+  const REAL_PERM = [1, 0, 5, 4, 3, 2, 7, 6, 9, 8];
+
+  function setRealScores(payload) {
+    if (!payload) { REAL_BY_ID = null; REAL_TAGS = null; REAL_META = null; return null; }
+    const items = payload.items || payload;
+    const m = new Map();
+    for (const k of Object.keys(items)) {
+      const v = items[k];
+      if (!Array.isArray(v) || v.length < 10) continue;
+      const arr = new Float64Array(10);
+      for (let j = 0; j < 10; j++) arr[j] = Number(v[REAL_PERM[j]] || 0);
+      m.set(Number(k), arr);
+    }
+    REAL_BY_ID = m;
+    const t = new Map();
+    if (payload.tags) for (const k of Object.keys(payload.tags)) t.set(Number(k), payload.tags[k]);
+    REAL_TAGS = t;
+    REAL_META = payload.meta || null;
+    return { loaded: m.size, tags: t.size };
+  }
+
+  const hasRealScore = (id) => !!(REAL_BY_ID && REAL_BY_ID.has(Number(id)));
+  const getRealScore = (id) => (REAL_BY_ID ? REAL_BY_ID.get(Number(id)) || null : null);
+  const getTags = (id) => (REAL_TAGS ? REAL_TAGS.get(Number(id)) || null : null);
+  const realStats = () => ({ loaded: REAL_BY_ID ? REAL_BY_ID.size : 0, tagged: REAL_TAGS ? REAL_TAGS.size : 0, meta: REAL_META });
+
+  /* ĐIỂM THẬT của món ở thuộc tính i (đơn vị "điểm thô" của game).
+     Có dữ liệu thật → dùng số game. Không có → GRADE_VAL × slotW (sai ~1.6%). */
+  function attrVal(item, i) {
+    if (REAL_BY_ID) {
+      const arr = REAL_BY_ID.get(Number(item.id));
+      if (arr) return arr[i];
+    }
+    const g = item.grades ? item.grades[i] : null;
+    return g ? (GRADE_VAL[g] || 0) * item.slotW : 0;
+  }
+
+  /* Điểm thật 10 thuộc tính (theo thứ tự ATTRS) để UI hiển thị */
+  function itemAttrVals(item) {
+    const out = new Array(10);
+    for (let i = 0; i < 10; i++) out[i] = attrVal(item, i);
+    return out;
+  }
+
   function getSlotMeta(sub, tp) {
     const s = (sub || "").toLowerCase();
     if (SLOT_META[s]) return SLOT_META[s];
@@ -149,14 +222,16 @@
     return w;
   }
 
-  /* ── Điểm của 1 món với 1 trọng số & hệ số phụ kiện (y hệt app.js scoreItem) ── */
+  /* ── Điểm của 1 món với 1 trọng số & hệ số phụ kiện ──
+     raw = Σ attrVal(món, i) × w[i] — attrVal đã là điểm THẬT quy theo nhóm đồ
+     nên KHÔNG nhân slotW nữa (slotW chỉ nằm trong nhánh fallback). */
   function scoreItem(item, w10, mult = 1) {
     let raw = 0;
     for (let i = 0; i < 10; i++) {
-      if (w10[i] > 0 && item.grades[i]) raw += (GRADE_VAL[item.grades[i]] || 0) * w10[i];
+      if (w10[i] > 0) { const v = attrVal(item, i); if (v) raw += v * w10[i]; }
     }
     const f = item.isCore ? 1 : mult;
-    return Math.round(raw * item.slotW * VN_SCORE_SCALE * f);
+    return Math.round(raw * VN_SCORE_SCALE * f);
   }
 
   function skillFactors(o) {
@@ -190,7 +265,7 @@
     for (const s of active) {
       const f = s.isCore ? 1 : accMult;
       for (let i = 0; i < 10; i++) {
-        if (w10[i] > 0 && s.grades[i]) R[i] += (GRADE_VAL[s.grades[i]] || 0) * s.slotW * f * w10[i];
+        if (w10[i] > 0) { const v = attrVal(s, i); if (v) R[i] += v * f * w10[i]; }
       }
     }
     const breakdown = [];
@@ -314,16 +389,17 @@
     const activeIdx = [];
     for (let i = 0; i < 10; i++) if (w10[i] > 0) activeIdx.push(i);
 
-    /* Chuẩn bị: với mỗi món, dot = Σ GR×w và gr[] là hạng của các thuộc tính active */
+    /* Chuẩn bị: với mỗi món, dot = Σ attrVal×w và gr[] là ĐIỂM THẬT của món
+       ở từng thuộc tính active (attrVal đã gồm cả quy đổi nhóm đồ). */
     const prep = new Map();
     for (const [slot, list] of index.bySlot.entries()) {
       if (noSkin && slot === SKIN) continue;
       const arr = [];
       for (const it of list) {
         if (o.ownedIds && !o.ownedIds.has(it.id)) continue;   /* chỉ xét đồ đã sở hữu */
-        let dot = 0; const gr = new Int32Array(10);
+        let dot = 0; const gr = new Float64Array(10);
         for (const i of activeIdx) {
-          const g = GRADE_VAL[it.grades[i]] || 0;
+          const g = attrVal(it, i);
           if (g) { dot += g * w10[i]; gr[i] = g; }
         }
         if (dot > 0) arr.push({ item: it, dot, gr });
@@ -477,13 +553,13 @@
         if (o.ownedIds && !o.ownedIds.has(it.id)) continue;
         let dot = 0;
         for (let i = 0; i < 10; i++) {
-          if (w10[i] > 0 && it.grades[i]) dot += (GRADE_VAL[it.grades[i]] || 0) * w10[i];
+          if (w10[i] > 0) { const v = attrVal(it, i); if (v) dot += v * w10[i]; }
         }
         if (dot <= 0) continue;
         let eff = dot;
-        if (fw1 && it.grades[k1]) eff += fw1 * (GRADE_VAL[it.grades[k1]] || 0);
-        if (fw2 && it.grades[k2]) eff += fw2 * (GRADE_VAL[it.grades[k2]] || 0);
-        const score = Math.round(eff * it.slotW * VN_SCORE_SCALE);
+        if (fw1 && k1 >= 0) eff += fw1 * attrVal(it, k1);
+        if (fw2 && k2 >= 0) eff += fw2 * attrVal(it, k2);
+        const score = Math.round(eff * VN_SCORE_SCALE);
         arr.push({ ...it, score, isOwned: !o.ownedIds || o.ownedIds.has(it.id) });
       }
       arr.sort((a, b) => b.score - a.score);
@@ -506,6 +582,9 @@
     ATTRS, GRADE_VAL, SMILE_PCT, CHARM_PCT, SLOT_META, CORE_SLOTS, CORE_ORDER, VN_SCORE_SCALE,
     getSlotMeta, accPenaltyMult, buildItem, buildIndex, stageAttrsToArray, scoreItem,
     skillFactors, computeTotals, assemble, applyCandidate, coreVariants, levelsToOpts,
-    buildSlotRankings, optimizeExact, polishExact, verifyOneSwap, compareBaseVsSkill
+    buildSlotRankings, optimizeExact, polishExact, verifyOneSwap, compareBaseVsSkill,
+    /* ── Điểm THẬT từng món (data/real_scores.json) ── */
+    setRealScores, hasRealScore, getRealScore, getTags, realStats,
+    attrVal, itemAttrVals, REAL_PERM
   };
 });

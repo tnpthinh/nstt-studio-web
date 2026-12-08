@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,700;1,500&family=Nunito:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=17" />
+  <link rel="stylesheet" href="style.css?v=19" />
 </head>
 <body class="nstt-game-layout layout-full">
   <div class="app-shell">
@@ -183,14 +183,20 @@
 
                 <div class="pedestal-info">
                   <span class="slot-tag" id="lblPreviewSlot">Tóc</span>
-                  <div class="pedestal-name" id="lblPreviewName">Chọn 1 món bên phải</div>
+                  <div class="pedestal-name-row">
+                    <div class="pedestal-name" id="lblPreviewName">Chọn 1 món bên phải</div>
+                    <button class="mini-copy" id="btnCopyPreviewName" type="button" title="Sao chép tên món đang xem">📋</button>
+                  </div>
                   <div class="pedestal-hearts" id="lblPreviewMeta">♥♥♥♥♥ · #—</div>
                   <div class="pedestal-attrs" id="wrapPreviewAttrs"></div>
                 </div>
               </div>
 
               <!-- Dải Đồ Đang Mặc -->
-              <div class="worn-strip" id="wornStrip"></div>
+              <div class="worn-strip-row">
+                <div class="worn-strip" id="wornStrip"></div>
+                <button class="mini-copy strip-copy" id="btnCopyWornNames" type="button" title="Sao chép tên TẤT CẢ món đang mặc">📋 Cả bộ</button>
+              </div>
 
               <!-- Đáy Sân Khấu: 2 Ô Điểm + Nút Kỹ Năng -->
               <div class="stage-score-footer">
@@ -296,21 +302,21 @@
               <button class="btn-soft" id="btnBackDressing">◂ Về Phòng Thay Đồ</button>
             </div>
 
-            <!-- 4 Quả Cầu Kỹ Năng Tròn Giống Game -->
-            <div class="battle-orbs-panel">
+            <!-- ── HUD 4 Ô KỸ NĂNG GIỐNG GAME (1 hàng gọn, có nhãn CD) ── -->
+            <div class="skill-hud battle-orbs-panel">
               <div class="orb-item">
-                <div class="orb-ball pink">😊</div>
+                <div class="orb-ball pink">😊<span class="orb-cd" id="orbSmileCd">×2</span></div>
                 <div class="orb-title">Ô 1 · Mỉm Cười</div>
                 <select id="selSmileLv" class="clean-select sm"></select>
               </div>
               <div class="orb-item">
                 <div class="orb-ball sky">🛡️</div>
-                <div class="orb-title">Ô 2 · Miễn/KK</div>
+                <div class="orb-title">Ô 2 · Miễn/Kháng</div>
                 <span class="orb-pill">Phòng thủ</span>
               </div>
               <div class="orb-item">
                 <div class="orb-ball violet">🎀</div>
-                <div class="orb-title">Ô 3 · Ngủ/Giải Ngủ</div>
+                <div class="orb-title">Ô 3 · Ngủ/Giải</div>
                 <span class="orb-pill">Khống chế</span>
               </div>
               <div class="orb-item">
@@ -322,8 +328,8 @@
 
             <div class="skill-settings-row">
               <select id="selSmileCasts" class="clean-select sm">
-                <option value="2">🔁 Tung 2× Mỉm Cười (Chuẩn CD 10s)</option>
-                <option value="1">🔁 Tung 1× Mỉm Cười</option>
+                <option value="2">🔁 Mỉm Cười ×2 / trận (CD 10s — chuẩn game)</option>
+                <option value="1">🔁 Mỉm Cười ×1 / trận</option>
               </select>
               <select id="selGuildBonus" class="clean-select sm">
                 <option value="0">🏛️ Sách Hội Stylist: +0%</option>
@@ -334,24 +340,45 @@
               </select>
             </div>
 
-            <!-- ══════════ PHẦN 1 · ĐIỂM BÌNH THƯỜNG (KHÔNG KỸ NĂNG) ══════════ -->
-            <div class="score-part-label">PHẦN 1 · ĐIỂM BÌNH THƯỜNG — chỉ cộng điểm trang phục, chưa tung kỹ năng</div>
-            <div class="scenario-grid">
-              <div class="sc-box span-3"><span>👗 Điểm gốc trang phục (Base Score)</span><strong id="valNormalScore">—</strong></div>
+            <!-- ── 2 THUỘC TÍNH ĐÍCH: nói RÕ tên + kỹ năng nào áp vào ô nào ── -->
+            <div class="skill-target-head">
+              <span class="sth-icon">🎯</span>
+              <div class="sth-text">
+                <b>2 thuộc tính mà kỹ năng nhắm tới</b>
+                <span>Ô <b>#1</b> ăn cả 💋 Mi Gió <i>và</i> 😊 Mỉm Cười (lần 1) · Ô <b>#2</b> chỉ ăn 😊 Mỉm Cười (lần 2).
+                  Bộ đồ bên dưới đã được <b>xếp lại</b> để dồn điểm vào đúng 2 ô này, nên điểm gốc có thể thấp hơn bộ top thường.</span>
+                <span class="sth-badge" id="lblRealBadge">📦 điểm thật từng món</span>
+              </div>
+            </div>
+            <div class="skill-target-grid" id="skillTargetCards">
+              <div class="muted">Chọn ải để xem 2 thuộc tính đích…</div>
             </div>
 
-            <!-- ══════════ PHẦN 2 · ĐIỂM KHI TUNG KỸ NĂNG ══════════
-                 Thứ tự trong game: 💋 Mi Gió áp TRƯỚC → 😊 Mỉm Cười áp SAU (lãi kép). -->
-            <div class="score-part-label">PHẦN 2 · ĐIỂM KHI TUNG KỸ NĂNG — 💋 Mi Gió áp <b>TRƯỚC</b>, rồi 😊 Mỉm Cười áp <b>LÊN</b> giá trị đã tăng</div>
+            <!-- ══════════ BẢNG KẾT QUẢ TRẬN — kiểu màn hình chấm điểm trong game ══════════ -->
+            <div class="match-result">
+              <div class="mr-score">
+                <span class="mr-lbl">👗 Điểm gốc (không kỹ năng)</span>
+                <strong id="valNormalScore">—</strong>
+              </div>
+              <div class="mr-arrow">→</div>
+              <div class="mr-score big">
+                <span class="mr-lbl">🔥 Điểm MAX khi tung 💋+😊</span>
+                <strong id="valMaxScore2">—</strong>
+                <span class="mr-gain" id="lblMatchGain">+0 đ từ kỹ năng</span>
+              </div>
+            </div>
+
+            <!-- ══════════ PHẦN 2 · ĐIỂM KHI TUNG KỸ NĂNG ══════════ -->
+            <div class="score-part-label">PHẦN 2 · CỘNG DỒN KỸ NĂNG — 💋 Mi Gió áp <b>TRƯỚC</b> → 😊 Mỉm Cười áp <b>LÊN</b> giá trị đã tăng</div>
             <div class="skill-part-table" id="skillPartTable">
               <div class="muted">Chọn ải để xem bảng cộng dồn điểm kỹ năng…</div>
             </div>
 
             <!-- 3 Kịch Bản Của Mốc 💋→😊: Sàn / TB / MAX -->
             <div class="scenario-grid">
-              <div class="sc-box"><span>🌧️ Sàn (💋→😊)</span><strong id="valMinScore">—</strong></div>
-              <div class="sc-box"><span>⚖️ Trung Bình (💋→😊)</span><strong id="valAvgScore">—</strong></div>
-              <div class="sc-box highlight"><span>🔥 MAX Skill (💋→😊)</span><strong id="valMaxScore2">—</strong></div>
+              <div class="sc-box"><span>🌧️ Sàn</span><strong id="valMinScore">—</strong></div>
+              <div class="sc-box"><span>⚖️ Trung Bình</span><strong id="valAvgScore">—</strong></div>
+              <div class="sc-box highlight"><span>🔥 MAX Skill</span><strong id="valMaxScore2b">—</strong></div>
             </div>
             <div class="timing-box" id="lblTimingGuide">🎯 Chọn ải để xem chiến thuật tung skill</div>
           </div>
@@ -841,7 +868,7 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="engine.js?v=2"></script>
-  <script src="app.js?v=19"></script>
+  <script src="engine.js?v=3"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
