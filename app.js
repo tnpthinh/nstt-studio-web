@@ -67,12 +67,29 @@ const SLOT_META = {
 const Engine = globalThis.NSTTEngine;
 
 const state = {
+  server: localStorage.getItem("nstt_server") || "vn",
+  stagesByServer: {}, namesCn: null,
   stages: [], items: [], itemsBySlot: new Map(), engineIndex: null,
   ownedIds: null, wardrobeName: "",
   activeCategory: "⚔️ Đấu Hội",
   currentStage: null, currentWeights: [0, 30, 35, 0, 0, 10, 0, 25, 10, 0],
   outfit: [], rankingsBySlot: new Map(),
   selectedItem: null, activeWTab: "outfit", activeCatRibbon: "all", lastSim: null
+};
+
+const SERVER_CFG = {
+  vn: { label: "🇻🇳 Server VN (NSTT)",        lang: "vi", resetUtcOffset: 7,  resetHour: 5, tzLabel: "Giờ VN (UTC+7)" },
+  cn: { label: "🇨🇳 Server Trung (奇迹暖暖)", lang: "zh", resetUtcOffset: 8,  resetHour: 5, tzLabel: "Giờ Bắc Kinh (UTC+8)" },
+  en: { label: "🇺🇸 Server Anh (Love Nikki)", lang: "en", resetUtcOffset: -8, resetHour: 5, tzLabel: "Server Time (UTC-8)" }
+};
+
+const ARENA_EN_MAP = {
+  "Chuyện Ngày Hè": "Summer Story", "Thành Thiếu Nữ": "Cloud Lady", "Tiệc Ven Biển": "Beach Party",
+  "Ngôi Sao Văn Phòng": "Office Star", "Đẹp Thanh Tú": "The Queen's Grace", "Đẹp Tuyệt Trần": "Golden Odeum",
+  "Xuân Du Ngoạn": "Spring Outing", "Hội Ngộ Giáng Sinh": "Christmas Reunion", "Phiên Dịch Tập Sự": "Intern Translator",
+  "Thiếu Nữ Trưởng Thành": "A Growing Lady", "Vũ Hội Hoàng Cung": "Imperial Ball", "Mùa Xuân Ở Đâu": "Where is Spring",
+  "Ngọn Lửa Mùa Đông": "Fire in the Winter", "Thể Thao Năng Động": "Ongoing Sports", "Nữ Sĩ Lãng Mạn": "Cloudy Player",
+  "Buổi Chiều Vàng": "Golden Afternoon", "Sắc Màu Mùa Hè": "Summer Color"
 };
 
 const $ = (id) => document.getElementById(id);
@@ -223,8 +240,28 @@ function getSlotMeta(sub, tp) {
 /* Phạt phụ kiện chuẩn game NSTT / NikkiCalc: ≤3 món = 100%, 4→16 giảm dần, ≥16 giữ nguyên sàn 40% (mặc đủ 30–31 món!). */
 function accPenaltyMult(n) { return n <= 3 ? 1.0 : (n >= 16 ? 0.4 : Math.max(0.4, 1.0 - (n - 3) * (0.6 / 13.0))); }
 
-function mapCategoryName(vName) {
+function mapCategoryName(vName, srv = state.server) {
   const v = (vName || "").trim();
+  if (srv === "cn") {
+    if (v.includes("联盟") && v.includes("搭配")) return "⚔️ 联盟搭配战";
+    if (v.includes("搭配评选") || v.includes("竞技场")) return "🏆 搭配竞技场";
+    if (v.includes("联盟")) return "🤝 搭配师联盟";
+    if (v.includes("卷1") || v.includes("第一卷")) return "📖 第一卷";
+    if (v.includes("卷2") || v.includes("第二卷")) return "📖 第二卷";
+    if (v.includes("卷3") || v.includes("第三卷")) return "📖 第三卷";
+    if (v.includes("织梦")) return "✨ 织梦人学会";
+    return v ? `🎪 ${v}` : "🎪 活动及其他";
+  }
+  if (srv === "en") {
+    if (v.startsWith("Đấu Hội")) return "⚔️ Stylist Contest";
+    if (v.startsWith("Khu Thi Đấu")) return "🏆 Stylist Arena";
+    if (v.startsWith("Hội Stylist")) return "🤝 Association";
+    if (v.startsWith("Quyển 1")) return "📖 Volume 1";
+    if (v.startsWith("Quyển 2")) return "📖 Volume 2";
+    if (v.startsWith("Quyển 3")) return "📖 Volume 3";
+    if (v.startsWith("Hội Dệt Giấc Mơ")) return "✨ Dreamweaver";
+    return "🎪 Events & Other";
+  }
   if (v.startsWith("Đấu Hội")) return "⚔️ Đấu Hội";
   if (v.startsWith("Khu Thi Đấu")) return "🏆 Khu Thi Đấu";
   if (v.startsWith("Hội Stylist")) return "🤝 Hội Stylist (Ủy Thác)";
@@ -233,6 +270,24 @@ function mapCategoryName(vName) {
   if (v.startsWith("Quyển 3")) return "📖 Quyển 3";
   if (v.startsWith("Hội Dệt Giấc Mơ")) return "✨ Hội Dệt Giấc Mơ";
   return "🎪 Sự kiện & Khác";
+}
+
+function parseStagesForServer(stRes, srv) {
+  const out = [];
+  for (const vol of stRes.volumes || []) {
+    const cat = mapCategoryName(vol.name, srv);
+    for (const ch of vol.chapters || []) {
+      const chNum = String(ch.chapter_num || ""), chName = String(ch.name || "").trim();
+      const chLbl = chName && chName !== chNum ? (chNum ? `Ch.${chNum} — ${chName}` : chName) : (chNum ? `Ch.${chNum}` : "General");
+      for (const st of ch.stages || []) {
+        let sName = String(st.name || "");
+        if (srv === "en" && ARENA_EN_MAP[sName]) sName = ARENA_EN_MAP[sName];
+        const display = `[${chLbl}] ${st.stage_num || ""} — ${sName}`.replace(/\s+/g, " ").trim();
+        out.push({ id: String(st.id), stageNum: String(st.stage_num || ""), name: sName, category: cat, chapter: chLbl, display, searchKey: `${cat} ${display} ${st.id}`.toLowerCase(), weights: stageAttrsToArray(st.attributes) });
+      }
+    }
+  }
+  return out;
 }
 
 function stageAttrsToArray(obj) {
@@ -1255,9 +1310,13 @@ function renderHomeDashboard() {
 }
 
 function tickCountdowns() {
-  const now = new Date(), nextReset = new Date(now);
-  nextReset.setHours(5, 0, 0, 0); if (nextReset <= now) nextReset.setDate(nextReset.getDate() + 1);
-  const remResetMs = nextReset - now;
+  const now = new Date();
+  const sCfg = SERVER_CFG[state.server] || SERVER_CFG.vn;
+  const offMs = sCfg.resetUtcOffset * 3600000;
+  const srvNow = new Date(now.getTime() + offMs);
+  const srvNext = new Date(Date.UTC(srvNow.getUTCFullYear(), srvNow.getUTCMonth(), srvNow.getUTCDate(), sCfg.resetHour, 0, 0));
+  if (srvNext.getTime() <= srvNow.getTime()) srvNext.setUTCDate(srvNext.getUTCDate() + 1);
+  const remResetMs = srvNext.getTime() - srvNow.getTime();
   const str = fmtCountdown(remResetMs);
   if ($("hdrResetClock")) $("hdrResetClock").textContent = str;
   if ($("cdServerResetBig")) $("cdServerResetBig").textContent = str;
@@ -1568,13 +1627,15 @@ function openItemDetailModal(it) {
     }
   };
 
-  if (itemDetailCache.has(it.id)) {
-    applyApiDetail(itemDetailCache.get(it.id));
+  const detailKey = `${state.server}:${it.id}`;
+  if (itemDetailCache.has(detailKey)) {
+    applyApiDetail(itemDetailCache.get(detailKey));
   } else {
-    fetch(`https://annie-nikki.homes/api/items/${it.id}`)
+    const apiSrv = state.server === "cn" ? "cn" : "vn";
+    fetch(`https://annie-nikki.homes/api/items/${it.id}?server=${apiSrv}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
-        if (j) { itemDetailCache.set(it.id, j); applyApiDetail(j); }
+        if (j) { itemDetailCache.set(detailKey, j); applyApiDetail(j); }
         else if (activeDetailItem?.id === it.id) $("idmDesc").textContent = "Chưa có mô tả chi tiết (không kết nối được máy chủ tra cứu).";
       })
       .catch(() => {
@@ -1590,11 +1651,76 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") m?.classList.add("hidden"); });
 });
 
+function wardrobeStorageKey(srv = state.server) {
+  return srv === "vn" ? "nstt_owned_ids" : `nstt_owned_ids_${srv}`;
+}
+function loadOwnedForServer(srv = state.server) {
+  try {
+    const raw = localStorage.getItem(wardrobeStorageKey(srv));
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length > 0) {
+        state.ownedIds = new Set(arr);
+        state.wardrobeName = localStorage.getItem(`nstt_wardrobe_name_${srv}`) || localStorage.getItem("nstt_wardrobe_name") || `${arr.length} món`;
+        updateWardrobeBadges();
+        return;
+      }
+    }
+  } catch {}
+  state.ownedIds = null;
+  state.wardrobeName = "";
+  updateWardrobeBadges();
+}
 function saveOwned() {
   try {
-    if (state.ownedIds?.size > 0) { localStorage.setItem("nstt_owned_ids", JSON.stringify([...state.ownedIds])); localStorage.setItem("nstt_wardrobe_name", state.wardrobeName || `${state.ownedIds.size} món`); }
-    else { localStorage.removeItem("nstt_owned_ids"); localStorage.removeItem("nstt_wardrobe_name"); }
+    const key = wardrobeStorageKey(state.server);
+    if (state.ownedIds?.size > 0) {
+      localStorage.setItem(key, JSON.stringify([...state.ownedIds]));
+      localStorage.setItem(`nstt_wardrobe_name_${state.server}`, state.wardrobeName || `${state.ownedIds.size} món`);
+    } else {
+      localStorage.removeItem(key);
+      localStorage.removeItem(`nstt_wardrobe_name_${state.server}`);
+    }
   } catch {}
+}
+
+async function switchServer(srv, silent = false) {
+  const next = SERVER_CFG[srv] ? srv : "vn";
+  state.server = next;
+  localStorage.setItem("nstt_server", next);
+  if ($("selServer")) $("selServer").value = next;
+
+  if (!state.stagesByServer[next]) {
+    if (next === "cn") {
+      try {
+        const cnRes = await fetch("data/stages_cn.json").then((r) => r.json());
+        state.stagesByServer.cn = parseStagesForServer(cnRes, "cn");
+      } catch { state.stagesByServer.cn = state.stagesByServer.vn || []; }
+    } else if (next === "en" && state._rawStagesVn) {
+      state.stagesByServer.en = parseStagesForServer(state._rawStagesVn, "en");
+    }
+  }
+  if (state.stagesByServer[next]?.length) state.stages = state.stagesByServer[next];
+
+  if (next === "cn" && !state.namesCn) {
+    try { state.namesCn = await fetch("data/names_cn.json").then((r) => r.json()); } catch { state.namesCn = {}; }
+  }
+  for (const it of state.items) {
+    it.name = (next === "cn" && state.namesCn?.[it.id]) ? state.namesCn[it.id] : it.nameVn;
+  }
+  if (state.engineIndex?.items) {
+    for (const it of state.engineIndex.items) {
+      it.name = (next === "cn" && state.namesCn?.[it.id]) ? state.namesCn[it.id] : (state.itemsById.get(it.id)?.nameVn || it.name);
+    }
+  }
+
+  loadOwnedForServer(next);
+  applyLang(SERVER_CFG[next].lang);
+  populateStages();
+  if ($("view-wardrobe")?.classList.contains("active")) renderBrowseGallery();
+  if ($("view-arena17")?.classList.contains("active")) renderArena17();
+  tickCountdowns();
+  if (!silent) showToast(`🌐 Đã chuyển sang ${SERVER_CFG[next].label} (${fmt(state.stages.length)} ải)!`);
 }
 function updateWardrobeBadges() {
   if (state.ownedIds?.size > 0) {
@@ -2045,24 +2171,16 @@ async function boot() {
     ]);
     if (Engine.setRealScores && realRes) Engine.setRealScores(realRes);
     if (Engine.setPosedIds && posedRes) Engine.setPosedIds(posedRes);
-    for (const vol of stRes.volumes || []) {
-      const cat = mapCategoryName(vol.name);
-      for (const ch of vol.chapters || []) {
-        const chNum = String(ch.chapter_num || ""), chName = String(ch.name || "").trim();
-        const chLbl = chName && chName !== chNum ? (chNum ? `Ch.${chNum} — ${chName}` : chName) : (chNum ? `Chặng ${chNum}` : "Chung");
-        for (const st of ch.stages || []) {
-          const display = `[${chLbl}] ${st.stage_num || ""} — ${st.name || ""}`.replace(/\s+/g, " ").trim();
-          state.stages.push({ id: String(st.id), stageNum: String(st.stage_num || ""), name: String(st.name || ""), category: cat, chapter: chLbl, display, searchKey: `${cat} ${display} ${st.id}`.toLowerCase(), weights: stageAttrsToArray(st.attributes) });
-        }
-      }
-    }
+    state._rawStagesVn = stRes;
+    state.stagesByServer.vn = parseStagesForServer(stRes, "vn");
+    state.stages = state.stagesByServer.vn;
     state.itemsById = new Map();
     for (const row of itRes) {
       /* Dùng Engine.buildItem để slot/slotW/isCore KHỚP 100% với optimizer chính xác.
          Sau đó bổ sung cat/grp từ meta của app cho UI. */
       const it = Engine.buildItem(row);
       const meta = getSlotMeta(row[2], row[3]);
-      it.cat = meta.cat; it.grp = meta.grp;
+      it.cat = meta.cat; it.grp = meta.grp; it.nameVn = it.name;
       state.items.push(it);
       state.itemsById.set(it.id, it);
       if (!state.itemsBySlot.has(it.slot)) state.itemsBySlot.set(it.slot, []);
@@ -2070,7 +2188,13 @@ async function boot() {
     }
     /* Bộ chỉ mục dùng riêng cho optimizer exact (cùng dữ liệu, cùng cách xếp ô) */
     state.engineIndex = Engine.buildIndex(itRes);
-    populateStages();
+    $("selServer")?.addEventListener("change", (e) => switchServer(e.target.value));
+    if (state.server && state.server !== "vn") {
+      await switchServer(state.server, true);
+    } else {
+      if ($("selServer")) $("selServer").value = "vn";
+      populateStages();
+    }
   } catch (err) { console.error(err); showToast("⚠️ Lỗi nạp dữ liệu JSON!"); }
 }
 boot();
