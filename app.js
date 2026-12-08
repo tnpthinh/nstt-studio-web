@@ -1446,15 +1446,149 @@ function renderBrowseGallery() {
         </div>
       </div>
     `;
-    c.addEventListener("click", () => {
-      if (!state.ownedIds) state.ownedIds = new Set(state.items.map((x) => x.id));
-      if (state.ownedIds.has(it.id)) state.ownedIds.delete(it.id); else state.ownedIds.add(it.id);
-      saveOwned(); updateWardrobeBadges(); renderBrowseGallery();
+    c.addEventListener("click", (e) => {
+      if (e.target.closest(".gw-own-pill")) {
+        e.stopPropagation();
+        if (!state.ownedIds) state.ownedIds = new Set(state.items.map((x) => x.id));
+        if (state.ownedIds.has(it.id)) state.ownedIds.delete(it.id); else state.ownedIds.add(it.id);
+        saveOwned(); updateWardrobeBadges(); renderBrowseGallery();
+        return;
+      }
+      openItemDetailModal(it);
     });
     frag.appendChild(c);
   });
   grid.appendChild(frag);
 }
+
+const ZH_TAG_TO_VN = {
+  "中式古典": "Cổ Trang", "中式现代": "Trung Hoa Hiện Đại", "欧式古典": "Âu Cổ", "洛丽塔": "Lolita",
+  "哥特风": "Gothic", "未来系": "Tương Lai", "童话系": "Cổ Tích", "动物系": "Động Vật",
+  "女神系": "Nữ Thần", "森女系列": "Mori Girl", "侠客联盟": "Hiệp Khách", "现代流行": "Hiện Đại",
+  "民族风": "Dân Tộc", "和风": "Nhật Bản", "英伦": "Anh Quốc", "轻熟风": "Công Sở",
+  "乐队风": "Rock / Ban Nhạc", "潮酷风": "Cá Tính", "中性风": "Trung Tính", "运动系": "Thể Thao",
+  "冬装": "Mùa Đông", "碎花": "Hoa Nhí", "异域风": "Dị Vực", "晚礼服": "Dạ Hội",
+  "学院系": "Học Đường", "防晒": "Đi Biển / Chống Nắng", "医务使者": "Y Tá", "女仆装": "Hầu Gái",
+  "军装": "Quân Trang", "舞者": "Vũ Công", "泳装": "Áo Tắm", "睡衣": "Đồ Ngủ",
+  "婚纱": "Áo Cưới", "旗袍": "Sườn Xám", "波西米亚": "Bohemian", "原宿系": "Harajuku",
+  "雨具": "Đồ Mưa", "小动物": "Thú Cưng", "围裙": "Tạp Dề", "牛仔布": "Jeans / Denim",
+  "摇滚风": "Rock", "废墟孤岛": "Phế Tích", "苹果联邦": "Apple", "莉莉斯": "Lilith"
+};
+const itemDetailCache = new Map();
+let activeDetailItem = null;
+
+function openItemDetailModal(it) {
+  const modal = $("itemDetailModal");
+  if (!modal || !it) return;
+  activeDetailItem = it;
+  const isOwn = !state.ownedIds || state.ownedIds.has(it.id);
+  const isPose = Engine?.isPosed ? Engine.isPosed(it.id) : false;
+  const sb = (it.slot === "dreamweaver" && Engine?.getSpiritBonus) ? Engine.getSpiritBonus(it) : null;
+
+  $("idmSlot").textContent = it.slotVn || "Trang phục";
+  $("idmPoseBadge").classList.toggle("hidden", !isPose);
+  $("idmName").textContent = it.name || `#${it.id}`;
+  const img = $("idmImg");
+  img.dataset.fb = "0";
+  img.onerror = () => window.__nsttImgErr(img, it.id, 1);
+  img.src = fullUrl(it.id);
+  $("idmHearts").textContent = "♥".repeat(Math.min(6, Math.max(1, it.rarity || 3)));
+  $("idmMeta").textContent = `Mã #${it.id} · ${it.rarity || 0} sao${sb ? ` · ✨ Hồn +${fmt(sb.pts)} ${sb.vn}` : ""}`;
+
+  // 5 Attributes with authentic NSTT pastel colors + exact grade + raw game value
+  const attrsEl = $("idmAttrs");
+  attrsEl.innerHTML = "";
+  if (sb) {
+    const spb = document.createElement("div");
+    spb.className = "idm-attr-chip spirit-bonus-pill";
+    spb.innerHTML = `<span>✨ Kỹ năng Hồn</span><b>+${fmt(sb.pts)} ${sb.vn}</b>`;
+    attrsEl.appendChild(spb);
+  }
+  ATTRS.forEach((a, i) => {
+    if (!it.grades?.[i]) return;
+    const g = formatSubGrade(it.grades[i]);
+    const rv = Math.round(attrVal(it, i));
+    const chip = document.createElement("div");
+    chip.className = "idm-attr-chip";
+    chip.style.background = a.bg;
+    chip.style.color = a.color;
+    chip.innerHTML = `<span>${a.vn}</span><span class="grade-badge ${gradeBadgeClass(g)}">${g}</span><small>${fmt(rv)}đ</small>`;
+    attrsEl.appendChild(chip);
+  });
+
+  // Render local real tags immediately
+  const renderTags = (extraTags = []) => {
+    const localTags = (Engine?.getTags ? Engine.getTags(it.id) : null) || [];
+    const merged = [];
+    const seen = new Set();
+    for (const t of extraTags) { const s = String(t || "").trim(); if (s && !seen.has(s.toLowerCase())) { seen.add(s.toLowerCase()); merged.push(s); } }
+    for (const t of localTags) { const vn = ZH_TAG_TO_VN[t] || t; if (!seen.has(vn.toLowerCase())) { seen.add(vn.toLowerCase()); merged.push(vn); } }
+    $("idmTags").innerHTML = merged.length
+      ? merged.map((t) => `<span class="idm-tag-pill">🏷️ ${t}</span>`).join("")
+      : `<span class="muted" style="font-size:12px">Không có tag đặc biệt</span>`;
+  };
+  renderTags();
+
+  const ownBtn = $("btnIdmToggleOwn");
+  ownBtn.textContent = isOwn ? "✓ Đã nhận (Bấm để bỏ)" : "○ Chưa nhận (Bấm để thêm)";
+  ownBtn.onclick = () => {
+    if (!state.ownedIds) state.ownedIds = new Set(state.items.map((x) => x.id));
+    if (state.ownedIds.has(it.id)) state.ownedIds.delete(it.id); else state.ownedIds.add(it.id);
+    saveOwned(); updateWardrobeBadges(); renderBrowseGallery();
+    const nowOwn = state.ownedIds.has(it.id);
+    ownBtn.textContent = nowOwn ? "✓ Đã nhận (Bấm để bỏ)" : "○ Chưa nhận (Bấm để thêm)";
+    showToast(nowOwn ? `✓ Đã thêm "${it.name}" vào Tủ Đồ!` : `○ Đã gỡ "${it.name}" khỏi Tủ Đồ`);
+  };
+  $("btnIdmEquip").onclick = () => {
+    equipItem(it);
+    modal.classList.add("hidden");
+    switchView("dressing");
+  };
+  $("btnIdmCopy").onclick = () => copyText(it.name, "tên món");
+
+  $("idmDesc").textContent = "⏳ Đang tải mô tả & nguồn đồ...";
+  $("idmObtainSec").classList.add("hidden");
+  modal.classList.remove("hidden");
+
+  const applyApiDetail = (data) => {
+    if (!activeDetailItem || activeDetailItem.id !== it.id) return;
+    const dItem = data?.item || {};
+    $("idmDesc").textContent = dItem.description || "Chưa có mô tả chi tiết cho món đồ này.";
+    if (dItem.pose === true) $("idmPoseBadge").classList.remove("hidden");
+    const apiTags = Array.isArray(dItem.item_tags) ? dItem.item_tags.map((x) => x.name || x.tag_name || x).filter(Boolean) : [];
+    if (apiTags.length) renderTags(apiTags);
+    const lines = [];
+    if (dItem.suits?.name) lines.push(`👑 Bộ: ${dItem.suits.name}`);
+    if (Array.isArray(data?.obtain) && data.obtain.length) {
+      data.obtain.slice(0, 3).forEach((o) => { if (o.detail || o.name) lines.push(`• ${o.detail || o.name}`); });
+    }
+    if (lines.length) {
+      $("idmObtain").innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
+      $("idmObtainSec").classList.remove("hidden");
+    }
+  };
+
+  if (itemDetailCache.has(it.id)) {
+    applyApiDetail(itemDetailCache.get(it.id));
+  } else {
+    fetch(`https://annie-nikki.homes/api/items/${it.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j) { itemDetailCache.set(it.id, j); applyApiDetail(j); }
+        else if (activeDetailItem?.id === it.id) $("idmDesc").textContent = "Chưa có mô tả chi tiết (không kết nối được máy chủ tra cứu).";
+      })
+      .catch(() => {
+        if (activeDetailItem?.id === it.id) $("idmDesc").textContent = "Chưa có mô tả chi tiết (offline).";
+      });
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const m = $("itemDetailModal");
+  $("btnCloseItemDetail")?.addEventListener("click", () => m?.classList.add("hidden"));
+  m?.addEventListener("click", (e) => { if (e.target === m) m.classList.add("hidden"); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") m?.classList.add("hidden"); });
+});
 
 function saveOwned() {
   try {

@@ -719,6 +719,52 @@
     </div>
   </div>
 
+  <!-- ═══ MODAL CHI TIẾT MÓN ĐỒ TRONG TỦ ĐỒ (ẢNH HD · 5 THUỘC TÍNH · TAG · CHỮ MÔ TẢ) ═══ -->
+  <div id="itemDetailModal" class="modal-backdrop hidden">
+    <div class="modal-card item-detail-card">
+      <div class="modal-head">
+        <div>
+          <span class="slot-tag" id="idmSlot">Đầm</span>
+          <span id="idmPoseBadge" class="pose-tag hidden">🎭 Dáng ĐB (Bỏ Da)</span>
+          <h3 id="idmName" style="margin-top:4px">—</h3>
+        </div>
+        <button class="btn-icon-sm" id="btnCloseItemDetail" title="Đóng">✕</button>
+      </div>
+      <div class="idm-body">
+        <div class="idm-art-col">
+          <div class="idm-art-box">
+            <img id="idmImg" src="" alt="" />
+          </div>
+          <div class="idm-hearts" id="idmHearts">♥♥♥♥♥</div>
+          <div class="idm-id-line" id="idmMeta">#00000</div>
+        </div>
+        <div class="idm-info-col">
+          <div class="idm-sec">
+            <div class="idm-lbl">✨ Thuộc Tính</div>
+            <div id="idmAttrs" class="idm-attrs-grid"></div>
+          </div>
+          <div class="idm-sec">
+            <div class="idm-lbl">🏷️ Tag Trang Phục</div>
+            <div id="idmTags" class="idm-tags-wrap"></div>
+          </div>
+          <div class="idm-sec">
+            <div class="idm-lbl">📖 Mô Tả Trong Game</div>
+            <div id="idmDesc" class="idm-desc">Đang tải mô tả...</div>
+          </div>
+          <div class="idm-sec hidden" id="idmObtainSec">
+            <div class="idm-lbl">🎁 Cách Nhận &amp; Bộ</div>
+            <div id="idmObtain" class="idm-obtain"></div>
+          </div>
+          <div class="idm-actions">
+            <button id="btnIdmToggleOwn" class="btn-soft">✓ Đã nhận</button>
+            <button id="btnIdmEquip" class="btn-primary">👗 Mặc lên sân khấu</button>
+            <button id="btnIdmCopy" class="btn-soft">📋 Copy tên</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ═══ MODAL CÀI ĐẶT TỔNG HỢP (GOM TOÀN BỘ TÙY CHỈNH VÀO 1 CHỖ) ═══ -->
   <div id="settingsModal" class="modal-backdrop hidden">
     <div class="modal-card">
