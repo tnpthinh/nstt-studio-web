@@ -9,7 +9,7 @@
 
    ENGINE NÀY GIẢI QUYẾT BẰNG TOÁN HỌC, KHÔNG PHẢI HEURISTIC:
 
-     base     = K × Σ_i R_i        (K = 0.06824 — đo từ game thật)
+     base     = K × Σ_i R_i        (K = 0.0300 — đã chuẩn hoá theo game thật)
      est_i    = base × R_i / ΣR  =  K × R_i
      maxSkill = base + f1×est_k1 + f2×est_k2
               = K × ( Σ_i R_i + f1×R_k1 + f2×R_k2 )
@@ -113,7 +113,16 @@
   const CORE_ORDER = ["hair", "coat", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"];
   const HOLD_BOTH = "both_holding", HOLD_L = "left_holding", HOLD_R = "right_holding";
   const SKIN = "skin";
-  const VN_SCORE_SCALE = 0.0685;
+  /* HẰNG SỐ QUY ĐỔI ĐIỂM: 0.0300 = 3.00 / 100
+     Giải thích:
+       - Trọng số ải (w%) lưu dạng PHẦN TRĂM (VD simple=34, lively=100...).
+       - Game thật nhân với PHÂN SỐ (0.34, 1.00...).
+       - Đo trực tiếp trên 19 món của nikkicalc.com (ải 469):
+           điểm_món_thật = 3.00 × Σ(phân_số_ải × điểm_thô_thật)  (CV = 3.98%)
+       - Khi tính với w% thì: điểm = 3.00 × Σ(w%/100 × điểm_thô)
+                                   = 0.0300 × Σ(w% × điểm_thô).
+     (Bản trước dùng 0.0685 nên điểm hiển thị bị cao hơn game ~2.28 lần). */
+  const VN_SCORE_SCALE = 0.0300;
 
   /* ══════════════════════════════════════════════════════════════════════════
      ĐIỂM THẬT TỪNG MÓN (data/real_scores.json)

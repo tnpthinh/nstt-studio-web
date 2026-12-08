@@ -34,11 +34,14 @@ Skill **Mi Gió + Mỉm Cười** chỉ nhân vào **2 thuộc tính** có đi�
 
 ### Công thức (đơn giản hoá)
 ```
-base     = 0.0685 × Σ_i R_i
+base     = 0.0300 × Σ_i R_i
 maxSkill = base + f1×est_k1 + f2×est_k2
-         = 0.0685 × ( Σ_i R_i + f1×R_k1 + f2×R_k2 )
+         = 0.0300 × ( Σ_i R_i + f1×R_k1 + f2×R_k2 )
 ```
-Trong đó `R_i` là đóng góp thô của thuộc tính `i`, `f1`/`f2` là hệ số nhân của Mi Gió/Mỉm Cười, `k1`/`k2` là 2 thuộc tính được nhân.
+Trong đó `R_i` là đóng góp thô của thuộc tính `i` (đã nhân trọng số ải dạng **phần trăm**), `f1`/`f2` là hệ số nhân của Mi Gió/Mỉm Cười, `k1`/`k2` là 2 thuộc tính được nhân.
+
+> `0.0300 = 3.00 / 100`. Game thật dùng **phân số** (0.34, 1.00…) nên phải chia 100 khi trọng số ải lưu dạng phần trăm.
+> Hằng số `3.00` được đo **trực tiếp trên nikkicalc.com** (ải 469, 19 món khớp tên → K quanh 3.00, CV 3.98%).
 
 Vì `maxSkill` **tách rời theo từng món**, với mỗi cặp `(k1, k2)` và mỗi số phụ kiện `m`, bộ tối ưu = **mỗi ô chọn món mạnh nhất**. Duyệt hết mọi cặp × mọi `m` ⇒ **tối ưu toàn cục** (không phải heuristic).
 
@@ -91,15 +94,21 @@ hệ số gộp = (1 + charmPct) × (1 + smilePct) − 1
 
 Cộng đồng reverse-engineer game (repo công khai `larissa2022/nikki-calculator`, file `src/composables/useScoreEngine.js`) đã công bố **bảng điểm thô thật** cho từng nhóm đồ và 6 hạng (`完美++ / 完美+ / 完美 / 优秀 / 不错 / 一般`). Tôi dùng bảng đó làm "thước đo chuẩn" để **hiệu chuẩn chéo** công thức của app.
 
-**Kết quả đo** (chạy [`tools/_calibrate-real.cjs`](tools/_calibrate-real.cjs) trên 657 ải):
+> ⚠️ **ĐÍNH CHÍNH (bản README trước ghi sai).** Con số cũ `0,06824 ± 0,00026` **không phải phép đo độc lập**. Script `_calibrate-real.cjs` lấy `sim.baseScore` (đã nhân sẵn `0.0685`) chia cho `Σ(bảng_thật × w)` — mà `attrVal()` cũng đọc từ đúng bảng thật đó. Tử số và mẫu số **cùng một nguồn dữ liệu**, nên tỉ số luôn quay về `0.0685` (vòng lặp tròn). Độ lệch 0,38% chỉ là sai số làm tròn ⇒ **không chứng minh được điều gì**.
 
-| Chỉ số | Giá trị | Kết luận |
-|---|---|---|
-| Tỉ số `K = điểm_app / điểm_thô_thật` | **0,06824 ± 0,00026** | Cực kỳ ổn định |
-| Hệ số biến thiên (CV) | **0,38%** | ⇒ **Cấu trúc công thức ĐÚNG**, chỉ khác 1 hằng số tỉ lệ |
-| Hằng số dùng trong app | `0,0685` | Chênh với K đo được chỉ **0,38%** → giữ nguyên |
+**Kết quả đo THẬT** — so điểm hiển thị của nikkicalc.com với `Σ(phân_số_ải × điểm_thô)` trên **19 món khớp tên** của ải 469 ([`tools/_chk28.cjs`](tools/_chk28.cjs)):
 
-> Nói dễ hiểu: nếu công thức của app **sai cấu trúc** (ví dụ cộng sai thuộc tính, nhân sai chỗ), thì K sẽ **nhảy lung tung** giữa các ải. K chỉ dao động 0,38% quanh 1 giá trị ⇒ công thức tính đúng **hình dạng**, chỉ là "đơn vị đo" hơi khác bảng gốc một chút.
+| Chỉ số | Giá trị |
+|---|---|
+| `K = điểm_nikkicalc / Σ(phân_số × điểm_thô)` | **trung vị 3,0259 · trung bình 2,9999** |
+| Độ lệch chuẩn / biến thiên (CV) | 0,1194 / **3,98%** |
+| Khoảng giá trị | 2,787 → 3,224 |
+| **Hằng số đúng dùng trong app** | **`3,00 / 100 = 0,0300`** |
+| Hằng số CŨ (`0,0685`) | sai ⇒ điểm hiển thị **cao hơn game ~2,28 lần** |
+
+> Vì sao tin `K = 3.00`? Vì 19 món trải trên **9 nhóm đồ khác nhau** (tóc, áo khoác, áo, quần, phụ kiện chân, tất, giày, trang điểm, da) và 11 ô phụ kiện đều cho cùng một tỉ số, lại rơi đúng vào **số tròn 3.00** — dấu hiệu rất mạnh của một hằng số do game quy định.
+>
+> **Luật phạt phụ kiện** đã đối chiếu và **giữ nguyên**: `max(0.2, 1 − (n−3)×0.05)`. Đây chính là công thức trong `larissa2022/nikki-calculator → src/components/Calculator.vue`, khớp từng ký tự với `accPenaltyMult()` của app.
 
 ### 3. Bốn lỗi thật đã tìm ra và sửa
 

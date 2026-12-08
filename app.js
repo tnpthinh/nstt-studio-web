@@ -239,7 +239,11 @@ function stageAttrsToArray(obj) {
   return w;
 }
 
-const VN_SCORE_SCALE = 0.0685;
+/* HẰNG SỐ QUY ĐỔI ĐIỂM: 0.0300 = 3.00 / 100  (phải GIỐNG HỆT engine.js)
+   - Trọng số ải lưu dạng PHẦN TRĂM (simple=34, lively=100...) nên chia 100.
+   - Đo trực tiếp trên nikkicalc.com (ải 469, 19 món khớp): K = 3.00, CV = 3.98%.
+   - Trước đây dùng 0.0685 ⇒ điểm hiển thị cao hơn game thật ~2.28 lần. */
+const VN_SCORE_SCALE = 0.0300;
 
 /* ĐIỂM THẬT TỪNG MÓN: Engine.attrVal() trả điểm thô thật của món ở thuộc tính i
    (tra data/real_scores.json nếu có; không có thì fallback GRADE_VAL × slotW).
