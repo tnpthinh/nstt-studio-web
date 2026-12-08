@@ -2278,14 +2278,16 @@ function initUI() {
 async function boot() {
   initUI();
   try {
-    const [stRes, itRes, realRes, posedRes] = await Promise.all([
+    const [stRes, itRes, realRes, posedRes, spiritRes] = await Promise.all([
       fetch("data/stages_vn.json").then((r) => r.json()),
       fetch("data/items_vn.json").then((r) => r.json()),
       fetch("data/real_scores.json").then((r) => r.json()).catch(() => null),
-      fetch("data/posed_ids.json").then((r) => r.json()).catch(() => [])
+      fetch("data/posed_ids.json").then((r) => r.json()).catch(() => []),
+      fetch("data/spirit_bonuses.json").then((r) => r.json()).catch(() => null)
     ]);
     if (Engine.setRealScores && realRes) Engine.setRealScores(realRes);
     if (Engine.setPosedIds && posedRes) Engine.setPosedIds(posedRes);
+    if (Engine.setSpiritBonuses && spiritRes) Engine.setSpiritBonuses(spiritRes);
     state._rawStagesVn = stRes;
     state.stagesByServer.vn = parseStagesForServer(stRes, "vn");
     state.stages = state.stagesByServer.vn;

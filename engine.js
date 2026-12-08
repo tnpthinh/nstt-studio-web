@@ -145,6 +145,7 @@
   let REAL_TAGS = null;           /* Map id → [tag,...] */
   let REAL_META = null;
   let POSED_IDS = new Set();      /* Set id các món Dáng đặc biệt (mặc vào tự động bỏ ô Da!) */
+  let SPIRIT_BONUSES = null;      /* Map id → [attrIdx, pts] lấy trực tiếp từ dữ liệu game thật (164/164 Hồn!) */
 
   function setPosedIds(ids) {
     POSED_IDS = new Set(Array.isArray(ids) ? ids.map((x) => Number(x)) : []);
@@ -152,10 +153,28 @@
   }
   const isPosed = (id) => POSED_IDS.has(Number(id));
 
-  /* Hồn Đom Đóm (Dreamweaver / soul_soul) có kỹ năng CỘNG ĐIỂM RIÊNG vào 1 thuộc tính chính
-     chuẩn game NSTT: 5★: +1500 · 4★: +1200 · 3★: +800 · 2★: +500 · 1★: +200 khi khớp thuộc tính ải! */
+  function setSpiritBonuses(obj) {
+    const m = new Map();
+    if (obj && typeof obj === "object") {
+      for (const k of Object.keys(obj)) {
+        const v = obj[k];
+        if (Array.isArray(v) && v.length >= 2) m.set(Number(k), [Number(v[0]), Number(v[1])]);
+      }
+    }
+    SPIRIT_BONUSES = m;
+    return m.size;
+  }
+
+  /* Hồn Đom Đóm (Dreamweaver / soul_soul): tra đúng kỹ năng CỘNG ĐIỂM RIÊNG thật trong game
+     (data/spirit_bonuses.json — 164/164 món từ dữ liệu game: Thanh Lịch, Trong Sáng, Dễ Thương, Trưởng Thành, Gợi Cảm, Quý Phái...) */
   function getSpiritBonus(item) {
     if (!item || item.slot !== "dreamweaver") return null;
+    if (SPIRIT_BONUSES && SPIRIT_BONUSES.has(Number(item.id))) {
+      const [ai, pts] = SPIRIT_BONUSES.get(Number(item.id));
+      if (ai >= 0 && ai < 10 && pts > 0) {
+        return { attrIdx: ai, pts, vn: ATTRS[ai].vn, color: ATTRS[ai].color };
+      }
+    }
     let bestI = -1, bestV = -1;
     for (let i = 0; i < 10; i++) {
       const v = attrVal(item, i);
@@ -640,9 +659,9 @@
     getSlotMeta, accPenaltyMult, buildItem, buildIndex, stageAttrsToArray, scoreItem,
     skillFactors, computeTotals, assemble, applyCandidate, coreVariants, levelsToOpts,
     buildSlotRankings, optimizeExact, polishExact, verifyOneSwap, compareBaseVsSkill,
-    /* ── Điểm THẬT từng món (data/real_scores.json) · Dáng ĐB (posed_ids.json) · Hồn Đom Đóm ── */
+    /* ── Điểm THẬT từng món (data/real_scores.json) · Dáng ĐB (posed_ids.json) · Hồn Đom Đóm (spirit_bonuses.json) ── */
     setRealScores, hasRealScore, getRealScore, getTags, realStats,
-    setPosedIds, isPosed, getSpiritBonus,
+    setPosedIds, isPosed, setSpiritBonuses, getSpiritBonus,
     attrVal, itemAttrVals, REAL_PERM
   };
 });
