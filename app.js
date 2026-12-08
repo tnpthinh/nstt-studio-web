@@ -3,16 +3,16 @@
    ========================================================================== */
 
 const ATTRS = [
-  { key: "gorgeous", vn: "Quý Phái",     color: "#d97706", bg: "rgba(217,119,6,0.14)" },
-  { key: "simple",   vn: "Đơn Giản",     color: "#0284c7", bg: "rgba(2,132,199,0.14)" },
-  { key: "elegant",  vn: "Thanh Lịch",   color: "#7c3aed", bg: "rgba(124,58,237,0.14)" },
-  { key: "lively",   vn: "Năng Động",    color: "#ea580c", bg: "rgba(234,88,12,0.14)" },
-  { key: "mature",   vn: "Trưởng Thành", color: "#4f46e5", bg: "rgba(79,70,229,0.14)" },
-  { key: "cute",     vn: "Dễ Thương",    color: "#db2777", bg: "rgba(219,39,119,0.14)" },
-  { key: "sexy",     vn: "Gợi Cảm",      color: "#e11d48", bg: "rgba(225,29,72,0.14)" },
-  { key: "pure",     vn: "Trong Sáng",   color: "#059669", bg: "rgba(5,150,105,0.14)" },
-  { key: "warm",     vn: "Giữ Ấm",       color: "#b45309", bg: "rgba(180,83,9,0.14)" },
-  { key: "cool",     vn: "Mát Mẻ",       color: "#0891b2", bg: "rgba(8,145,178,0.14)" }
+  { key: "gorgeous", vn: "Quý Phái",     color: "#B5811E", bg: "#F9E5B4" },
+  { key: "simple",   vn: "Đơn Giản",     color: "#3A648F", bg: "#D4E6F7" },
+  { key: "elegant",  vn: "Thanh Lịch",   color: "#67529E", bg: "#E8E2FA" },
+  { key: "lively",   vn: "Năng Động",    color: "#AD7B14", bg: "#FEF0A3" },
+  { key: "mature",   vn: "Trưởng Thành", color: "#764380", bg: "#E5CEE8" },
+  { key: "cute",     vn: "Dễ Thương",    color: "#CF5B70", bg: "#FEE2E6" },
+  { key: "sexy",     vn: "Gợi Cảm",      color: "#6E4699", bg: "#D8C6EB" },
+  { key: "pure",     vn: "Trong Sáng",   color: "#388547", bg: "#DBF6DD" },
+  { key: "warm",     vn: "Giữ Ấm",       color: "#B55828", bg: "#FBD7C2" },
+  { key: "cool",     vn: "Mát Mẻ",       color: "#247A8A", bg: "#D2F3F8" }
 ];
 
 /* Bảng hạng — đã hiệu chuẩn với bảng điểm gốc thật của game (xem engine.js).

@@ -40,16 +40,16 @@
 
   /* ── 10 thuộc tính — THỨ TỰ PHẢI KHỚP cột grades trong items_vn.json ── */
   const ATTRS = [
-    { key: "gorgeous", vn: "Quý Phái",     color: "#d97706" },
-    { key: "simple",   vn: "Đơn Giản",     color: "#0284c7" },
-    { key: "elegant",  vn: "Thanh Lịch",   color: "#7c3aed" },
-    { key: "lively",   vn: "Năng Động",    color: "#ea580c" },
-    { key: "mature",   vn: "Trưởng Thành", color: "#4f46e5" },
-    { key: "cute",     vn: "Dễ Thương",    color: "#db2777" },
-    { key: "sexy",     vn: "Gợi Cảm",      color: "#e11d48" },
-    { key: "pure",     vn: "Trong Sáng",   color: "#059669" },
-    { key: "warm",     vn: "Giữ Ấm",       color: "#b45309" },
-    { key: "cool",     vn: "Mát Mẻ",       color: "#0891b2" }
+    { key: "gorgeous", vn: "Quý Phái",     color: "#B5811E" },
+    { key: "simple",   vn: "Đơn Giản",     color: "#3A648F" },
+    { key: "elegant",  vn: "Thanh Lịch",   color: "#67529E" },
+    { key: "lively",   vn: "Năng Động",    color: "#AD7B14" },
+    { key: "mature",   vn: "Trưởng Thành", color: "#764380" },
+    { key: "cute",     vn: "Dễ Thương",    color: "#CF5B70" },
+    { key: "sexy",     vn: "Gợi Cảm",      color: "#6E4699" },
+    { key: "pure",     vn: "Trong Sáng",   color: "#388547" },
+    { key: "warm",     vn: "Giữ Ấm",       color: "#B55828" },
+    { key: "cool",     vn: "Mát Mẻ",       color: "#247A8A" }
   ];
 
   /* ── BẢNG HẠNG ĐÃ HIỆU CHUẨN VỚI GAME THẬT ──────────────────────────────

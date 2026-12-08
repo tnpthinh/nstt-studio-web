@@ -1480,16 +1480,16 @@ body.dark .gw-card-name { color: #f8e8f0; }
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
 }
 /* Đúng 10 màu viên thuộc tính trong game NSTT */
-.gw-oval.a-gorgeous { background: #e3b55a; color: #fff; }
-.gw-oval.a-simple   { background: #c5d8eb; color: #3b5d82; }
-.gw-oval.a-elegant  { background: #e5e0f5; color: #655294; }
-.gw-oval.a-lively   { background: #fde385; color: #946918; }
-.gw-oval.a-mature   { background: #d8c2dc; color: #623a6b; }
-.gw-oval.a-cute     { background: #fde2e2; color: #c25c6a; }
-.gw-oval.a-sexy     { background: #a992c2; color: #fff; }
-.gw-oval.a-pure     { background: #dcf4dc; color: #418049; }
-.gw-oval.a-warm     { background: #f7d0b8; color: #994f26; }
-.gw-oval.a-cool     { background: #d2f1f5; color: #257380; }
+.gw-oval.a-gorgeous { background: #F9E5B4; color: #8C6014; }
+.gw-oval.a-simple   { background: #D4E6F7; color: #3A648F; }
+.gw-oval.a-elegant  { background: #E8E2FA; color: #67529E; }
+.gw-oval.a-lively   { background: #FEF0A3; color: #946914; }
+.gw-oval.a-mature   { background: #E5CEE8; color: #764380; }
+.gw-oval.a-cute     { background: #FEE2E6; color: #CF5B70; }
+.gw-oval.a-sexy     { background: #D8C6EB; color: #6E4699; }
+.gw-oval.a-pure     { background: #DBF6DD; color: #388547; }
+.gw-oval.a-warm     { background: #FBD7C2; color: #B55828; }
+.gw-oval.a-cool     { background: #D2F3F8; color: #247A8A; }
 
 .gw-card-foot { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
 .gw-own-pill {
