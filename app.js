@@ -683,8 +683,12 @@ function showPreview(item) {
   ATTRS.forEach((a, i) => {
     if (!item.grades[i]) return;
     const subG = formatSubGrade(item.grades[i], item.rarity || 4, top2Set.has(i));
+    const rawVal = attrVal(item, i);
+    const stageWeight = state.currentWeights ? (state.currentWeights[i] || 0) : 0;
+    const contrib = stageWeight > 0 ? Math.round(rawVal * stageWeight * VN_SCORE_SCALE) : 0;
     const sp = document.createElement("span"); sp.className = "attr-mini"; sp.style.color = a.color;
-    sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span>`;
+    sp.title = `Điểm thô: ${Math.round(rawVal)}đ | Trọng số ải: ${stageWeight}% | Đóng góp: +${fmt(contrib)}đ`;
+    sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span>${contrib > 0 ? ` <small style="opacity:0.85;font-weight:700">(+${fmt(contrib)})</small>` : ''}`;
     aw.appendChild(sp);
   });
   $("tabBtnAlts").textContent = `🔄 Top 20 [${item.slotVn}]`;
