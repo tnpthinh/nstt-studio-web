@@ -150,7 +150,7 @@ window.__nsttImgErr = (img, id, isFull) => {
 const I18N = {
   vi: {
     attrs: ["Quý Phái","Đơn Giản","Thanh Lịch","Năng Động","Trưởng Thành","Dễ Thương","Gợi Cảm","Trong Sáng","Giữ Ấm","Mát Mẻ"],
-    nav: { home:"Trang Chủ", dressing:"Phối Đồ", skills:"Kỹ Năng", custom:"Tự Nhập", arena17:"17 Thi Đấu", events:"Sự Kiện", wardrobe:"Kho Đồ" },
+    nav: { home:"Trang Chủ", dressing:"Phối Đồ", skills:"Kỹ Năng", custom:"Tự Nhập", arena17:"Bảng Điểm", events:"Sự Kiện", wardrobe:"Tủ Đồ" },
     cats: { all:"Tất cả", hair:"Tóc", dress:"Đầm", coat:"Khoác", top:"Áo", bottom:"Quần", hosiery:"Vớ", shoes:"Giày", accessory:"T.sức", makeup:"Mặt", spirit:"Hồn" },
     tabs: { outfit:"Đang mặc", alts:"Thay thế", suits:"✨ Bộ", search:"🔍 Tìm" },
     btns: { bg:"🖼️ Đổi nền", opt:"✨ Tối ưu", clear:"🧹 Tháo", skills:"Kỹ năng & Da ▸", base:"Điểm Gốc", searchStage:"Tìm 3.044 ải VN...", searchItem:"Nhập tên quần áo hoặc tên bộ..." }
