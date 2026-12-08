@@ -1508,16 +1508,16 @@ body.dark .gw-card-name { color: #f8e8f0; }
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
 }
 /* Đúng 10 màu viên thuộc tính trong game NSTT */
-.gw-oval.a-gorgeous { background: #E8B858; color: #FFFFFF; }
-.gw-oval.a-simple   { background: #D5E3EE; color: #4C667E; }
-.gw-oval.a-elegant  { background: #EEEBFF; color: #7E6BA8; }
-.gw-oval.a-lively   { background: #FDE373; color: #B87E1A; }
-.gw-oval.a-mature   { background: #DF6A78; color: #FFFFFF; }
-.gw-oval.a-cute     { background: #FDE7E8; color: #D66D7A; }
-.gw-oval.a-sexy     { background: #9F90BE; color: #FFFFFF; }
-.gw-oval.a-pure     { background: #DFF6DE; color: #529659; }
-.gw-oval.a-warm     { background: #F4C8A8; color: #9E5328; }
-.gw-oval.a-cool     { background: #C6EEF4; color: #2A7D8C; }
+.gw-oval.a-gorgeous { background: #EEB464; color: #FFFFFF; }
+.gw-oval.a-simple   { background: #E3EBF0; color: #546C80; }
+.gw-oval.a-elegant  { background: #F5F3FF; color: #8878B5; }
+.gw-oval.a-lively   { background: #FFE683; color: #C4861C; }
+.gw-oval.a-mature   { background: #E87584; color: #FFFFFF; }
+.gw-oval.a-cute     { background: #FFE4E0; color: #DB787E; }
+.gw-oval.a-sexy     { background: #AEA7CD; color: #FFFFFF; }
+.gw-oval.a-pure     { background: #EDF9E8; color: #5C9E62; }
+.gw-oval.a-warm     { background: #FAD4B8; color: #A85E32; }
+.gw-oval.a-cool     { background: #D2F3F7; color: #3A8A96; }
 
 .gw-card-foot { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
 .gw-own-pill {
@@ -1825,10 +1825,26 @@ body.dark .item-row:hover { box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45); }
 /* ==========================================================================
    v18.1 AUTHENTIC NSTT IN-GAME 1:1 MATCH (Typography · Double-Ring Ovals · Warm Cocoa Ink)
    ========================================================================== */
+/* ==========================================================================
+   v18.2 PIXEL-SAMPLED NSTT IN-GAME PALETTE (Warm Coral-Peach & Milk-Ivory — Screenshot_20261209-012325.png)
+   ========================================================================== */
 :root {
-  --ink: #5E423F;
-  --muted: #8E706C;
+  --bg: #FDF6F3;
+  --bg2: #F5E8E5;
+  --panel: rgba(255, 253, 250, 0.94);
+  --panel2: #FFFEF9;
+  --ink: #664946;
+  --muted: #9B7D79;
+  --accent: #F27D89;
+  --accent-deep: #DF6474;
+  --gold: #D49B46;
+  --emerald: #6BB387;
+  --line: #E2CACE;
+  --line-gold: #E8CAA0;
+  --ribbon-bg: linear-gradient(180deg, #FDF3F1 0%, #F7E5E3 100%);
 }
+.gw-prog-fill { background: linear-gradient(90deg, #FF6D6F, #FF8E8F) !important; }
+.gw-prog-pct  { background: #7BB892 !important; color: #FFFFFF !important; border-radius: 99px; padding: 1px 8px; }
 /* Real NSTT game uses clean soft sans-serif everywhere — NO Playfair serif! */
 h1, h2, h3, .brand-name, .stage-ribbon-title, .sf-val, .gt-title {
   font-family: 'Be Vietnam Pro', 'Nunito', system-ui, sans-serif !important;

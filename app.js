@@ -3,16 +3,16 @@
    ========================================================================== */
 
 const ATTRS = [
-  { key: "gorgeous", vn: "Quý Phái",     color: "#FFFFFF", textColor: "#B38022", bg: "#E8B858" },
-  { key: "simple",   vn: "Đơn Giản",     color: "#4C667E", textColor: "#4C667E", bg: "#D5E3EE" },
-  { key: "elegant",  vn: "Thanh Lịch",   color: "#7E6BA8", textColor: "#7E6BA8", bg: "#EEEBFF" },
-  { key: "lively",   vn: "Năng Động",    color: "#B87E1A", textColor: "#B87E1A", bg: "#FDE373" },
-  { key: "mature",   vn: "Trưởng Thành", color: "#FFFFFF", textColor: "#C95262", bg: "#DF6A78" },
-  { key: "cute",     vn: "Dễ Thương",    color: "#D66D7A", textColor: "#D66D7A", bg: "#FDE7E8" },
-  { key: "sexy",     vn: "Gợi Cảm",      color: "#FFFFFF", textColor: "#7E6BA6", bg: "#9F90BE" },
-  { key: "pure",     vn: "Trong Sáng",   color: "#529659", textColor: "#529659", bg: "#DFF6DE" },
-  { key: "warm",     vn: "Giữ Ấm",       color: "#9E5328", textColor: "#9E5328", bg: "#F4C8A8" },
-  { key: "cool",     vn: "Mát Mẻ",       color: "#2A7D8C", textColor: "#2A7D8C", bg: "#C6EEF4" }
+  { key: "gorgeous", vn: "Quý Phái",     color: "#FFFFFF", textColor: "#C48A34", bg: "#EEB464" },
+  { key: "simple",   vn: "Đơn Giản",     color: "#546C80", textColor: "#546C80", bg: "#E3EBF0" },
+  { key: "elegant",  vn: "Thanh Lịch",   color: "#8878B5", textColor: "#8878B5", bg: "#F5F3FF" },
+  { key: "lively",   vn: "Năng Động",    color: "#C4861C", textColor: "#C4861C", bg: "#FFE683" },
+  { key: "mature",   vn: "Trưởng Thành", color: "#FFFFFF", textColor: "#D65E6E", bg: "#E87584" },
+  { key: "cute",     vn: "Dễ Thương",    color: "#DB787E", textColor: "#DB787E", bg: "#FFE4E0" },
+  { key: "sexy",     vn: "Gợi Cảm",      color: "#FFFFFF", textColor: "#857BA8", bg: "#AEA7CD" },
+  { key: "pure",     vn: "Trong Sáng",   color: "#5C9E62", textColor: "#5C9E62", bg: "#EDF9E8" },
+  { key: "warm",     vn: "Giữ Ấm",       color: "#A85E32", textColor: "#A85E32", bg: "#FAD4B8" },
+  { key: "cool",     vn: "Mát Mẻ",       color: "#3A8A96", textColor: "#3A8A96", bg: "#D2F3F7" }
 ];
 
 /* Bảng hạng — đã hiệu chuẩn với bảng điểm gốc thật của game (xem engine.js).
