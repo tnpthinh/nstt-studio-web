@@ -33,6 +33,7 @@
           <button class="nav-item" data-view="arena17">Bảng Điểm</button>
           <button class="nav-item" data-view="events">Sự Kiện</button>
           <button class="nav-item" data-view="wardrobe">Tủ Đồ</button>
+          <button class="nav-item" data-view="compare">So Sánh</button>
         </nav>
       </div>
 
@@ -757,11 +758,45 @@
                     <button id="btnGwdToggleOwn" class="btn-soft full">✓ Đã nhận</button>
                     <div style="display:flex;gap:6px">
                       <button id="btnGwdEquip" class="btn-primary" style="flex:1">👗 Mặc lên sân khấu</button>
+                      <button id="btnGwdCompare" class="btn-soft" title="Đưa vào mục So Sánh">⚖️</button>
                       <button id="btnGwdCopy" class="btn-soft" title="Copy tên món">📋</button>
                     </div>
                   </div>
                 </div>
               </aside>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══════════ MỤC 7: SO SÁNH 2 MÓN ĐỒ CHI TIẾT (ẢNH · 10 THUỘC TÍNH · TAG · ĐIỂM ẢI) ══════════ -->
+        <section id="view-compare" class="view">
+          <div class="clean-card">
+            <div class="card-head-row">
+              <div>
+                <div class="eyebrow">SO SÁNH TRANG PHỤC · 31.710 MÓN</div>
+                <h2 class="sec-title">⚖️ So Sánh 2 Món Đồ</h2>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <span class="muted" id="lblCmpStageHint" style="font-size:12px">Đang so theo ải hiện tại</span>
+                <button id="btnCmpSwap" class="btn-soft sm-btn">🔄 Đổi A ↔ B</button>
+              </div>
+            </div>
+
+            <div class="cmp-pick-grid">
+              <div class="cmp-picker">
+                <label class="idm-lbl">🌸 Món A</label>
+                <input type="text" id="txtCmpA" class="clean-input" placeholder="Gõ tên hoặc mã #id món A (VD: Mây Hồng, 20854)..." autocomplete="off" />
+                <div id="ddCmpA" class="cmp-dropdown hidden"></div>
+              </div>
+              <div class="cmp-picker">
+                <label class="idm-lbl">✨ Món B</label>
+                <input type="text" id="txtCmpB" class="clean-input" placeholder="Gõ tên hoặc mã #id món B để so sánh..." autocomplete="off" />
+                <div id="ddCmpB" class="cmp-dropdown hidden"></div>
+              </div>
+            </div>
+
+            <div id="cmpResultWrap" class="cmp-result-wrap">
+              <div class="muted" style="text-align:center;padding:28px 12px">Chọn <b>Món A</b> và <b>Món B</b> ở trên (hoặc bấm nút <b>⚖️</b> trong Tủ Đồ) để so sánh chi tiết ảnh, 10 thuộc tính, điểm thô, tag &amp; chênh lệch trên ải!</div>
             </div>
           </div>
         </section>

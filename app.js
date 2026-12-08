@@ -167,21 +167,21 @@ window.__nsttImgErr = (img, id, isFull) => {
 const I18N = {
   vi: {
     attrs: ["Quý Phái","Đơn Giản","Thanh Lịch","Năng Động","Trưởng Thành","Dễ Thương","Gợi Cảm","Trong Sáng","Giữ Ấm","Mát Mẻ"],
-    nav: { home:"Trang Chủ", dressing:"Phối Đồ", skills:"Kỹ Năng", custom:"Tự Nhập", arena17:"Bảng Điểm", events:"Sự Kiện", wardrobe:"Tủ Đồ" },
+    nav: { home:"Trang Chủ", dressing:"Phối Đồ", skills:"Kỹ Năng", custom:"Tự Nhập", arena17:"Bảng Điểm", events:"Sự Kiện", wardrobe:"Tủ Đồ", compare:"So Sánh" },
     cats: { all:"Tất cả", hair:"Tóc", dress:"Đầm", coat:"Khoác", top:"Áo", bottom:"Quần", hosiery:"Vớ", shoes:"Giày", accessory:"T.sức", makeup:"Mặt", spirit:"Hồn" },
     tabs: { outfit:"Đang mặc", alts:"Thay thế", suits:"✨ Bộ", search:"🔍 Tìm" },
     btns: { bg:"🖼️ Đổi nền", opt:"✨ Tối ưu", clear:"🧹 Tháo", skills:"Kỹ năng & Da ▸", base:"Điểm Gốc", searchStage:"Tìm 3.044 ải VN...", searchItem:"Nhập tên quần áo hoặc tên bộ..." }
   },
   en: {
     attrs: ["Gorgeous","Simple","Elegant","Lively","Mature","Cute","Sexy","Pure","Warm","Cool"],
-    nav: { home:"Home", dressing:"Dress Up", skills:"Skills", custom:"Custom", arena17:"17 Arena", events:"Events", wardrobe:"Wardrobe" },
+    nav: { home:"Home", dressing:"Dress Up", skills:"Skills", custom:"Custom", arena17:"17 Arena", events:"Events", wardrobe:"Wardrobe", compare:"Compare" },
     cats: { all:"All", hair:"Hair", dress:"Dress", coat:"Coat", top:"Top", bottom:"Bottom", hosiery:"Hosiery", shoes:"Shoes", accessory:"Acc", makeup:"Makeup", spirit:"Spirit" },
     tabs: { outfit:"Worn", alts:"Top 20", suits:"✨ Suits", search:"🔍 Search" },
     btns: { bg:"🖼️ BG", opt:"✨ Best", clear:"🧹 Clear", skills:"Skills & Skin ▸", base:"Base Score", searchStage:"Search 3,044 stages...", searchItem:"Search item or suit name..." }
   },
   zh: {
     attrs: ["华丽","简约","优雅","活泼","成熟","可爱","性感","清纯","保暖","清凉"],
-    nav: { home:"主页", dressing:"换装", skills:"技能", custom:"自定义", arena17:"搭配赛", events:"活动", wardrobe:"衣柜" },
+    nav: { home:"主页", dressing:"换装", skills:"技能", custom:"自定义", arena17:"搭配赛", events:"活动", wardrobe:"衣柜", compare:"对比" },
     cats: { all:"全部", hair:"发型", dress:"连衣裙", coat:"外套", top:"上衣", bottom:"下装", hosiery:"袜子", shoes:"鞋子", accessory:"饰品", makeup:"妆容", spirit:"萤光" },
     tabs: { outfit:"已穿", alts:"替换", suits:"✨ 套装", search:"🔍 搜索" },
     btns: { bg:"🖼️ 换背景", opt:"✨ 最优", clear:"🧹 卸下", skills:"技能与肤色 ▸", base:"基础分", searchStage:"搜索 3,044 关卡...", searchItem:"输入服装或套装名称..." }
@@ -1627,6 +1627,7 @@ function showWardrobeDetail(it) {
     showToast(nowOwn ? `✓ Đã thêm "${it.name}" vào Tủ Đồ!` : `○ Đã bỏ "${it.name}" khỏi Tủ Đồ`);
   };
   $("btnGwdEquip").onclick = () => { equipItem(it); switchView("dressing"); };
+  if ($("btnGwdCompare")) $("btnGwdCompare").onclick = () => sendToCompare(it);
   $("btnGwdCopy").onclick = () => copyText(it.name, "tên món");
 
   $("gwdDesc").textContent = "⏳ Đang tải mô tả...";
@@ -1868,7 +1869,149 @@ function switchView(name) {
   if (name === "arena17") renderArena17();
   if (name === "events") renderEventsView();
   if (name === "wardrobe") renderBrowseGallery();
+  if (name === "compare") renderCompareView();
 }
+
+/* ═══ MỤC 7: SO SÁNH 2 MÓN ĐỒ (31.710 MÓN · ẢNH HD · 10 THUỘC TÍNH · ĐIỂM ẢI · TAG) ═══ */
+let cmpItemA = null;
+let cmpItemB = null;
+
+function sendToCompare(it) {
+  if (!it) return;
+  if (!cmpItemA || (cmpItemA && cmpItemB)) {
+    cmpItemA = it;
+    if ($("txtCmpA")) $("txtCmpA").value = `${it.name} (#${it.id})`;
+  } else {
+    cmpItemB = it;
+    if ($("txtCmpB")) $("txtCmpB").value = `${it.name} (#${it.id})`;
+  }
+  switchView("compare");
+  renderCompareView();
+  showToast(`⚖️ Đã đưa "${it.name}" vào bảng So Sánh!`);
+}
+
+function searchItemsForCompare(q) {
+  const qNorm = normalizeVi((q || "").trim());
+  if (!qNorm) return [];
+  const res = [];
+  for (const it of state.items) {
+    if (normalizeVi(it.name).includes(qNorm) || String(it.id).includes(qNorm)) {
+      res.push(it);
+      if (res.length >= 20) break;
+    }
+  }
+  return res;
+}
+
+function bindComparePicker(inputId, ddId, side) {
+  const inp = $(inputId), dd = $(ddId);
+  if (!inp || !dd) return;
+  const run = debounce(() => {
+    const hits = searchItemsForCompare(inp.value);
+    if (!hits.length) { dd.classList.add("hidden"); dd.innerHTML = ""; return; }
+    dd.innerHTML = hits.map((it) => {
+      const pTag = Engine?.isPosed?.(it.id) ? `<span class="pose-tag">🎭 Dáng ĐB</span>` : "";
+      return `<div class="cmp-dd-item" data-id="${it.id}">
+        <img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" alt="" />
+        <div class="cmp-dd-meta"><b>${esc(it.name)}</b>${pTag}<small>${it.slotVn} · #${it.id} · ${"♥".repeat(Math.min(6, it.rarity || 3))}</small></div>
+      </div>`;
+    }).join("");
+    dd.classList.remove("hidden");
+    dd.querySelectorAll(".cmp-dd-item").forEach((el) => {
+      el.addEventListener("click", () => {
+        const picked = state.itemsById?.get(Number(el.dataset.id));
+        if (!picked) return;
+        if (side === "A") cmpItemA = picked; else cmpItemB = picked;
+        inp.value = `${picked.name} (#${picked.id})`;
+        dd.classList.add("hidden");
+        renderCompareView();
+      });
+    });
+  }, 80);
+  inp.addEventListener("input", run);
+  inp.addEventListener("focus", run);
+  document.addEventListener("click", (e) => { if (!e.target.closest(".cmp-picker")) dd.classList.add("hidden"); });
+}
+
+function renderCompareView() {
+  const wrap = $("cmpResultWrap");
+  if (!wrap) return;
+  if ($("lblCmpStageHint")) {
+    $("lblCmpStageHint").textContent = state.currentStage ? `Ải: ${state.currentStage.name}` : "Đang so theo trọng số hiện tại";
+  }
+  if (!cmpItemA && !cmpItemB) return;
+
+  const w10 = state.currentWeights || [];
+  const scA = cmpItemA ? scoreItem(cmpItemA, w10) : 0;
+  const scB = cmpItemB ? scoreItem(cmpItemB, w10) : 0;
+  const diff = scA - scB;
+
+  const cardHtml = (it, label, sc, isWinner) => {
+    if (!it) return `<div class="cmp-card empty"><div class="muted">Chưa chọn ${label}</div></div>`;
+    const isPose = Engine?.isPosed?.(it.id);
+    const sb = (it.slot === "dreamweaver" && Engine?.getSpiritBonus) ? Engine.getSpiritBonus(it) : null;
+    const tags = ((Engine?.getTags ? Engine.getTags(it.id) : null) || []).map((t) => ZH_TAG_TO_VN[t] || t);
+    return `<div class="cmp-card${isWinner ? " winner" : ""}">
+      <div class="cmp-card-top">
+        <span class="slot-tag">${esc(it.slotVn)}</span>
+        ${isPose ? `<span class="pose-tag">🎭 Dáng ĐB (Bỏ Da)</span>` : `<span class="muted" style="font-size:11px">👗 Dáng thường</span>`}
+      </div>
+      <div class="cmp-art"><img src="${fullUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},1)" alt="" /></div>
+      <h3 class="cmp-title">${esc(it.name)}</h3>
+      <div class="gwd-hearts">${"♥".repeat(Math.min(6, Math.max(1, it.rarity || 3)))}</div>
+      <div class="muted" style="font-size:11.5px;text-align:center">#${it.id}${sb ? ` · ✨ Hồn +${fmt(sb.pts)} ${sb.vn}` : ""}</div>
+      <div class="cmp-stage-score">${fmt(sc)}<span>đ trên ải</span></div>
+      <div class="idm-tags-wrap" style="justify-content:center;margin-top:6px">${tags.length ? tags.map((t) => `<span class="idm-tag-pill">🏷️ ${esc(t)}</span>`).join("") : `<span class="muted" style="font-size:11px">Không tag</span>`}</div>
+    </div>`;
+  };
+
+  let verdictHtml = "";
+  if (cmpItemA && cmpItemB) {
+    if (diff > 0) verdictHtml = `<div class="cmp-verdict win-a">🏆 <b>${esc(cmpItemA.name)}</b> mạnh hơn <b class="delta-pos">+${fmt(diff)}đ</b> trên ải hiện tại!</div>`;
+    else if (diff < 0) verdictHtml = `<div class="cmp-verdict win-b">🏆 <b>${esc(cmpItemB.name)}</b> mạnh hơn <b class="delta-pos">+${fmt(Math.abs(diff))}đ</b> trên ải hiện tại!</div>`;
+    else verdictHtml = `<div class="cmp-verdict">⚖️ Hai món <b>bằng điểm nhau</b> (${fmt(scA)}đ) trên ải hiện tại!</div>`;
+  }
+
+  // Attribute-by-attribute diff table
+  const rowsHtml = ATTRS.map((a, i) => {
+    const gA = cmpItemA?.grades?.[i] ? formatSubGrade(cmpItemA.grades[i]) : "";
+    const gB = cmpItemB?.grades?.[i] ? formatSubGrade(cmpItemB.grades[i]) : "";
+    if (!gA && !gB) return "";
+    const vA = cmpItemA ? Math.round(attrVal(cmpItemA, i)) : 0;
+    const vB = cmpItemB ? Math.round(attrVal(cmpItemB, i)) : 0;
+    const d = vA - vB;
+    const dHtml = (cmpItemA && cmpItemB) ? (d > 0 ? `<span class="delta-pos">+${fmt(d)}</span>` : d < 0 ? `<span class="delta-neg">-${fmt(Math.abs(d))}</span>` : `<span class="delta-zero">0</span>`) : "";
+    const isStageAttr = (w10[i] || 0) > 0;
+    return `<div class="cmp-row${isStageAttr ? " stage-hit" : ""}">
+      <div class="cmp-cell left${vA > vB && cmpItemB ? " best" : ""}">${gA ? `<span class="grade-badge ${gradeBadgeClass(gA)}">${gA}</span> <b>${fmt(vA)}</b>` : `<span class="muted">—</span>`}</div>
+      <div class="cmp-mid"><span class="attr-gem" style="background:${a.bg};color:${a.color}">${a.vn}${isStageAttr ? ` ${w10[i]}%` : ""}</span>${dHtml}</div>
+      <div class="cmp-cell right${vB > vA && cmpItemA ? " best" : ""}">${gB ? `<b>${fmt(vB)}</b> <span class="grade-badge ${gradeBadgeClass(gB)}">${gB}</span>` : `<span class="muted">—</span>`}</div>
+    </div>`;
+  }).join("");
+
+  wrap.innerHTML = `
+    ${verdictHtml}
+    <div class="cmp-cards-pair">
+      ${cardHtml(cmpItemA, "Món A", scA, cmpItemA && cmpItemB && diff > 0)}
+      ${cardHtml(cmpItemB, "Món B", scB, cmpItemA && cmpItemB && diff < 0)}
+    </div>
+    <div class="cmp-table">
+      <div class="idm-lbl" style="margin-bottom:8px">📊 So Sánh Chi Tiết Từng Thuộc Tính (Điểm Thô Thật)</div>
+      ${rowsHtml || `<div class="muted">Chọn đủ 2 món để xem bảng so sánh thuộc tính.</div>`}
+    </div>
+  `;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  bindComparePicker("txtCmpA", "ddCmpA", "A");
+  bindComparePicker("txtCmpB", "ddCmpB", "B");
+  $("btnCmpSwap")?.addEventListener("click", () => {
+    const tmp = cmpItemA; cmpItemA = cmpItemB; cmpItemB = tmp;
+    if ($("txtCmpA")) $("txtCmpA").value = cmpItemA ? `${cmpItemA.name} (#${cmpItemA.id})` : "";
+    if ($("txtCmpB")) $("txtCmpB").value = cmpItemB ? `${cmpItemB.name} (#${cmpItemB.id})` : "";
+    renderCompareView();
+  });
+});
 
 function initUI() {
   for (let lv = 9; lv >= 0; lv--) {
