@@ -905,6 +905,18 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
   const poseTagHtml = isPoseItem ? `<span class="pose-tag" title="Dáng đặc biệt — mặc vào sẽ tự bỏ ô Da">🎭 Dáng ĐB</span>` : "";
   const sb = (it.slot === "dreamweaver" && Engine?.getSpiritBonus) ? Engine.getSpiritBonus(it) : null;
   const sbHtml = sb ? `<span class="spirit-mini-tag ${(state.currentWeights?.[sb.attrIdx] || 0) > 0 ? "on" : "off"}" title="Cộng điểm riêng Hồn Đom Đóm">✨+${fmt(sb.pts)} ${sb.vn}</span>` : "";
+  const rawTags = (Engine?.getTags ? Engine.getTags(it.id) : null) || [];
+  const stTags = state.currentStage?.stageTags || null;
+  const itemTagsHtml = rawTags.length ? rawTags.slice(0, 2).map((zh) => {
+    const lbl = formatTagLabel(zh);
+    let hit = false;
+    if (stTags && Engine?.STAGE_TAG_MAP) {
+      for (const tid of Object.keys(stTags)) {
+        if (Engine.STAGE_TAG_MAP[String(tid)]?.zh?.includes(zh)) { hit = true; break; }
+      }
+    }
+    return `<span class="item-mini-tag${hit ? " hit" : ""}">🏷️${esc(lbl)}</span>`;
+  }).join("") : "";
   const netDelta = showPts ? calcNetScoreDelta(it, isEq) : 0;
   const deltaHtml = showPts ? formatDeltaBadge(netDelta) : "";
 
@@ -912,7 +924,7 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
     <div class="thumb"><img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" loading="lazy" alt="" /></div>
     <div class="row-meta">
       <div class="row-name">${own}${it.name}${poseTagHtml}${isSkillSwap ? '<span class="skill-swap-tag">Skill</span>' : ''}</div>
-      <div class="row-sub">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn} · #${it.id}${gradeHtml}${sbHtml}</div>
+      <div class="row-sub">${rankIdx >= 0 ? "#" + (rankIdx + 1) + " · " : ""}${it.slotVn} · #${it.id}${gradeHtml}${sbHtml}${itemTagsHtml}</div>
     </div>
     <div class="row-right">
       ${showPts ? `<div class="score-col"><span class="score-tag">${fmt(it.score)}</span>${deltaHtml}</div>` : ''}
@@ -1556,6 +1568,8 @@ function renderBrowseGallery() {
     const top2 = ATTRS.map((a, i) => ({ a, g: it.grades[i], v: attrVal(it, i) }))
       .filter((x) => x.v > 0).sort((x, y) => y.v - x.v).slice(0, 2);
     const ovalsHtml = top2.map((x) => `<span class="gw-oval a-${x.a.key}">${x.a.vn}</span>`).join("");
+    const cardTags = ((Engine?.getTags ? Engine.getTags(it.id) : null) || []).slice(0, 2);
+    const cardTagsHtml = cardTags.length ? `<div class="gw-card-tags">${cardTags.map((zh) => `<span class="item-mini-tag">🏷️${esc(formatTagLabel(zh))}</span>`).join("")}</div>` : "";
 
     const c = document.createElement("div");
     c.className = "gw-card" + (isOwn ? " owned" : " unowned") + (activeDetailItem?.id === it.id ? " selected" : "");
@@ -1576,6 +1590,7 @@ function renderBrowseGallery() {
         </div>
         <div class="gw-card-right">
           <div class="gw-attr-row">${ovalsHtml}</div>
+          ${cardTagsHtml}
           <div class="gw-card-foot">
             <span>${it.slotVn}</span>
             <span class="gw-own-pill ${isOwn ? "yes" : "no"}">${isOwn ? "✓ Đã nhận" : "○ Chưa nhận"}</span>
@@ -1604,19 +1619,40 @@ function renderBrowseGallery() {
   grid.appendChild(frag);
 }
 
+/* 44/44 Tag chuẩn chính thức trong game NSTT (VN / EN / CN) */
 const ZH_TAG_TO_VN = {
-  "中式古典": "Cổ Trang", "中式现代": "Trung Hoa Hiện Đại", "欧式古典": "Âu Cổ", "洛丽塔": "Lolita",
-  "哥特风": "Gothic", "未来系": "Tương Lai", "童话系": "Cổ Tích", "动物系": "Động Vật",
-  "女神系": "Nữ Thần", "森女系列": "Mori Girl", "侠客联盟": "Hiệp Khách", "现代流行": "Hiện Đại",
-  "民族风": "Dân Tộc", "和风": "Nhật Bản", "英伦": "Anh Quốc", "轻熟风": "Công Sở",
-  "乐队风": "Rock / Ban Nhạc", "潮酷风": "Cá Tính", "中性风": "Trung Tính", "运动系": "Thể Thao",
-  "冬装": "Mùa Đông", "碎花": "Hoa Nhí", "异域风": "Dị Vực", "晚礼服": "Dạ Hội",
-  "学院系": "Học Đường", "防晒": "Đi Biển / Chống Nắng", "医务使者": "Y Tá", "女仆装": "Hầu Gái",
-  "军装": "Quân Trang", "舞者": "Vũ Công", "泳装": "Áo Tắm", "睡衣": "Đồ Ngủ",
-  "婚纱": "Áo Cưới", "旗袍": "Sườn Xám", "波西米亚": "Bohemian", "原宿系": "Harajuku",
-  "雨具": "Đồ Mưa", "小动物": "Thú Cưng", "围裙": "Tạp Dề", "牛仔布": "Jeans / Denim",
-  "摇滚风": "Rock", "废墟孤岛": "Phế Tích", "苹果联邦": "Apple", "莉莉斯": "Lilith"
+  "运动系": "Vận động", "现代流行": "Pop", "pop": "Pop", "居家服": "Ở nhà",
+  "中式古典": "Cổ điển", "中国风": "Cổ điển", "轻熟风": "Văn phòng", "学院系": "Học đường",
+  "中性风": "Cổ xưa", "童话系": "Cổ tích", "欧式古典": "Âu cổ", "工装风": "Jeans",
+  "睡衣": "Đồ ngủ", "舞者": "Dance", "英伦": "Anh quốc", "乐队风": "Rock",
+  "森女系列": "Vintage", "女神系": "Nữ thần", "沐浴": "Tắm", "动物系": "Động vật",
+  "雨季装备": "Mưa", "泳装": "Đồ bơi", "碎花": "Nền hoa", "防晒": "Chống nắng",
+  "围裙": "Tạp dề", "医务使者": "Y tế", "晚礼服": "Dạ Hội", "兔女郎": "Nàng Thỏ",
+  "哥特风": "Gothic", "大小姐": "Tiểu Thư", "女仆装": "Maid", "冬装": "Đông",
+  "波西米亚": "Bohemian", "侠客联盟": "Hiệp khách", "中式现代": "Hiện đại", "现代中国风": "Hiện đại",
+  "和风": "Nhật", "洛丽塔": "Lolita", "婚纱": "Áo cưới", "民国服饰": "Cận đại",
+  "旗袍": "Sườn Xám", "异域风": "Ấn Độ", "民族风": "Dân tộc", "军装": "Quân phục",
+  "航海风": "Thủy thủ", "未来系": "Tương lai", "潮酷风": "Trào lưu"
 };
+const ZH_TAG_TO_EN = {
+  "运动系": "Sports", "现代流行": "POP", "pop": "POP", "居家服": "Homewear",
+  "中式古典": "Chinese Classical", "中国风": "Chinese Classical", "轻熟风": "Chic", "学院系": "Preppy",
+  "中性风": "Unisex", "童话系": "Fairy", "欧式古典": "European", "工装风": "Workwear",
+  "睡衣": "Pajamas", "舞者": "Dancer", "英伦": "Britain", "乐队风": "Musician",
+  "森女系列": "Dryad", "女神系": "Goddess", "沐浴": "Shower", "动物系": "Animal",
+  "雨季装备": "Rain", "泳装": "Swimsuit", "碎花": "Floral", "防晒": "Sun Care",
+  "围裙": "Apron", "医务使者": "Paramedics", "晚礼服": "Evening Gown", "兔女郎": "Bunny",
+  "哥特风": "Gothic", "大小姐": "Lady", "女仆装": "Maiden", "冬装": "Winter",
+  "波西米亚": "Bohemia", "侠客联盟": "Swordsman", "中式现代": "Modern China", "现代中国风": "Modern China",
+  "和风": "Kimono", "洛丽塔": "Lolita", "婚纱": "Wedding", "民国服饰": "Republic of China",
+  "旗袍": "Cheongsam", "异域风": "Multicultural", "民族风": "Traditional", "军装": "Army",
+  "航海风": "Sailor", "未来系": "Future", "潮酷风": "Street"
+};
+function formatTagLabel(zh) {
+  if (state.server === "cn") return zh;
+  if (state.server === "en") return ZH_TAG_TO_EN[zh] || ZH_TAG_TO_VN[zh] || zh;
+  return ZH_TAG_TO_VN[zh] || zh;
+}
 const itemDetailCache = new Map();
 let activeDetailItem = null;
 
@@ -1740,7 +1776,7 @@ function showWardrobeDetail(it) {
     const localTags = (Engine?.getTags ? Engine.getTags(it.id) : null) || [];
     const merged = [], seen = new Set();
     for (const t of extraTags) { const s = String(t || "").trim(); if (s && !seen.has(s.toLowerCase())) { seen.add(s.toLowerCase()); merged.push(s); } }
-    for (const t of localTags) { const vn = ZH_TAG_TO_VN[t] || t; if (!seen.has(vn.toLowerCase())) { seen.add(vn.toLowerCase()); merged.push(vn); } }
+    for (const t of localTags) { const lbl = formatTagLabel(t); if (!seen.has(lbl.toLowerCase())) { seen.add(lbl.toLowerCase()); merged.push(lbl); } }
     $("gwdTags").innerHTML = merged.length
       ? merged.map((t) => `<span class="idm-tag-pill">🏷️ ${t}</span>`).join("")
       : `<span class="muted" style="font-size:12px">Không tag</span>`;
@@ -1841,7 +1877,7 @@ function openItemDetailModal(it) {
     const merged = [];
     const seen = new Set();
     for (const t of extraTags) { const s = String(t || "").trim(); if (s && !seen.has(s.toLowerCase())) { seen.add(s.toLowerCase()); merged.push(s); } }
-    for (const t of localTags) { const vn = ZH_TAG_TO_VN[t] || t; if (!seen.has(vn.toLowerCase())) { seen.add(vn.toLowerCase()); merged.push(vn); } }
+    for (const t of localTags) { const lbl = formatTagLabel(t); if (!seen.has(lbl.toLowerCase())) { seen.add(lbl.toLowerCase()); merged.push(lbl); } }
     $("idmTags").innerHTML = merged.length
       ? merged.map((t) => `<span class="idm-tag-pill">🏷️ ${t}</span>`).join("")
       : `<span class="muted" style="font-size:12px">Không tag</span>`;
@@ -3101,10 +3137,13 @@ function renderEnemySkillSim() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Populate Tag dropdown
+  // Populate Tag dropdown (deduplicated by VN label, exact keys matching real_scores.json)
   const tagSel = $("selBrowseTag");
   if (tagSel && typeof ZH_TAG_TO_VN === "object") {
-    const entries = Object.entries(ZH_TAG_TO_VN).sort((a, b) => a[1].localeCompare(b[1], "vi"));
+    const skipAlias = new Set(["中国风", "pop", "现代中国风"]);
+    const entries = Object.entries(ZH_TAG_TO_VN)
+      .filter(([zh]) => !skipAlias.has(zh))
+      .sort((a, b) => a[1].localeCompare(b[1], "vi"));
     tagSel.innerHTML = `<option value="">🏷️ Tag</option>` +
       entries.map(([zh, vn]) => `<option value="${esc(zh)}">${esc(vn)}</option>`).join("");
   }
