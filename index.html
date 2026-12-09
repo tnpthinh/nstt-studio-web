@@ -43,6 +43,7 @@
           <svg class="search-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input type="text" id="txtGlobalSearch" class="header-search" placeholder="Tìm ải..." />
         </div>
+        <button class="btn-icon-sm" id="btnOpenCmdPalette" title="Tìm nhanh toàn hệ thống (Ctrl+K)">⌘</button>
         <select id="selServer" class="hdr-pill hdr-server-sel" title="Đổi Server Game: Việt Nam (NSTT) · Trung Quốc (奇迹暖暖) · Anh (Love Nikki)">
           <option value="vn">🇻🇳 VN</option>
           <option value="cn">🇨🇳 CN</option>
@@ -239,7 +240,9 @@
                   <button class="st-tool-btn" id="btnRandomOutfit" type="button" title="Phối đồ ngẫu nhiên">🎲 Ngẫu nhiên</button>
                   <button class="st-tool-btn" id="btnExportCardPng" type="button" title="Xuất thẻ ảnh PNG bộ đồ">📸 Ảnh PNG</button>
                   <button class="st-tool-btn" id="btnCopyDiscord" type="button" title="Copy bảng Markdown Discord/Zalo">📤 Discord</button>
+                  <button class="st-tool-btn" id="btnBaseSkillDiff" type="button" title="So sánh từng món giữa Base và Tối ưu Skill">⚖️ Base↔Skill</button>
                   <button class="st-tool-btn" id="btnToggleHistory" type="button" title="Lịch sử & Kỷ lục điểm">📜 Lịch sử</button>
+                  <button class="st-tool-btn hidden" id="btnClearLocks" type="button" title="Mở khóa tất cả ô đang ghim">🔒 Khóa (<span id="cntLocks">0</span>) ✕</button>
                   <button class="st-tool-btn danger hidden" id="btnClearBanned" type="button" title="Gỡ cấm tất cả món">🚫 Cấm (<span id="cntBanned">0</span>) ✕</button>
                 </div>
               </div>
@@ -549,21 +552,32 @@
           </div>
         </section>
 
-        <!-- ══════════ MỤC 4: 17 CHỦ ĐỀ KHU THI ĐẤU ══════════ -->
+        <!-- ══════════ MỤC 4: BẢNG ĐIỂM ĐA CHẾ ĐỘ (KTĐ 17 · ĐẤU HỘI 19 · HỘI · TRUYỆN) ══════════ -->
         <section class="view" id="view-arena17">
           <div class="clean-card">
-            <div class="card-head-row">
+            <div class="card-head-row" style="flex-wrap:wrap;gap:10px">
               <div>
-                <div class="eyebrow">🏆 STYLIST ARENA</div>
-                <h2 class="sec-title">Bảng Điểm 17 Chủ Đề Khu Thi Đấu</h2>
+                <div class="eyebrow" id="lblScoreboardEyebrow">🏆 BẢNG ĐIỂM TOÀN DIỆN</div>
+                <h2 class="sec-title" id="lblScoreboardTitle">Bảng Điểm 17 Chủ Đề Khu Thi Đấu</h2>
                 <p class="muted" id="lblArena17Meta">Đang tính...</p>
               </div>
-              <button id="btnCopyArena17" class="btn-primary">📋 Copy</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <input id="txtScoreboardFilter" class="clean-input sm" style="width:150px" placeholder="Lọc tên ải..." />
+                <button id="btnExportScoreboardCsv" class="btn-soft sm-btn" title="Xuất bảng điểm ra file CSV">📥 CSV</button>
+                <button id="btnCopyArena17" class="btn-primary sm-btn">📋 Copy</button>
+              </div>
+            </div>
+            <div class="sb-mode-row" id="scoreboardModeRow">
+              <button type="button" class="st-tool-btn active" data-sbm="arena">🏆 KTĐ (17)</button>
+              <button type="button" class="st-tool-btn" data-sbm="coop">⚔️ Đấu Hội (19)</button>
+              <button type="button" class="st-tool-btn" data-sbm="association">🏛️ Hội Stylist</button>
+              <button type="button" class="st-tool-btn" data-sbm="story">📖 Cốt Truyện</button>
+              <select id="selScoreboardChapter" class="clean-select sm hidden" style="max-width:210px;margin-left:auto"></select>
             </div>
             <div class="table-wrap">
               <table class="clean-table">
                 <thead>
-                  <tr><th>#</th><th>Chủ Đề</th><th>Điểm Gốc</th><th>Sàn</th><th>🔥 MAX Skill</th><th>Mẹo Tung 💋 + 😊</th></tr>
+                  <tr><th>#</th><th>Chủ Đề (Bấm mở ải)</th><th>Điểm Gốc</th><th>Sàn</th><th>🔥 MAX Skill</th><th>Mẹo Tung 💋 + 😊</th></tr>
                 </thead>
                 <tbody id="arena17Body"></tbody>
               </table>
@@ -979,6 +993,33 @@
     </div>
   </div>
 
+  <!-- ═══ COMMAND PALETTE (CTRL+K — TÌM NHANH ẢI · MÓN · BỘ · HÀNH ĐỘNG) ═══ -->
+  <div id="cmdPaletteModal" class="modal-backdrop hidden">
+    <div class="modal-card cmd-card">
+      <div class="cmd-input-row">
+        <span class="cmd-ico">⌘</span>
+        <input id="txtCmdInput" class="cmd-input" type="text" autocomplete="off" placeholder="Tìm ải (6-5, Đẹp Thanh Tú), món (VN/EN/CN/#ID), bộ đồ hoặc lệnh..." />
+        <span class="cmd-kbd">ESC</span>
+      </div>
+      <div class="cmd-results" id="cmdResults"></div>
+      <div class="cmd-foot">
+        <span>↑↓ chọn · Enter mở · Ctrl+K bật/tắt</span>
+        <span id="cmdCountMeta"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL SO SÁNH BASE VS SKILL TỪNG Ô ĐỒ ═══ -->
+  <div id="baseSkillDiffModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:680px">
+      <div class="modal-head">
+        <h3>⚖️ So Sánh Bộ Base vs Bộ Tối Ưu Skill</h3>
+        <button class="btn-icon-sm" id="btnCloseBsDiff" title="Đóng">✕</button>
+      </div>
+      <div class="modal-body" id="bsDiffBody" style="max-height:72vh;overflow-y:auto"></div>
+    </div>
+  </div>
+
   <!-- ═══ MODAL ĐỔI NHANH TOP 20 MÓN THAY THẾ ═══ -->
   <div id="quickSwapModal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:480px">
@@ -1206,7 +1247,7 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="engine.js?v=26"></script>
-  <script src="app.js?v=26"></script>
+  <script src="engine.js?v=27"></script>
+  <script src="app.js?v=27"></script>
 </body>
 </html>

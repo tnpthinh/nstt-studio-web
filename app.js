@@ -398,8 +398,9 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds, overrideStageTags = 
   const stageTags = overrideStageTags !== undefined ? overrideStageTags : (refSt?.stageTags || null);
   const officialScores = refSt ? getStageOfficialScores(refSt) : null;
   const blacklist = refSt ? getStageBlacklistSet(refSt) : null;
+  const lockedBySlot = (overrideStage === undefined && state.lockedSlots?.size > 0) ? state.lockedSlots : null;
   /* 1) Bộ "điểm gốc top" (skills tắt) — 100% khớp Annie Nikki & Game */
-  const baseRes = Engine.optimizeExact(state.engineIndex, w10, { noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, smilePct: 0, charmPct: 0, casts: 1 });
+  const baseRes = Engine.optimizeExact(state.engineIndex, w10, { noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, lockedBySlot, smilePct: 0, charmPct: 0, casts: 1 });
   const baseChosen = baseRes ? baseRes.outfit : [];
   const baseSim = computeTotals(baseChosen, w10, noSkin, stageTags, refSt);
   /* Xếp hạng "món thay thế" cho chế độ Điểm Gốc (skill tắt) */
@@ -424,14 +425,14 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds, overrideStageTags = 
   const pin1 = Number($("selSkillAttr1")?.value ?? -1);
   const pin2 = Number($("selSkillAttr2")?.value ?? -1);
   const res = Engine.optimizeExact(state.engineIndex, w10, {
-    noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, smilePct: sPct, charmPct: cPct, casts: sCasts,
+    noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, lockedBySlot, smilePct: sPct, charmPct: cPct, casts: sCasts,
     pinAttr1: pin1, pinAttr2: pin2
   });
   if (!res) return { slots: baseChosen, rankings: baseRankings, skillMeta: emptyMeta };
 
   /* 3) Dọn sai số làm tròn (đổi 1 món tới khi hết cải thiện) */
   const polished = Engine.polishExact(state.engineIndex, w10, {
-    noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, smilePct: sPct, charmPct: cPct, casts: sCasts
+    noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, lockedBySlot, smilePct: sPct, charmPct: cPct, casts: sCasts
   }, res);
   const bestSlots = polished.outfit;
   const bestSim = computeTotals(bestSlots, w10, noSkin, stageTags, refSt);
@@ -972,8 +973,9 @@ function renderWornStrip() {
 }
 
 function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
+  const isLocked = isEq && state.lockedSlots?.get(it.slot) === Number(it.id);
   const row = document.createElement("div");
-  row.className = "item-row" + (state.selectedItem?.id === it.id ? " selected" : "");
+  row.className = "item-row" + (state.selectedItem?.id === it.id ? " selected" : "") + (isLocked ? " slot-locked" : "");
   const own = state.ownedIds ? (it.isOwned ? "✓ " : "✕ ") : "";
   const showPts = $("chkShowPts") ? $("chkShowPts").checked : true;
   const isSkillSwap = isEq && state.skillMeta?.swappedSlots?.has(it.slot);
@@ -1014,7 +1016,7 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
     <div class="row-right">
       ${showPts ? `<div class="score-col"><span class="score-tag">${fmt(it.score)}</span>${deltaHtml}</div>` : ''}
       <button class="w-copy-btn" title="Copy tên món">📋</button>
-      ${isEq ? '<button class="w-mini-btn w-qswap-btn" title="Đổi nhanh Top 5 món thay thế">🔄</button><button class="w-mini-btn w-ban-btn" title="Cấm món này khi tối ưu">🚫</button><button class="btn-unequip-row" title="Gỡ khỏi người">Gỡ</button>' : '<button class="btn-swap">Mặc</button>'}
+      ${isEq ? `<button class="w-mini-btn w-lock-btn${isLocked ? " locked" : ""}" title="${isLocked ? "Mở khóa ô này" : "Khóa món này cố định khi tối ưu"}">${isLocked ? "🔒" : "🔓"}</button><button class="w-mini-btn w-qswap-btn" title="Đổi nhanh Top 20 món thay thế">🔄</button><button class="w-mini-btn w-ban-btn" title="Cấm món này khi tối ưu">🚫</button><button class="btn-unequip-row" title="Gỡ khỏi người">Gỡ</button>` : '<button class="btn-swap">Mặc</button>'}
     </div>
   `;
   row.addEventListener("click", (e) => {
@@ -1024,6 +1026,7 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
       copyText(it.name, "tên món");
       return;
     }
+    if (e.target.classList.contains("w-lock-btn")) { e.stopPropagation(); toggleLockSlot(it); return; }
     if (e.target.classList.contains("w-qswap-btn")) { e.stopPropagation(); openQuickSwapModal(it); return; }
     if (e.target.classList.contains("w-ban-btn")) { e.stopPropagation(); toggleBanItem(it); return; }
     if (e.target.classList.contains("btn-swap")) { e.stopPropagation(); equipItem(it); return; }
@@ -4128,5 +4131,426 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!b) return;
     applyFxMode(b.dataset.fx);
     showToast(`✨ Hiệu ứng: ${b.textContent.trim()}`);
+  });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v27 WAVE 1: SLOT LOCK · COMMAND PALETTE (CTRL+K) · MULTI-MODE SCOREBOARD · BASE↔SKILL DIFF
+   ══════════════════════════════════════════════════════════════════════════ */
+state.lockedSlots = new Map();
+state.scoreboardMode = "arena";
+
+function updateLocksUI() {
+  const btn = $("btnClearLocks"), cnt = $("cntLocks");
+  if (!btn) return;
+  const n = state.lockedSlots.size;
+  if (cnt) cnt.textContent = String(n);
+  btn.classList.toggle("hidden", n === 0);
+}
+
+function toggleLockSlot(it) {
+  if (!it) return;
+  const id = Number(it.id);
+  if (state.lockedSlots.get(it.slot) === id) {
+    state.lockedSlots.delete(it.slot);
+    showToast(`🔓 Đã mở khóa [${it.slotVn}] ${it.name}`);
+  } else {
+    // Enforce mutual exclusion when locking
+    if (it.slot === "dress") { state.lockedSlots.delete("top"); state.lockedSlots.delete("bottom"); }
+    else if (it.slot === "top" || it.slot === "bottom") state.lockedSlots.delete("dress");
+    if (it.slot === "both_holding") { state.lockedSlots.delete("left_holding"); state.lockedSlots.delete("right_holding"); }
+    else if (it.slot === "left_holding" || it.slot === "right_holding") state.lockedSlots.delete("both_holding");
+    state.lockedSlots.set(it.slot, id);
+    showToast(`🔒 Đã khóa [${it.slotVn}] ${it.name} — tự tối ưu các ô còn lại!`);
+  }
+  updateLocksUI();
+  runOptimization();
+}
+
+/* ── Jump to any stage cleanly (switches category/chapter/stage & opens Phối Đồ) ── */
+function jumpToStageById(stageId) {
+  const st = state.stages.find((s) => String(s.id) === String(stageId));
+  if (!st) return;
+  state.activeCategory = st.category;
+  document.querySelectorAll(".cat-tab").forEach((x) => x.classList.toggle("active", x.dataset.cat === st.category));
+  if ($("txtGlobalSearch")) $("txtGlobalSearch").value = "";
+  populateStages();
+  if ($("selChapter")) $("selChapter").value = "__ALL__";
+  if ($("selStage")) $("selStage").value = st.id;
+  selectStage(st.id);
+  switchView("dressing");
+}
+
+/* ── Multi-Mode Scoreboard (Arena 17 · Đấu Hội 19 · Hội Stylist · Cốt Truyện) ── */
+window._sbLastRows = [];
+async function renderArena17() {
+  const mode = state.scoreboardMode || "arena";
+  const titles = {
+    arena: ["🏆 STYLIST ARENA", "Bảng Điểm 17 Chủ Đề Khu Thi Đấu"],
+    coop: ["⚔️ ĐẤU HỘI (CO-OP)", "Bảng Điểm 19 Chủ Đề Đấu Hội"],
+    association: ["🏛️ HỘI STYLIST", "Bảng Điểm Hội Stylist"],
+    story: ["📖 CỐT TRUYỆN", "Bảng Điểm Các Ải Cốt Truyện"]
+  };
+  if ($("lblScoreboardEyebrow")) $("lblScoreboardEyebrow").textContent = titles[mode][0];
+  if ($("lblScoreboardTitle")) $("lblScoreboardTitle").textContent = titles[mode][1];
+
+  let pool = [];
+  if (mode === "arena") pool = state.stages.filter((s) => s.volId === "arena" || (s.category && s.category.startsWith("🏆")));
+  else if (mode === "coop") pool = state.stages.filter((s) => s.volId === "coop" || (s.category && s.category.startsWith("⚔️")));
+  else if (mode === "association") pool = state.stages.filter((s) => s.volId === "association" || (s.category && s.category.startsWith("🏛️")));
+  else pool = state.stages.filter((s) => s.volId === "1" || s.volId === "2" || s.volId === "3");
+
+  // Lazy-load official rankings bucket for this scoreboard mode if needed
+  const neededVols = [...new Set(pool.map((s) => s.volId).filter(Boolean))];
+  if (neededVols.some((v) => RANKING_BUCKET_MAP[v] && !state.officialRankings[RANKING_BUCKET_MAP[v]])) {
+    if ($("lblArena17Meta")) $("lblArena17Meta").textContent = "⏳ Đang nạp bảng điểm APK...";
+    await Promise.all(neededVols.map((v) => ensureRankingBucket(v)));
+  }
+
+  // Chapter selector for Association & Story
+  const chSel = $("selScoreboardChapter");
+  if (chSel) {
+    if (mode === "association" || mode === "story") {
+      const chs = [...new Set(pool.map((s) => `${s.category.replace(/^[^\s]+\s/, "")} · ${s.chapter}`))];
+      const prev = chSel.value;
+      chSel.innerHTML = chs.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      chSel.classList.remove("hidden");
+      if (chs.includes(prev)) chSel.value = prev;
+      const curCh = chSel.value;
+      pool = pool.filter((s) => `${s.category.replace(/^[^\s]+\s/, "")} · ${s.chapter}` === curCh);
+    } else {
+      chSel.classList.add("hidden");
+    }
+  }
+
+  const q = normalizeVi(($("txtScoreboardFilter")?.value || "").trim());
+  if (q) pool = pool.filter((s) => normalizeVi(`${s.stageNum} ${s.name}`).includes(q));
+
+  const rows = pool.map((st) => {
+    const opt = optimizeForWeights(st.weights, state.ownedIds, st.stageTags || null, st);
+    const sim = computeTotals(opt.slots, st.weights, $("chkNoSkin").checked, st.stageTags || null, st);
+    return { id: st.id, label: st.stageNum && mode !== "arena" ? `${st.stageNum} — ${st.name}` : st.name, base: sim.baseScore, min: sim.minScore, max: sim.maxScore, guide: sim.timingGuide };
+  }).sort((a, b) => b.max - a.max);
+
+  window._sbLastRows = rows;
+  const avgB = Math.round(rows.reduce((s, r) => s + r.base, 0) / Math.max(1, rows.length));
+  const avgM = Math.round(rows.reduce((s, r) => s + r.max, 0) / Math.max(1, rows.length));
+  $("lblArena17Meta").textContent = `${rows.length} ải · Tủ đồ: ${state.wardrobeName || "Full Top 1"} · TB Gốc: ${fmt(avgB)}đ · 🔥 TB MAX: ${fmt(avgM)}đ`;
+  $("arena17Body").innerHTML = rows.map((r, i) => `
+    <tr class="sb-row-click" data-stid="${esc(r.id)}" title="Bấm để mở ải này trong Phối Đồ">
+      <td>${i + 1}</td>
+      <td><strong>${esc(r.label)}</strong></td>
+      <td>${fmt(r.base)}</td>
+      <td>${fmt(r.min)}</td>
+      <td class="max-col">${fmt(r.max)}</td>
+      <td class="muted">${esc(r.guide)}</td>
+    </tr>
+  `).join("") || `<tr><td colspan="6" class="muted" style="text-align:center;padding:18px">Không tìm thấy ải phù hợp.</td></tr>`;
+  window._arena17Report = rows.map((r, i) => `${i + 1}. ${r.label} | Gốc: ${fmt(r.base)} | Sàn: ${fmt(r.min)} | MAX: ${fmt(r.max)} | ${r.guide}`).join("\n");
+}
+
+function exportScoreboardCsv() {
+  const rows = window._sbLastRows || [];
+  if (!rows.length) { showToast("Chưa có dữ liệu bảng điểm!"); return; }
+  const csv = ["STT,Ải,Điểm Gốc,Sàn,MAX Skill,Mẹo Skill"]
+    .concat(rows.map((r, i) => `${i + 1},"${String(r.label).replace(/"/g, '""')}",${r.base},${r.min},${r.max},"${String(r.guide).replace(/"/g, '""')}"`))
+    .join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `nstt-scoreboard-${state.scoreboardMode || "arena"}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast("📥 Đã xuất bảng điểm CSV!");
+}
+
+/* ── Base vs Skill Diff Modal ── */
+function openBaseSkillDiffModal() {
+  const modal = $("baseSkillDiffModal"), body = $("bsDiffBody");
+  if (!modal || !body || !Engine || !state.engineIndex) return;
+  const w10 = state.currentWeights;
+  const noSkin = !!$("chkNoSkin")?.checked;
+  const guildPct = Number($("selGuildBonus")?.value || 0);
+  const sLv = Number($("selSmileLv")?.value || 9), cLv = Number($("selCharmLv")?.value || 9), casts = Number($("selSmileCasts")?.value || 2);
+  const stageTags = state.currentStage?.stageTags || null;
+  const officialScores = getStageOfficialScores(state.currentStage);
+  const blacklist = getStageBlacklistSet(state.currentStage);
+  const lockedBySlot = state.lockedSlots?.size > 0 ? state.lockedSlots : null;
+  let ownedIds = state.ownedIds || null;
+  if (state.bannedIds?.size > 0) {
+    ownedIds = ownedIds
+      ? new Set([...ownedIds].filter((id) => !state.bannedIds.has(Number(id))))
+      : new Set(state.items.filter((x) => !state.bannedIds.has(Number(x.id))).map((x) => x.id));
+  }
+  const baseOpts = { noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, lockedBySlot, smilePct: 0, charmPct: 0, casts: 1 };
+  const skOpts = { noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, lockedBySlot, smilePct: SMILE_PCT[sLv] || 0, charmPct: CHARM_PCT[cLv] || 0, casts };
+  const baseRes = Engine.optimizeExact(state.engineIndex, w10, baseOpts);
+  const skRaw = Engine.optimizeExact(state.engineIndex, w10, skOpts);
+  const skRes = skRaw ? Engine.polishExact(state.engineIndex, w10, skOpts, skRaw) : null;
+  if (!baseRes || !skRes) { showToast("Chưa đủ dữ liệu để so sánh!"); return; }
+  const bSim = Engine.computeTotals(baseRes.outfit, w10, skOpts);
+  const sSim = skRes.sim;
+  const dBase = sSim.baseScore - bSim.baseScore;
+  const dMax = sSim.maxScore - bSim.maxScore;
+
+  const bMap = new Map(baseRes.outfit.map((x) => [x.slot, x]));
+  const sMap = new Map(skRes.outfit.map((x) => [x.slot, x]));
+  const allSlots = [...new Set([...bMap.keys(), ...sMap.keys()])];
+  const diffs = [];
+  for (const sl of allSlots) {
+    const bi = bMap.get(sl), si = sMap.get(sl);
+    if (bi?.id === si?.id) continue;
+    diffs.push({ slotVn: (bi || si).slotVn, bi, si });
+  }
+
+  body.innerHTML = `
+    <div class="bs-summary-grid">
+      <div class="bs-sum-card">
+        <div class="bs-sum-lbl">🎯 Bộ Base (Khớp Annie Nikki)</div>
+        <div class="bs-sum-val">${fmt(bSim.baseScore)} <small class="muted" style="font-size:12px">gốc</small></div>
+        <div class="muted" style="font-size:12px;margin-top:2px">MAX Skill: <b>${fmt(bSim.maxScore)}đ</b></div>
+      </div>
+      <div class="bs-sum-card gold">
+        <div class="bs-sum-lbl">⚡ Bộ Tối Ưu Skill (${skRes.targets?.k1Vn || ""}${skRes.targets?.k2Vn ? " + " + skRes.targets.k2Vn : ""})</div>
+        <div class="bs-sum-val" style="color:var(--gold)">${fmt(sSim.maxScore)} <small style="font-size:12px">MAX (+${fmt(Math.max(0, dMax))})</small></div>
+        <div class="muted" style="font-size:12px;margin-top:2px">Base: <b>${fmt(sSim.baseScore)}đ</b> (${dBase >= 0 ? "+" : ""}${fmt(dBase)})</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button type="button" class="btn-soft sm-btn" id="btnApplyBaseFromDiff">🎯 Dùng Bộ Base</button>
+      <button type="button" class="btn-primary sm-btn" id="btnApplySkillFromDiff">⚡ Dùng Bộ Tối Ưu Skill</button>
+    </div>
+    ${diffs.length
+      ? `<div class="muted" style="font-size:11.5px;margin-bottom:8px">Có <b>${diffs.length} ô</b> khác nhau giữa Base và Skill:</div>` +
+        diffs.map((d) => `<div class="bs-diff-row">
+          <div class="bs-diff-slot">${esc(d.slotVn)}</div>
+          <div class="bs-diff-item">${d.bi ? `<img src="${iconUrl(d.bi.id)}" onerror="__nsttImgErr(this,${d.bi.id},0)" /><span>${esc(d.bi.name)}</span>` : '<span class="muted">(Trống)</span>'}</div>
+          <div class="bs-diff-arr">→</div>
+          <div class="bs-diff-item">${d.si ? `<img src="${iconUrl(d.si.id)}" onerror="__nsttImgErr(this,${d.si.id},0)" /><span>${esc(d.si.name)}</span>` : '<span class="muted">(Bỏ)</span>'}</div>
+        </div>`).join("")
+      : `<div class="muted" style="text-align:center;padding:16px">✅ Hai bộ trùng khớp 100% — bộ Base đã đạt điểm MAX Skill tối ưu nhất ở ải này!</div>`
+    }
+  `;
+  $("btnApplyBaseFromDiff")?.addEventListener("click", () => {
+    if ($("chkOptSkill")) $("chkOptSkill").checked = false;
+    $("chkOptSkill")?.dispatchEvent(new Event("change"));
+    modal.classList.add("hidden");
+  });
+  $("btnApplySkillFromDiff")?.addEventListener("click", () => {
+    if ($("chkOptSkill")) $("chkOptSkill").checked = true;
+    $("chkOptSkill")?.dispatchEvent(new Event("change"));
+    modal.classList.add("hidden");
+  });
+  modal.classList.remove("hidden");
+}
+
+/* ── Command Palette (Ctrl+K Spotlight Search across Stages · Items · Suits · Actions) ── */
+let _cmdItems = [];
+let _cmdIdx = 0;
+
+function openCmdPalette() {
+  const modal = $("cmdPaletteModal"), inp = $("txtCmdInput");
+  if (!modal || !inp) return;
+  modal.classList.remove("hidden");
+  inp.value = "";
+  renderCmdResults("");
+  setTimeout(() => inp.focus(), 20);
+}
+
+function closeCmdPalette() {
+  $("cmdPaletteModal")?.classList.add("hidden");
+}
+
+function renderCmdResults(rawQ) {
+  const box = $("cmdResults"), meta = $("cmdCountMeta");
+  if (!box) return;
+  const q = normalizeVi((rawQ || "").trim());
+  const out = [];
+
+  const quickActions = [
+    { ico: "👗", title: "Mở Phòng Phối Đồ", sub: "Tối ưu & thử đồ ải hiện tại", tag: "Tab", run: () => switchView("dressing") },
+    { ico: "⚔️", title: "Mở Kỹ Năng & Mô Phỏng", sub: "Mi Gió · Mỉm Cười · Kiểm chứng", tag: "Tab", run: () => switchView("skills") },
+    { ico: "📊", title: "Mở Bảng Điểm (KTĐ / Đấu Hội / Hội / Truyện)", sub: "Xem & xuất CSV toàn bộ bảng điểm", tag: "Tab", run: () => switchView("arena17") },
+    { ico: "🗂️", title: "Mở Tủ Đồ (31.710 món & 2.136 bộ)", sub: "Tra cứu 3 ngôn ngữ · Cách chế · Tag", tag: "Tab", run: () => switchView("wardrobe") },
+    { ico: "🎚️", title: "Tự Nhập Ải Sự Kiện (5 Cặp + Tag)", sub: "Chấm điểm ải tùy chỉnh", tag: "Tab", run: () => switchView("custom") },
+    { ico: "⚖️", title: "So Sánh Bộ Base ↔ Bộ Skill", sub: "Xem từng ô chênh lệch Base/MAX", tag: "Lệnh", run: () => openBaseSkillDiffModal() },
+    { ico: "🎯", title: "Đổi Chế Độ Base ↔ Skill", sub: "Bật/tắt tối ưu theo kỹ năng", tag: "Lệnh", run: () => $("btnToggleOptMode")?.click() },
+    { ico: "⚙️", title: "Mở Cài Đặt & Giao Diện", sub: "Chủ đề · Font · Hiệu ứng · Nhạc", tag: "Lệnh", run: () => $("btnOpenSettings")?.click() }
+  ];
+
+  if (!q) {
+    out.push({ group: "⚡ Thao Tác Nhanh" });
+    quickActions.forEach((a) => out.push({ type: "action", ...a }));
+    const arenas = state.stages.filter((s) => s.volId === "arena").slice(0, 6);
+    if (arenas.length) {
+      out.push({ group: "🏆 Khu Thi Đấu Nổi Bật" });
+      arenas.forEach((st) => out.push({ type: "stage", ico: "🏆", title: st.name, sub: st.category, tag: "Ải", run: () => jumpToStageById(st.id) }));
+    }
+  } else {
+    // 1. Matching stages (up to 8)
+    const stHits = [];
+    for (const st of state.stages) {
+      if (normalizeVi(`${st.stageNum} ${st.name} ${st.chapter} ${st.id}`).includes(q)) {
+        stHits.push(st);
+        if (stHits.length >= 8) break;
+      }
+    }
+    if (stHits.length) {
+      out.push({ group: `🗺️ Ải (${stHits.length})` });
+      stHits.forEach((st) => out.push({
+        type: "stage", ico: "🗺️",
+        title: st.stageNum ? `${st.stageNum} — ${st.name}` : st.name,
+        sub: `${st.category} · ${st.chapter}`,
+        tag: "Mở ải",
+        run: () => jumpToStageById(st.id)
+      }));
+    }
+
+    // 2. Matching items (VN / EN / CN / ID, up to 12)
+    const itHits = [];
+    for (const it of state.items) {
+      if (
+        String(it.id).includes(q) ||
+        normalizeVi(it.nameVn || it.name).includes(q) ||
+        (it.nameEn && normalizeVi(it.nameEn).includes(q)) ||
+        (it.nameCn && it.nameCn.toLowerCase().includes(rawQ.trim().toLowerCase()))
+      ) {
+        itHits.push(it);
+        if (itHits.length >= 12) break;
+      }
+    }
+    if (itHits.length) {
+      out.push({ group: `👗 Món Đồ (${itHits.length})` });
+      itHits.forEach((it) => out.push({
+        type: "item", img: iconUrl(it.id), id: it.id,
+        title: it.name,
+        sub: `${it.slotVn} · #${it.id}${it.nameEn ? " · " + it.nameEn : ""}`,
+        tag: `${it.rarity || 0}♥`,
+        run: () => openItemDetailModal(it)
+      }));
+    }
+
+    // 3. Matching suits (up to 6)
+    const suHits = [];
+    for (const s of (state.suitsList || [])) {
+      if (normalizeVi(s[1] || "").includes(q)) {
+        suHits.push(s);
+        if (suHits.length >= 6) break;
+      }
+    }
+    if (suHits.length) {
+      out.push({ group: `👑 Bộ Trang Phục (${suHits.length})` });
+      suHits.forEach((s) => out.push({
+        type: "suit", ico: "👑",
+        title: s[1],
+        sub: `${(s[4] || []).length} món · ${s[2] || "NSTT"}`,
+        tag: "Xem bộ",
+        run: () => {
+          state.activeSuitFilter = { id: s[0], name: s[1], ids: new Set((s[4] || []).map(Number)) };
+          state.suitsMode = false;
+          switchView("wardrobe");
+          renderBrowseGallery();
+        }
+      }));
+    }
+
+    // 4. Matching actions
+    const actHits = quickActions.filter((a) => normalizeVi(a.title + " " + a.sub).includes(q));
+    if (actHits.length) {
+      out.push({ group: "⚡ Lệnh" });
+      actHits.forEach((a) => out.push({ type: "action", ...a }));
+    }
+  }
+
+  _cmdItems = out.filter((x) => !x.group);
+  _cmdIdx = 0;
+  if (meta) meta.textContent = `${_cmdItems.length} kết quả`;
+  if (!_cmdItems.length) {
+    box.innerHTML = `<div class="muted" style="text-align:center;padding:24px">Không tìm thấy kết quả cho "${esc(rawQ)}".</div>`;
+    return;
+  }
+  let idx = 0;
+  box.innerHTML = out.map((x) => {
+    if (x.group) return `<div class="cmd-group-lbl">${esc(x.group)}</div>`;
+    const cur = idx++;
+    return `<div class="cmd-item${cur === 0 ? " active" : ""}" data-cidx="${cur}">
+      ${x.img ? `<img src="${x.img}" onerror="__nsttImgErr(this,${x.id},0)" />` : `<div class="cmd-item-ico">${x.ico || "✨"}</div>`}
+      <div class="cmd-item-main">
+        <div class="cmd-item-title">${esc(x.title)}</div>
+        <div class="cmd-item-sub">${esc(x.sub)}</div>
+      </div>
+      <span class="cmd-item-tag">${esc(x.tag)}</span>
+    </div>`;
+  }).join("");
+}
+
+function execCmdIdx(i) {
+  const rec = _cmdItems[i];
+  if (!rec) return;
+  closeCmdPalette();
+  rec.run();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  $("btnClearLocks")?.addEventListener("click", () => {
+    state.lockedSlots.clear();
+    updateLocksUI();
+    runOptimization();
+    showToast("🔓 Đã mở khóa tất cả các ô!");
+  });
+
+  $("btnBaseSkillDiff")?.addEventListener("click", openBaseSkillDiffModal);
+  $("btnCloseBsDiff")?.addEventListener("click", () => $("baseSkillDiffModal")?.classList.add("hidden"));
+  $("baseSkillDiffModal")?.addEventListener("click", (e) => { if (e.target === $("baseSkillDiffModal")) $("baseSkillDiffModal").classList.add("hidden"); });
+
+  // Scoreboard controls
+  $("scoreboardModeRow")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-sbm]");
+    if (!b) return;
+    state.scoreboardMode = b.dataset.sbm;
+    document.querySelectorAll("#scoreboardModeRow button[data-sbm]").forEach((x) => x.classList.toggle("active", x === b));
+    renderArena17();
+  });
+  $("selScoreboardChapter")?.addEventListener("change", () => renderArena17());
+  $("txtScoreboardFilter")?.addEventListener("input", () => renderArena17());
+  $("btnExportScoreboardCsv")?.addEventListener("click", exportScoreboardCsv);
+  $("arena17Body")?.addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-stid]");
+    if (tr?.dataset.stid) jumpToStageById(tr.dataset.stid);
+  });
+
+  // Command Palette wiring
+  $("btnOpenCmdPalette")?.addEventListener("click", openCmdPalette);
+  $("cmdPaletteModal")?.addEventListener("click", (e) => { if (e.target === $("cmdPaletteModal")) closeCmdPalette(); });
+  $("txtCmdInput")?.addEventListener("input", (e) => renderCmdResults(e.target.value));
+  $("cmdResults")?.addEventListener("click", (e) => {
+    const el = e.target.closest(".cmd-item[data-cidx]");
+    if (el) execCmdIdx(Number(el.dataset.cidx));
+  });
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if ($("cmdPaletteModal")?.classList.contains("hidden")) openCmdPalette(); else closeCmdPalette();
+      return;
+    }
+    if (!$("cmdPaletteModal")?.classList.contains("hidden")) {
+      if (e.key === "Escape") { closeCmdPalette(); return; }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!_cmdItems.length) return;
+        _cmdIdx = (_cmdIdx + (e.key === "ArrowDown" ? 1 : -1) + _cmdItems.length) % _cmdItems.length;
+        const nodes = $("cmdResults")?.querySelectorAll(".cmd-item");
+        nodes?.forEach((n, i) => {
+          n.classList.toggle("active", i === _cmdIdx);
+          if (i === _cmdIdx) n.scrollIntoView({ block: "nearest" });
+        });
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        execCmdIdx(_cmdIdx);
+      }
+    } else if (e.key === "Escape") {
+      $("baseSkillDiffModal")?.classList.add("hidden");
+    }
   });
 });

@@ -569,15 +569,23 @@
     const activeIdx = [];
     for (let i = 0; i < 10; i++) if (w10[i] > 0) activeIdx.push(i);
 
+    const lockedMap = o.lockedBySlot instanceof Map ? o.lockedBySlot
+      : (o.lockedBySlot && typeof o.lockedBySlot === "object" ? new Map(Object.entries(o.lockedBySlot)) : null);
+    const hasLocks = !!(lockedMap && lockedMap.size > 0);
+
     /* Chuẩn bị: với mỗi món, dot = Σ attrVal×w và gr[] là ĐIỂM THẬT của món
        ở từng thuộc tính active (attrVal đã gồm cả quy đổi nhóm đồ). */
     const prep = new Map();
     for (const [slot, list] of index.bySlot.entries()) {
       if (noSkin && slot === SKIN) continue;
+      const lockedId = hasLocks && lockedMap.has(slot) ? Number(lockedMap.get(slot)) : 0;
       const arr = [];
       for (const it of list) {
-        if (o.ownedIds && !o.ownedIds.has(it.id)) continue;   /* chỉ xét đồ đã sở hữu */
-        if (o.blacklist && o.blacklist.has(Number(it.id))) continue; /* loại bỏ món bị phạt F (F-trap) */
+        if (lockedId && Number(it.id) !== lockedId) continue;
+        if (!lockedId) {
+          if (o.ownedIds && !o.ownedIds.has(it.id)) continue;   /* chỉ xét đồ đã sở hữu */
+          if (o.blacklist && o.blacklist.has(Number(it.id))) continue; /* loại bỏ món bị phạt F (F-trap) */
+        }
         let dot = 0; const gr = new Float64Array(10);
         for (const i of activeIdx) {
           const g = attrVal(it, i);
@@ -628,13 +636,19 @@
 
     let best = null;
 
+    const holdModes = hasLocks && lockedMap.has(HOLD_BOTH) ? ["both"]
+      : (hasLocks && (lockedMap.has(HOLD_L) || lockedMap.has(HOLD_R)) ? ["split"] : ["split", "both"]);
+    const anyLockedPosed = hasLocks && [...lockedMap.values()].some((id) => isPosed(id));
+    const skinModes = (noSkin || anyLockedPosed) ? [false]
+      : (hasLocks && lockedMap.has(SKIN) ? [true] : [true, false]);
+
     for (const [k1, k2] of pairs) {
       const fw1 = k1 >= 0 ? sf.f1 * w10[k1] : 0;
       const fw2 = k2 >= 0 ? sf.f2 * w10[k2] : 0;
 
-      for (const holdMode of ["split", "both"]) {
-        for (const useSkin of (noSkin ? [false] : [true, false])) {
-          const bestCore = new Map(); const accRanked = [];
+      for (const holdMode of holdModes) {
+        for (const useSkin of skinModes) {
+          const bestCore = new Map(); const accRanked = []; const lockedAccs = [];
           for (const [slot, arr] of prep.entries()) {
             if (holdMode === "split" && slot === HOLD_BOTH) continue;
             if (holdMode === "both" && (slot === HOLD_L || slot === HOLD_R)) continue;
@@ -650,24 +664,31 @@
             }
             if (!bi) continue;
             const rec = { item: bi.item, v: bv, slot };
-            if (bi.item.isCore) bestCore.set(slot, rec); else accRanked.push(rec);
+            if (bi.item.isCore) bestCore.set(slot, rec);
+            else if (hasLocks && lockedMap.has(slot)) lockedAccs.push(rec);
+            else accRanked.push(rec);
           }
-          if (!bestCore.size && !accRanked.length) continue;
+          if (!bestCore.size && !accRanked.length && !lockedAccs.length) continue;
           accRanked.sort((a, b) => b.v - a.v);
+
+          let cVars = coreVariants(bestCore);
+          if (hasLocks && lockedMap.has("dress")) cVars = cVars.filter((v) => v.some((x) => x.slot === "dress"));
+          else if (hasLocks && (lockedMap.has("top") || lockedMap.has("bottom"))) cVars = cVars.filter((v) => v.some((x) => x.slot === "top" || x.slot === "bottom"));
 
           /* Chấm từng biến thể lõi (Váy / Áo+Quần) × từng số phụ kiện m
              bằng công thức CHÍNH XÁC có làm tròn. Thử CẢ hai biến thể thay vì
              chỉ so eff, để khử sai số làm tròn ở cấp từng món. */
-          for (const coreOutfit of coreVariants(bestCore)) {
-            if (!coreOutfit.length) continue;
+          const lockedAccItems = lockedAccs.map((x) => x.item);
+          for (const coreOutfit of cVars) {
+            if (!coreOutfit.length && !lockedAccItems.length) continue;
             for (let m = 0; m <= accRanked.length; m++) {
               if (m > 0 && accRanked[m - 1].v <= 0) break;
-              const outfit = coreOutfit.concat(accRanked.slice(0, m).map((x) => x.item));
+              const outfit = coreOutfit.concat(lockedAccItems, accRanked.slice(0, m).map((x) => x.item));
               const sim = computeTotals(outfit, w10, { noSkin, guildPct: o.guildPct || 0, stageTags: o.stageTags || null, officialScores: o.officialScores || null, blacklist: o.blacklist || null, ...sf });
               if (!best || sim.maxScore > best.sim.maxScore ||
                  (sim.maxScore === best.sim.maxScore && sim.baseScore > best.sim.baseScore)) {
                 best = {
-                  outfit, sim, k1, k2, accCount: m, holdMode, useSkin,
+                  outfit, sim, k1, k2, accCount: m + lockedAccItems.length, holdMode, useSkin,
                   targets: { k1Vn: k1 >= 0 ? ATTRS[k1].vn : "", k2Vn: k2 >= 0 ? ATTRS[k2].vn : "" }
                 };
               }
@@ -681,18 +702,22 @@
 
   /* ── Chỉnh tay bằng computeTotals thật: đổi 1 món tới khi không cải thiện ── */
   function polishExact(index, w10, o, start) {
+    const lockedMap = o.lockedBySlot instanceof Map ? o.lockedBySlot
+      : (o.lockedBySlot && typeof o.lockedBySlot === "object" ? new Map(Object.entries(o.lockedBySlot)) : null);
     let cur = { ...start, outfit: start.outfit.slice(), sim: start.sim };
     let swaps = 0;
     for (let pass = 0; pass < 8; pass++) {
       let improved = false;
       for (const [slot, list] of index.bySlot.entries()) {
         if (o.noSkin && slot === SKIN) continue;
+        if (lockedMap && lockedMap.has(slot)) continue;
         for (const cand of list) {
           if (o.ownedIds && !o.ownedIds.has(cand.id)) continue;
           if (o.blacklist && o.blacklist.has(Number(cand.id))) continue;
           if (cur.outfit.some((x) => x.slot === slot && x.id === cand.id)) continue;
           /* applyCandidate giữ bộ HỢP LỆ (váy XOR áo+quần, cầm-2-tay XOR trái/phải) */
           const outfit = applyCandidate(cur.outfit, cand);
+          if (lockedMap && [...lockedMap.entries()].some(([ls, lid]) => !outfit.some((x) => x.slot === ls && Number(x.id) === Number(lid)))) continue;
           const sim = computeTotals(outfit, w10, o);
           if (sim.maxScore > cur.sim.maxScore) { cur = { ...cur, outfit, sim }; improved = true; swaps++; break; }
         }
