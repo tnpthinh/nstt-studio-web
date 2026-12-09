@@ -1966,3 +1966,153 @@ body.dark .gw-oval, body.dark .attr-gem, body.dark .idm-attr-chip {
 @media (max-width: 720px) {
   .cmp-pick-grid, .cmp-cards-pair { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   v19 ULTRA-MINIMALIST SILK UI (Clean Flat Surfaces · Calm Whitespace · Zero Visual Noise)
+   ========================================================================== */
+.sakura-petals { display: none !important; }
+
+:root {
+  --bg: #FCF8F6;
+  --bg2: #F6EEEB;
+  --panel: #FFFFFF;
+  --panel2: #FFFFFF;
+  --line: #EDE2DF;
+  --line-gold: #E8D5C8;
+  --glass-hi: none;
+  --shadow: 0 1px 4px rgba(102, 73, 70, 0.05);
+  --shadow-lg: 0 4px 14px rgba(102, 73, 70, 0.07);
+}
+
+body {
+  background: var(--bg) !important;
+}
+body.dark {
+  --bg: #130F14;
+  --bg2: #1C161E;
+  --panel: #19141C;
+  --panel2: #201A24;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-gold: rgba(240, 191, 108, 0.22);
+}
+
+/* Clean Flat Top Bar */
+.top-header, .game-topbar {
+  background: var(--panel) !important;
+  border-bottom: 1px solid var(--line) !important;
+  box-shadow: none !important;
+  height: 54px;
+}
+.hdr-pill, .game-res-pill, .btn-soft {
+  box-shadow: none !important;
+  background: var(--bg) !important;
+  border: 1px solid var(--line) !important;
+}
+.hdr-pill:hover, .btn-soft:hover {
+  transform: none !important;
+  background: var(--bg2) !important;
+  border-color: var(--accent) !important;
+}
+.btn-primary {
+  background: var(--accent) !important;
+  box-shadow: none !important;
+}
+.btn-primary:hover {
+  background: var(--accent-deep) !important;
+  transform: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+/* Calm Flat Cards & Stage */
+.stage-bar, .nikki-stage-card, .nstt-wardrobe-card, .clean-card {
+  background: var(--panel) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: var(--shadow) !important;
+  border-radius: 16px;
+}
+.stage-ribbon {
+  background: var(--bg) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.pedestal-glow { display: none !important; }
+#imgHeroArtwork {
+  filter: drop-shadow(0 6px 12px rgba(102, 73, 70, 0.12)) !important;
+}
+.sf-box {
+  background: var(--bg) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.sf-box:hover { transform: none !important; }
+.btn-stage-skill {
+  background: var(--accent) !important;
+  box-shadow: none !important;
+}
+.btn-stage-skill:hover {
+  background: var(--accent-deep) !important;
+  transform: none !important;
+}
+
+/* Light, Uncluttered List Rows */
+.w-tab {
+  background: var(--bg) !important;
+  border: 1px solid var(--line) !important;
+}
+.w-tab.active {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  box-shadow: none !important;
+}
+.group-hdr {
+  background: transparent !important;
+  border-left: 2.5px solid var(--accent);
+  padding: 3px 8px;
+  border-radius: 0;
+  font-size: 10.5px;
+}
+.item-row {
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  border-bottom-color: var(--line) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.item-row:hover {
+  transform: none !important;
+  background: var(--bg) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+.item-row.selected {
+  background: var(--bg2) !important;
+  border-color: var(--accent) !important;
+  box-shadow: none !important;
+}
+.thumb {
+  background: var(--bg) !important;
+  border: 1px solid var(--line) !important;
+}
+.nstt-right-ribbon {
+  background: var(--bg) !important;
+}
+.r-cat:hover { transform: none !important; }
+.r-cat.active {
+  background: var(--accent) !important;
+  box-shadow: none !important;
+}
+
+/* Minimalist Tủ Đồ & Detail Pane */
+.gw-card {
+  box-shadow: none !important;
+  border-width: 1px !important;
+}
+.gw-detail-pane {
+  background: var(--panel) !important;
+}
+.gwd-art-box, .cmp-art, .idm-art-box {
+  background: var(--bg) !important;
+  border: 1px solid var(--line) !important;
+}
