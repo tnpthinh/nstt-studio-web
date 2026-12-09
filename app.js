@@ -68,7 +68,7 @@ const Engine = globalThis.NSTTEngine;
 
 const state = {
   server: localStorage.getItem("nstt_server") || "vn",
-  stagesByServer: {}, namesCn: null, namesEn: null, descTop: null,
+  stagesByServer: {}, namesCn: null, namesEn: null, descTop: null, topScoring: null, suitsList: null, suitsMode: false, activeSuitFilter: null,
   stages: [], items: [], itemsBySlot: new Map(), engineIndex: null,
   ownedIds: null, wardrobeName: "",
   activeCategory: "⚔️ Đấu Hội",
@@ -1481,17 +1481,37 @@ function renderBrowseGallery() {
 
   const starFilter = Number($("selBrowseStar")?.value || 0);
   const sortMode = $("selBrowseSort")?.value || "id";
+  const attrFilter = $("selBrowseAttr")?.value ?? "";
+  const tagFilter = $("selBrowseTag")?.value || "";
+  const folderFilter = $("selBrowseFolder")?.value || "";
   const onlyFav = !!$("chkBrowseFav")?.checked;
   const onlyPosed = !!$("chkBrowsePosed")?.checked;
   const onlyDesc = !!$("chkBrowseHasDesc")?.checked;
+
+  if (state.suitsMode && !state.activeSuitFilter) {
+    renderSuitsGallery(grid, qNorm);
+    return;
+  }
+
+  const folderSet = (folderFilter && state.folders?.[folderFilter]) ? new Set(state.folders[folderFilter].map(Number)) : null;
+  const suitSet = state.activeSuitFilter ? new Set(state.activeSuitFilter.ids.map(Number)) : null;
+  const bypassCat = !!(qNorm || onlyFav || folderSet || suitSet || tagFilter || attrFilter !== "");
+
   const allMatched = [];
   for (const it of state.items) {
-    if (!qNorm && !onlyFav && it.cat !== cat) continue;
-    if (!qNorm && !onlyFav && state.browseSubSlot !== "all" && it.slot !== state.browseSubSlot) continue;
+    if (!bypassCat && it.cat !== cat) continue;
+    if (!bypassCat && state.browseSubSlot !== "all" && it.slot !== state.browseSubSlot) continue;
+    if (suitSet && !suitSet.has(Number(it.id))) continue;
+    if (folderSet && !folderSet.has(Number(it.id))) continue;
     const isOwn = !state.ownedIds || state.ownedIds.has(it.id);
     if (isOwn && !showOwned) continue;
     if (!isOwn && !showUnowned) continue;
     if (starFilter > 0 && Number(it.rarity || 0) !== starFilter) continue;
+    if (attrFilter !== "" && !it.grades?.[Number(attrFilter)]) continue;
+    if (tagFilter) {
+      const itTags = (Engine?.getTags ? Engine.getTags(it.id) : null) || [];
+      if (!itTags.includes(tagFilter)) continue;
+    }
     if (onlyFav && !state.favIds?.has(Number(it.id))) continue;
     if (onlyPosed && !(Engine?.isPosed && Engine.isPosed(it.id))) continue;
     if (onlyDesc && !state.descTop?.[String(it.id)]) continue;
@@ -1500,13 +1520,18 @@ function renderBrowseGallery() {
   }
   if (sortMode === "star") {
     allMatched.sort((a, b) => (b.it.rarity || 0) - (a.it.rarity || 0) || a.it.id - b.it.id);
+  } else if (sortMode === "top") {
+    allMatched.sort((a, b) => (state.topScoring?.[String(b.it.id)]?.[0] || 0) - (state.topScoring?.[String(a.it.id)]?.[0] || 0));
   } else if (sortMode === "name") {
     allMatched.sort((a, b) => String(a.it.name).localeCompare(String(b.it.name), "vi"));
   } else if (sortMode === "score" && state.currentWeights?.some((w) => w > 0)) {
     allMatched.forEach((x) => { x._sc = scoreItem(x.it, state.currentWeights); });
     allMatched.sort((a, b) => (b._sc || 0) - (a._sc || 0));
+  } else if (attrFilter !== "") {
+    const ai = Number(attrFilter);
+    allMatched.sort((a, b) => attrVal(b.it, ai) - attrVal(a.it, ai));
   }
-  const filterKey = `${cat}|${state.browseSubSlot}|${showOwned}|${showUnowned}|${qNorm}|${starFilter}|${sortMode}|${onlyFav}|${onlyPosed}|${onlyDesc}`;
+  const filterKey = `${cat}|${state.browseSubSlot}|${showOwned}|${showUnowned}|${qNorm}|${starFilter}|${sortMode}|${attrFilter}|${tagFilter}|${folderFilter}|${state.activeSuitFilter?.id||""}|${onlyFav}|${onlyPosed}|${onlyDesc}`;
   if (state._browseFilterKey !== filterKey) {
     state._browseFilterKey = filterKey;
     state.browseLimit = 120;
@@ -1516,6 +1541,15 @@ function renderBrowseGallery() {
 
   grid.innerHTML = "";
   const frag = document.createDocumentFragment();
+  if (state.activeSuitFilter) {
+    const sf = state.activeSuitFilter;
+    const ownCnt = sf.ids.filter((id) => !state.ownedIds || state.ownedIds.has(Number(id))).length;
+    const ban = document.createElement("div");
+    ban.className = "suit-banner";
+    ban.innerHTML = `<span>👑 Bộ <b>${esc(sf.name)}</b> (${ownCnt}/${sf.ids.length} món)</span><button class="btn-soft sm-btn" id="btnExitSuitFilter">← Về danh sách Bộ</button>`;
+    ban.querySelector("button").addEventListener("click", () => { state.activeSuitFilter = null; renderBrowseGallery(); });
+    frag.appendChild(ban);
+  }
   list.forEach(({ it, isOwn }) => {
     // Pick item's top-2 attributes for the 2 iconic pastel oval pills
     const top2 = ATTRS.map((a, i) => ({ a, g: it.grades[i], v: attrVal(it, i) }))
@@ -1586,7 +1620,44 @@ const itemDetailCache = new Map();
 let activeDetailItem = null;
 
 function renderItemLangsAndDesc(it, els) {
-  const { langsEl, descEl, linksEl, obtainSecEl } = els;
+  const { langsEl, descEl, linksEl, obtainSecEl, topSecEl, topEl, foldersEl } = els;
+  if (topSecEl && topEl) {
+    const ts = state.topScoring?.[String(it.id)] || null;
+    if (ts && ts[0] > 0) {
+      const [tot, t1, a, c, g, s, ex] = ts;
+      const pills = [`<span class="ts-pill gold">Top 3: ${tot} ải</span>`];
+      if (t1 > 0) pills.push(`<span class="ts-pill gold">🥇 Top #1: ${t1}</span>`);
+      if (a > 0) pills.push(`<span class="ts-pill">KTĐ: ${a}</span>`);
+      if (c > 0) pills.push(`<span class="ts-pill">Đấu Hội: ${c}</span>`);
+      if (g > 0) pills.push(`<span class="ts-pill">Hội: ${g}</span>`);
+      if (s > 0) pills.push(`<span class="ts-pill">Truyện: ${s}</span>`);
+      const exHtml = (ex && ex.length) ? `<div class="ts-ex">VD: ${ex.map(esc).join(" · ")}</div>` : "";
+      topEl.innerHTML = `<div class="ts-pills">${pills.join("")}</div>${exHtml}`;
+      topSecEl.classList.remove("hidden");
+    } else {
+      topSecEl.classList.add("hidden");
+    }
+  }
+  if (foldersEl && state.folders) {
+    const fNames = Object.keys(state.folders);
+    foldersEl.innerHTML = fNames.map((fn) => {
+      const inF = (state.folders[fn] || []).includes(Number(it.id));
+      return `<button type="button" class="folder-chip${inF ? " active" : ""}" data-fname="${esc(fn)}">${inF ? "✓ " : "+ "}${esc(fn)}</button>`;
+    }).join("");
+    foldersEl.querySelectorAll(".folder-chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        const fn = b.dataset.fname;
+        const arr = state.folders[fn] || (state.folders[fn] = []);
+        const id = Number(it.id);
+        const ix = arr.indexOf(id);
+        if (ix >= 0) arr.splice(ix, 1); else arr.push(id);
+        saveJsonLS(LS_FOLDERS, state.folders);
+        b.classList.toggle("active", ix < 0);
+        b.textContent = (ix < 0 ? "✓ " : "+ ") + fn;
+        if ($("selBrowseFolder")?.value === fn) renderBrowseGallery();
+      });
+    });
+  }
   if (langsEl) {
     const pills = [];
     if (it.nameVn) pills.push({ code: "VN", text: it.nameVn });
@@ -1717,7 +1788,10 @@ function showWardrobeDetail(it) {
     langsEl: $("gwdLangs"),
     descEl: $("gwdDesc"),
     linksEl: $("gwdWebLinks"),
-    obtainSecEl: $("gwdObtainSec")
+    obtainSecEl: $("gwdObtainSec"),
+    topSecEl: $("gwdTopScoreSec"),
+    topEl: $("gwdTopScore"),
+    foldersEl: $("gwdFolders")
   });
 }
 
@@ -1794,7 +1868,9 @@ function openItemDetailModal(it) {
     langsEl: $("idmLangs"),
     descEl: $("idmDesc"),
     linksEl: $("idmWebLinks"),
-    obtainSecEl: $("idmObtainSec")
+    obtainSecEl: $("idmObtainSec"),
+    topSecEl: $("idmTopScoreSec"),
+    topEl: $("idmTopScore")
   });
   modal.classList.remove("hidden");
 }
@@ -2451,11 +2527,12 @@ function initUI() {
 
   $("fileClothesDate").addEventListener("change", async (e) => {
     const f = e.target.files?.[0]; if (!f) return;
-    const ids = decryptClothesDateText(await f.text()); e.target.value = "";
-    if (ids.size < 5) { showToast("⚠️ Không giải mã được file clothes_date!"); return; }
+    const txt = await f.text(); e.target.value = "";
+    const ids = parseUniversalWardrobe(txt, f.name);
+    if (ids.size < 5) { showToast("⚠️ Không đọc được tủ đồ (hỗ trợ clothes_date, .wbak, .csv, .json)!"); return; }
     state.ownedIds = ids; state.wardrobeName = `${f.name} (${fmt(ids.size)} món)`;
     saveOwned(); updateWardrobeBadges(); runOptimization();
-    showToast(`✅ Giải mã thành công ${f.name} (${fmt(ids.size)} món)!`);
+    showToast(`✅ Đã nạp ${f.name} (${fmt(ids.size)} món)!`);
   });
   $("btnClearWardrobe").addEventListener("click", () => { state.ownedIds = null; state.wardrobeName = ""; saveOwned(); updateWardrobeBadges(); runOptimization(); showToast("🏆 Quay lại Full Top 1!"); });
 
@@ -2476,7 +2553,7 @@ function initUI() {
 async function boot() {
   initUI();
   try {
-    const [stRes, itRes, realRes, posedRes, spiritRes, namesEnRes, namesCnRes, descTopRes] = await Promise.all([
+    const [stRes, itRes, realRes, posedRes, spiritRes, namesEnRes, namesCnRes, descTopRes, topScRes, suitsRes] = await Promise.all([
       fetch("data/stages_vn.json").then((r) => r.json()),
       fetch("data/items_vn.json").then((r) => r.json()),
       fetch("data/real_scores.json").then((r) => r.json()).catch(() => null),
@@ -2484,7 +2561,9 @@ async function boot() {
       fetch("data/spirit_bonuses.json").then((r) => r.json()).catch(() => null),
       fetch("data/names_en.json").then((r) => r.json()).catch(() => ({})),
       fetch("data/names_cn.json").then((r) => r.json()).catch(() => ({})),
-      fetch("data/desc_top.json").then((r) => r.json()).catch(() => ({}))
+      fetch("data/desc_top.json").then((r) => r.json()).catch(() => ({})),
+      fetch("data/top_scoring.json").then((r) => r.json()).catch(() => ({})),
+      fetch("data/suits_vn.json").then((r) => r.json()).catch(() => ([]))
     ]);
     if (Engine.setRealScores && realRes) Engine.setRealScores(realRes);
     if (Engine.setPosedIds && posedRes) Engine.setPosedIds(posedRes);
@@ -2492,6 +2571,8 @@ async function boot() {
     state.namesEn = namesEnRes || {};
     state.namesCn = namesCnRes || {};
     state.descTop = descTopRes || {};
+    state.topScoring = topScRes || {};
+    state.suitsList = Array.isArray(suitsRes) ? suitsRes : [];
     state._rawStagesVn = stRes;
     state.stagesByServer.vn = parseStagesForServer(stRes, "vn");
     state.stages = state.stagesByServer.vn;
@@ -2581,40 +2662,58 @@ function toggleBanItem(it) {
   if (state.currentWeights?.some((w) => w > 0)) runOptimization();
 }
 
+let _qsCurItem = null;
+let _qsFilter = "all";
+
 function openQuickSwapModal(curItem) {
   const modal = $("quickSwapModal");
-  const list = $("qsList");
-  if (!modal || !list || !curItem) return;
-  const w10 = state.currentWeights || [];
-  if ($("qsTitle")) $("qsTitle").textContent = `🔄 Đổi nhanh [${curItem.slotVn}]`;
-  const pool = (state.itemsBySlot?.get(curItem.slot) || [])
-    .filter((x) => x.id !== curItem.id && (!state.ownedIds || state.ownedIds.has(x.id)) && !state.bannedIds.has(Number(x.id)));
-  const scored = pool.map((x) => ({ it: x, sc: scoreItem(x, w10) }))
-    .sort((a, b) => b.sc - a.sc).slice(0, 8);
-  if (!scored.length) {
-    list.innerHTML = `<div class="muted" style="padding:12px;text-align:center">Không còn món thay thế khả dụng trong ô này.</div>`;
-  } else {
-    list.innerHTML = scored.map(({ it, sc }) => {
-      const delta = calcNetScoreDelta(it, false);
-      const dTxt = delta >= 0 ? `<span class="delta-pos">+${fmt(delta)}</span>` : `<span class="delta-neg">${fmt(delta)}</span>`;
-      const pTag = Engine?.isPosed?.(it.id) ? `<span class="pose-tag">🎭 Dáng ĐB</span>` : "";
-      return `<div class="qs-row" data-id="${it.id}">
-        <img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" alt="" />
-        <div class="qs-row-info">
-          <b>${esc(it.name)} ${pTag}</b>
-          <small>#${it.id} · ${"♥".repeat(Math.min(6, it.rarity || 3))} · ${fmt(sc)}đ</small>
-        </div>
-        <div>${dTxt}</div>
-      </div>`;
-    }).join("");
-    list.querySelectorAll(".qs-row").forEach((el) => {
-      el.addEventListener("click", () => {
-        const picked = state.itemsById?.get(Number(el.dataset.id));
-        if (picked) { equipItem(picked); modal.classList.add("hidden"); }
-      });
-    });
-  }
+  if (!modal || !curItem) return;
+  _qsCurItem = curItem;
+  _qsFilter = "all";
+  document.querySelectorAll("#qsFilterRow button").forEach((b) => b.classList.toggle("active", b.dataset.qsf === "all"));
+  renderQuickSwapList();
   modal.classList.remove("hidden");
+}
+
+function renderQuickSwapList() {
+  const list = $("qsList");
+  const curItem = _qsCurItem;
+  if (!list || !curItem) return;
+  const w10 = state.currentWeights || [];
+  if ($("qsTitle")) $("qsTitle").textContent = `🔄 Top 20 [${curItem.slotVn}]`;
+  const pool = (state.itemsBySlot?.get(curItem.slot) || []).filter((x) => {
+    if (x.id === curItem.id || state.bannedIds.has(Number(x.id))) return false;
+    const isOwn = !state.ownedIds || state.ownedIds.has(x.id);
+    if (_qsFilter === "owned" && !isOwn) return false;
+    if (_qsFilter === "unowned" && isOwn) return false;
+    return true;
+  });
+  const scored = pool.map((x) => ({ it: x, sc: scoreItem(x, w10), isOwn: !state.ownedIds || state.ownedIds.has(x.id) }))
+    .sort((a, b) => b.sc - a.sc).slice(0, 20);
+  if (!scored.length) {
+    list.innerHTML = `<div class="muted" style="padding:12px;text-align:center">Không có món phù hợp.</div>`;
+    return;
+  }
+  list.innerHTML = scored.map(({ it, sc, isOwn }, idx) => {
+    const delta = calcNetScoreDelta(it, false);
+    const dTxt = delta >= 0 ? `<span class="delta-pos">+${fmt(delta)}</span>` : `<span class="delta-neg">${fmt(delta)}</span>`;
+    const pTag = Engine?.isPosed?.(it.id) ? `<span class="pose-tag">🎭 Dáng ĐB</span>` : "";
+    const ownTag = state.ownedIds ? (isOwn ? "✓ " : "○ ") : "";
+    return `<div class="qs-row" data-id="${it.id}">
+      <img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" alt="" />
+      <div class="qs-row-info">
+        <b>#${idx + 1} ${ownTag}${esc(it.name)} ${pTag}</b>
+        <small>#${it.id} · ${"♥".repeat(Math.min(6, it.rarity || 3))} · ${fmt(sc)}đ</small>
+      </div>
+      <div>${dTxt}</div>
+    </div>`;
+  }).join("");
+  list.querySelectorAll(".qs-row").forEach((el) => {
+    el.addEventListener("click", () => {
+      const picked = state.itemsById?.get(Number(el.dataset.id));
+      if (picked) { equipItem(picked); $("quickSwapModal")?.classList.add("hidden"); }
+    });
+  });
 }
 
 function renderSavedPresets() {
@@ -2865,5 +2964,206 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (TAB_KEYS[e.key]) {
       switchView(TAB_KEYS[e.key]);
     }
+  });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PRO PACK v2: TOP-SCORING · SUITS · FOLDERS · .WBAK/CSV · ENEMY SIM · PWA
+   ══════════════════════════════════════════════════════════════════════════ */
+const LS_FOLDERS = "nstt_custom_folders_v1";
+state.folders = loadJsonLS(LS_FOLDERS, { "📌 Sắp chế": [], "💎 Sự kiện": [] });
+
+function syncFoldersDropdown() {
+  const sel = $("selBrowseFolder");
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">🗂️ Thư mục</option>` +
+    Object.keys(state.folders).map((fn) => `<option value="${esc(fn)}">${esc(fn)} (${(state.folders[fn] || []).length})</option>`).join("");
+  if (cur && state.folders[cur]) sel.value = cur;
+}
+
+function renderSuitsGallery(grid, qNorm) {
+  const suits = state.suitsList || [];
+  const matched = [];
+  for (const s of suits) {
+    const [id, name, faction, img, ids] = s;
+    if (qNorm && !normalizeVi(name).includes(qNorm) && !normalizeVi(faction).includes(qNorm) && !String(id).includes(qNorm)) continue;
+    matched.push(s);
+  }
+  const limit = state.browseLimit || 120;
+  const list = matched.slice(0, limit);
+  grid.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  list.forEach(([id, name, faction, img, ids]) => {
+    const ownCnt = ids.filter((x) => !state.ownedIds || state.ownedIds.has(Number(x))).length;
+    const pct = ids.length ? Math.round((ownCnt / ids.length) * 100) : 0;
+    const card = document.createElement("div");
+    card.className = "suit-card";
+    card.innerHTML = `
+      <img src="${esc(img)}" loading="lazy" alt="" onerror="this.style.visibility='hidden'" />
+      <div class="suit-card-info">
+        <div class="suit-card-name">${esc(name)}</div>
+        <div class="suit-card-meta">${esc(faction || "Bộ")} · ${ownCnt}/${ids.length} (${pct}%)</div>
+        <div class="gws-bar"><div class="gws-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+    card.addEventListener("click", () => {
+      state.activeSuitFilter = { id, name, ids };
+      renderBrowseGallery();
+    });
+    frag.appendChild(card);
+  });
+  if (matched.length > list.length) {
+    const more = document.createElement("div");
+    more.className = "gw-load-more";
+    more.innerHTML = `<button class="btn-primary">➕ Xem thêm (${fmt(list.length)} / ${fmt(matched.length)} bộ)</button>`;
+    more.querySelector("button").addEventListener("click", () => { state.browseLimit = limit + 120; renderBrowseGallery(); });
+    frag.appendChild(more);
+  }
+  grid.appendChild(frag);
+}
+
+function parseUniversalWardrobe(text, filename = "") {
+  const fn = String(filename || "").toLowerCase();
+  const validSet = state.itemsById;
+  const collectIds = (arr) => {
+    const out = new Set();
+    for (const v of arr) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n > 0 && (!validSet || validSet.has(n))) out.add(n);
+    }
+    return out;
+  };
+  // 1. Try JSON / .wbak (Nikki's Info / Nikki Calc / Backup JSON)
+  const trimmed = (text || "").trim();
+  if (trimmed.startsWith("{") || trimmed.startsWith("[") || fn.endsWith(".wbak") || fn.endsWith(".json")) {
+    try {
+      const obj = JSON.parse(trimmed);
+      if (Array.isArray(obj)) {
+        const flat = [];
+        for (const x of obj) {
+          if (typeof x === "number" || typeof x === "string") flat.push(x);
+          else if (x && typeof x === "object") flat.push(x.id ?? x.itemId ?? x.item_id);
+        }
+        const s = collectIds(flat);
+        if (s.size >= 5) return s;
+      } else if (obj && typeof obj === "object") {
+        if (Array.isArray(obj.ownedIds)) { const s = collectIds(obj.ownedIds); if (s.size >= 5) return s; }
+        const nums = [];
+        const walk = (node) => {
+          if (Array.isArray(node)) node.forEach(walk);
+          else if (node && typeof node === "object") Object.values(node).forEach(walk);
+          else if (typeof node === "number" || (typeof node === "string" && /^\d{4,7}$/.test(node))) nums.push(Number(node));
+        };
+        walk(obj);
+        const s = collectIds(nums);
+        if (s.size >= 5) return s;
+      }
+    } catch {}
+  }
+  // 2. Try CSV / plain numeric ID list
+  if (fn.endsWith(".csv") || fn.endsWith(".txt")) {
+    const matches = trimmed.match(/\b\d{4,7}\b/g) || [];
+    const s = collectIds(matches);
+    if (s.size >= 5) return s;
+  }
+  // 3. Fallback: game clothes_date decryptor
+  return decryptClothesDateText(text);
+}
+
+function renderEnemySkillSim() {
+  const box = $("enemySkillResult");
+  if (!box) return;
+  const sim = state.lastSim;
+  if (!sim || !sim.breakdown?.length) {
+    box.innerHTML = `<div class="muted">Chọn ải để mô phỏng…</div>`;
+    return;
+  }
+  const top1 = sim.breakdown[0]?.est || 0;
+  const top2 = sim.breakdown[1]?.est || top1;
+  const crit = !!$("chkEnemyCrit")?.checked;
+  const pick = !!$("chkEnemyPick")?.checked;
+  const shield = !!$("chkMyShield")?.checked;
+  const lossCrit = crit ? Math.round(top1 * 0.20) : 0;
+  const lossPick = pick ? Math.round(top2 * 0.25) : 0;
+  const totalLoss = lossCrit + lossPick;
+  const saved = shield ? Math.max(lossCrit, lossPick) : 0;
+  const netLoss = Math.max(0, totalLoss - saved);
+  const afterMax = Math.max(0, sim.maxScore - netLoss);
+  box.innerHTML = `<div class="enemy-sim-grid">
+    <div class="enemy-sim-box"><span>Điểm MAX gốc</span><b style="color:var(--gold)">${fmt(sim.maxScore)}đ</b></div>
+    <div class="enemy-sim-box"><span>Bị trừ kỹ năng</span><b style="color:#dc2626">-${fmt(netLoss)}đ</b></div>
+    <div class="enemy-sim-box"><span>🛡️ Khiên cứu được</span><b style="color:#059669">+${fmt(saved)}đ</b></div>
+    <div class="enemy-sim-box"><span>Điểm thực còn lại</span><b>${fmt(afterMax)}đ</b></div>
+  </div>`;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  // Populate Tag dropdown
+  const tagSel = $("selBrowseTag");
+  if (tagSel && typeof ZH_TAG_TO_VN === "object") {
+    const entries = Object.entries(ZH_TAG_TO_VN).sort((a, b) => a[1].localeCompare(b[1], "vi"));
+    tagSel.innerHTML = `<option value="">🏷️ Tag</option>` +
+      entries.map(([zh, vn]) => `<option value="${esc(zh)}">${esc(vn)}</option>`).join("");
+  }
+  syncFoldersDropdown();
+
+  ["selBrowseAttr", "selBrowseTag", "selBrowseFolder"].forEach((id) => {
+    $(id)?.addEventListener("change", () => {
+      state.suitsMode = false;
+      state.activeSuitFilter = null;
+      $("btnToggleSuitsMode")?.classList.remove("btn-primary");
+      renderBrowseGallery();
+    });
+  });
+
+  $("btnNewFolder")?.addEventListener("click", () => {
+    const name = prompt("Tên thư mục mới (VD: Sắp nhuộm, Đồ đẹp):");
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    if (!state.folders[clean]) state.folders[clean] = [];
+    saveJsonLS(LS_FOLDERS, state.folders);
+    syncFoldersDropdown();
+    showToast(`🗂️ Đã tạo thư mục "${clean}"!`);
+  });
+
+  $("btnToggleSuitsMode")?.addEventListener("click", () => {
+    state.suitsMode = !state.suitsMode;
+    state.activeSuitFilter = null;
+    $("btnToggleSuitsMode")?.classList.toggle("btn-primary", state.suitsMode);
+    renderBrowseGallery();
+  });
+
+  $("qsFilterRow")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-qsf]"); if (!b) return;
+    _qsFilter = b.dataset.qsf;
+    document.querySelectorAll("#qsFilterRow button").forEach((x) => x.classList.toggle("active", x === b));
+    renderQuickSwapList();
+  });
+
+  ["chkEnemyCrit", "chkEnemyPick", "chkMyShield"].forEach((id) => {
+    $(id)?.addEventListener("change", () => renderEnemySkillSim());
+  });
+  document.querySelectorAll('.nav-item[data-view="skills"], #btnGoSkills, #btnHomeGoSkills').forEach((b) => {
+    b.addEventListener("click", () => setTimeout(renderEnemySkillSim, 40));
+  });
+
+  // PWA Service Worker & Install Prompt
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    $("btnInstallPwa")?.classList.remove("hidden");
+  });
+  $("btnInstallPwa")?.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    $("btnInstallPwa")?.classList.add("hidden");
   });
 });

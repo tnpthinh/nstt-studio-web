@@ -451,7 +451,20 @@
             </div>
           </div>
 
-          <!-- Nhóm C: SO SÁNH BỘ GỐC vs BỘ SKILL -->
+          <!-- Nhóm C: MÔ PHỎNG KỸ NĂNG ĐỐI THỦ -->
+          <div class="clean-card" style="margin-top:14px">
+            <div class="pk-row" style="margin-bottom:8px">
+              <h3 class="sub-title" style="margin:0">⚔️ Kỹ Năng Đối Thủ</h3>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <label class="gw-pill-chk"><input type="checkbox" id="chkEnemyCrit" checked /><span>😠 Nhăn Nhó (-20%)</span></label>
+                <label class="gw-pill-chk"><input type="checkbox" id="chkEnemyPick" /><span>⚡ Giáng Đòn (-25%)</span></label>
+                <label class="gw-pill-chk"><input type="checkbox" id="chkMyShield" /><span>🛡️ Khiên chặn</span></label>
+              </div>
+            </div>
+            <div id="enemySkillResult" class="bars-wrap"><div class="muted">Chọn ải để mô phỏng…</div></div>
+          </div>
+
+          <!-- Nhóm D: SO SÁNH BỘ GỐC vs BỘ SKILL -->
           <div class="clean-card" style="margin-top:14px">
             <div class="pk-row" style="margin-bottom:8px">
               <h3 class="sub-title" style="margin:0">🔬 So Sánh Gốc vs Skill</h3>
@@ -623,12 +636,34 @@
                 <select id="selBrowseSort" class="clean-select sm" title="Sắp xếp Tủ Đồ">
                   <option value="id">⇅ ID</option>
                   <option value="score">⇅ Điểm ải ↓</option>
+                  <option value="top">⇅ Top-Scoring ↓</option>
                   <option value="star">⇅ Sao ↓</option>
                   <option value="name">⇅ A–Z</option>
                 </select>
+                <select id="selBrowseAttr" class="clean-select sm" title="Lọc thuộc tính">
+                  <option value="">✨ Thuộc tính</option>
+                  <option value="0">Quý Phái</option>
+                  <option value="1">Đơn Giản</option>
+                  <option value="2">Thanh Lịch</option>
+                  <option value="3">Năng Động</option>
+                  <option value="4">Trưởng Thành</option>
+                  <option value="5">Dễ Thương</option>
+                  <option value="6">Gợi Cảm</option>
+                  <option value="7">Trong Sáng</option>
+                  <option value="8">Giữ Ấm</option>
+                  <option value="9">Mát Mẻ</option>
+                </select>
+                <select id="selBrowseTag" class="clean-select sm" title="Lọc Tag">
+                  <option value="">🏷️ Tag</option>
+                </select>
+                <select id="selBrowseFolder" class="clean-select sm" title="Thư mục riêng">
+                  <option value="">🗂️ Thư mục</option>
+                </select>
+                <button id="btnNewFolder" class="btn-soft sm-btn" type="button" title="Tạo thư mục mới">+ Thư mục</button>
                 <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseFav" /><span>⭐ Thích</span></label>
                 <label class="gw-pill-chk"><input type="checkbox" id="chkBrowsePosed" /><span>🎭 Dáng ĐB</span></label>
                 <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseHasDesc" /><span>📖 Mô tả</span></label>
+                <button id="btnToggleSuitsMode" class="btn-soft sm-btn" type="button" title="Xem theo Bộ Trang Phục">👑 Bộ đồ</button>
                 <button id="btnToggleWardrobeStats" class="btn-soft sm-btn" type="button" title="Thống kê tủ đồ theo sao">📊 Tỉ lệ</button>
               </div>
               <div id="gwStatsPanel" class="gw-stats-panel hidden"></div>
@@ -714,6 +749,14 @@
                   <div class="gwd-sec">
                     <div class="idm-lbl">Tag</div>
                     <div id="gwdTags" class="idm-tags-wrap"></div>
+                  </div>
+                  <div class="gwd-sec hidden" id="gwdTopScoreSec">
+                    <div class="idm-lbl">🏆 Top-Scoring</div>
+                    <div id="gwdTopScore" class="top-score-box"></div>
+                  </div>
+                  <div class="gwd-sec">
+                    <div class="idm-lbl">🗂️ Thư mục</div>
+                    <div id="gwdFolders" class="idm-tags-wrap"></div>
                   </div>
                   <div class="gwd-sec">
                     <div class="idm-lbl">Mô tả</div>
@@ -802,6 +845,10 @@
             <div class="idm-lbl">Tag</div>
             <div id="idmTags" class="idm-tags-wrap"></div>
           </div>
+          <div class="idm-sec hidden" id="idmTopScoreSec">
+            <div class="idm-lbl">🏆 Top-Scoring</div>
+            <div id="idmTopScore" class="top-score-box"></div>
+          </div>
           <div class="idm-sec">
             <div class="idm-lbl">Mô tả</div>
             <div id="idmDesc" class="idm-desc">—</div>
@@ -821,14 +868,19 @@
     </div>
   </div>
 
-  <!-- ═══ MODAL ĐỔI NHANH TOP 5 MÓN THAY THẾ ═══ -->
+  <!-- ═══ MODAL ĐỔI NHANH TOP 20 MÓN THAY THẾ ═══ -->
   <div id="quickSwapModal" class="modal-backdrop hidden">
-    <div class="modal-card" style="max-width:460px">
+    <div class="modal-card" style="max-width:480px">
       <div class="modal-head">
-        <h3 id="qsTitle">🔄 Đổi nhanh món thay thế</h3>
+        <h3 id="qsTitle">🔄 Top 20 món thay thế</h3>
         <button class="btn-icon-sm" id="btnCloseQuickSwap" title="Đóng">✕</button>
       </div>
-      <div class="modal-body" id="qsList" style="max-height:68vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
+      <div class="qs-filter-row" id="qsFilterRow">
+        <button class="st-tool-btn active" data-qsf="all">Tất cả</button>
+        <button class="st-tool-btn" data-qsf="owned">✓ Đã có</button>
+        <button class="st-tool-btn" data-qsf="unowned">○ Chưa có</button>
+      </div>
+      <div class="modal-body" id="qsList" style="max-height:66vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
     </div>
   </div>
 
@@ -968,7 +1020,10 @@
           </div>
           <div class="set-row" style="margin-top:6px">
             <span>⌨️ <b>/</b> Tìm · <b>1–6</b> Tab · <b>T</b> Cài đặt</span>
-            <button class="btn-soft sm-btn" id="btnResetAllTheme">↺ Reset</button>
+            <div style="display:flex;gap:6px">
+              <button class="btn-primary sm-btn hidden" id="btnInstallPwa">📲 Cài App</button>
+              <button class="btn-soft sm-btn" id="btnResetAllTheme">↺ Reset</button>
+            </div>
           </div>
         </div>
 
