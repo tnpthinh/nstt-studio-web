@@ -271,6 +271,7 @@
                   <button class="st-tool-btn" id="btnRandomOutfit" type="button" title="Phối đồ ngẫu nhiên">🎲 Ngẫu nhiên</button>
                   <button class="st-tool-btn" id="btnExportCardPng" type="button" title="Xuất thẻ ảnh PNG bộ đồ">📸 Ảnh PNG</button>
                   <button class="st-tool-btn" id="btnCopyDiscord" type="button" title="Copy bảng Markdown Discord/Zalo">📤 Discord</button>
+                  <button class="st-tool-btn" id="btnQuickUpgradeOutfit" type="button" title="Tự nâng các ô đang mặc lên món mạnh hơn trong tủ đồ">⬆️ Nâng tối đa</button>
                   <button class="st-tool-btn" id="btnStageGuideSheet" type="button" title="Phiếu hướng dẫn ải: Top 3 từng ô + Bẫy F">📖 Phiếu ải</button>
                   <button class="st-tool-btn" id="btnShareOutfitUrl" type="button" title="Tạo link chia sẻ bộ đồ này">🔗 Link chia sẻ</button>
                   <button class="st-tool-btn" id="btnBaseSkillDiff" type="button" title="So sánh từng món giữa Base và Tối ưu Skill">⚖️ Base↔Skill</button>
@@ -648,6 +649,7 @@
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                 <input id="txtScoreboardFilter" class="clean-input sm" style="width:150px" placeholder="Lọc tên ải..." />
                 <button id="btnExportScoreboardCsv" class="btn-soft sm-btn" title="Xuất bảng điểm ra file CSV">📥 CSV</button>
+                <button id="btnExportGuildGuide" class="btn-soft sm-btn" title="Copy bảng hướng dẫn đẹp gửi Zalo / Hội">📤 Guide Hội</button>
                 <button id="btnCopyArena17" class="btn-primary sm-btn">📋 Copy</button>
               </div>
             </div>
@@ -790,6 +792,7 @@
                 <button id="btnToggleSuitsMode" class="btn-soft sm-btn" type="button" title="Xem theo Bộ Trang Phục">👑 Bộ đồ</button>
                 <button id="btnOpenCraftPlanner" class="btn-soft sm-btn" type="button" title="Sổ Chế Tạo — gộp nguyên liệu cần farm">🪡 Chế (<span id="cntCraftQueue">0</span>)</button>
                 <button id="btnOpenGlobalHunter" class="btn-soft sm-btn" type="button" title="Top món chưa có đáng săn nhất toàn server">🏹 Săn Top</button>
+                <button id="btnOpenTagWiki" class="btn-soft sm-btn" type="button" title="Từ điển 44 Tag chuẩn game & số ải cần từng Tag">🏷️ 44 Tag</button>
                 <button id="btnToggleGwFilters" class="btn-soft sm-btn" type="button" title="Mở bộ lọc nâng cao">⚙️ Bộ lọc ▾</button>
                 <button id="btnExportWardrobe" class="btn-soft sm-btn" title="Xuất tủ đồ JSON">💾</button>
               </div>
@@ -1129,6 +1132,20 @@
         <button class="btn-icon-sm" id="btnCloseUpgradeRadar" title="Đóng">✕</button>
       </div>
       <div class="modal-body" id="upgradeRadarList" style="max-height:68vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL TỪ ĐIỂN 44 TAG CHUẨN GAME NSTT ═══ -->
+  <div id="tagWikiModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:740px;width:95vw">
+      <div class="modal-head">
+        <h3>🏷️ Từ Điển 44 Tag Chuẩn Game (VN · EN · CN)</h3>
+        <button class="btn-icon-sm" id="btnCloseTagWiki" title="Đóng">✕</button>
+      </div>
+      <div class="modal-body" style="max-height:74vh;overflow-y:auto">
+        <input id="txtTagWikiSearch" class="clean-input sm" style="width:100%;margin-bottom:10px" placeholder="🔍 Lọc tên Tag (VD: Cổ điển, Đồ ngủ, Lolita, 睡衣)..." />
+        <div id="tagWikiGrid" class="tw-grid"></div>
+      </div>
     </div>
   </div>
 
@@ -1488,7 +1505,7 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="engine.js?v=31"></script>
-  <script src="app.js?v=31"></script>
+  <script src="engine.js?v=32"></script>
+  <script src="app.js?v=32"></script>
 </body>
 </html>

@@ -2989,3 +2989,16 @@ body.fx-off *, body.fx-off *::before, body.fx-off *::after {
 .gws-cat-mini-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-top: 6px; }
 .gws-cat-chip { display: flex; justify-content: space-between; padding: 4px 8px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line); cursor: pointer; font-size: 11.5px; }
 .gws-cat-chip:hover { border-color: var(--accent); }
+
+
+/* ==========================================================================
+   v32 WAVE 6: 44-TAG WIKI · BATCH SUIT OWN · CO-OP GUIDE · QUICK UPGRADE
+   ========================================================================== */
+.tw-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (max-width: 640px) { .tw-grid { grid-template-columns: 1fr; } }
+.tw-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); }
+.tw-card:hover { border-color: var(--accent); }
+.tw-name { font-size: 13px; font-weight: 800; color: var(--ink); }
+.tw-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.suit-own-btn { position: absolute; top: 6px; left: 6px; padding: 2px 7px; height: 24px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); cursor: pointer; font-size: 11px; font-weight: 700; }
+.suit-own-btn.all-own { background: #D1FAE5; border-color: #10B981; color: #047857; }

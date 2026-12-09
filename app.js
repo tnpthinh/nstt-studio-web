@@ -3307,6 +3307,7 @@ function renderSuitsGallery(grid, qNorm) {
     const card = document.createElement("div");
     card.className = "suit-card";
     card.innerHTML = `
+      <button type="button" class="suit-own-btn${pct === 100 ? " all-own" : ""}" title="${pct === 100 ? "Bỏ sở hữu cả bộ này" : "Đánh dấu đã sở hữu cả bộ này"}">${pct === 100 ? "✓ Đủ bộ" : "+ Có bộ"}</button>
       <button type="button" class="suit-craft-btn" title="Thêm các món còn thiếu của bộ này vào Sổ Chế Tạo">🪡</button>
       <img src="${esc(img)}" loading="lazy" alt="" onerror="this.style.visibility='hidden'" />
       <div class="suit-card-info">
@@ -3315,6 +3316,10 @@ function renderSuitsGallery(grid, qNorm) {
         <div class="gws-bar"><div class="gws-fill" style="width:${pct}%"></div></div>
       </div>
     `;
+    card.querySelector(".suit-own-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleBatchOwnSuit(name, ids, pct === 100);
+    });
     card.querySelector(".suit-craft-btn").addEventListener("click", (e) => {
       e.stopPropagation();
       const missingIds = ids.map(Number).filter((x) => !state.ownedIds || !state.ownedIds.has(x));
@@ -5701,5 +5706,157 @@ document.addEventListener("DOMContentLoaded", () => {
       $("stageGuideModal")?.classList.add("hidden");
       $("whatIfModal")?.classList.add("hidden");
     }
+  });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v32 WAVE 6: 44-TAG WIKI · BATCH SUIT OWN · GUILD GUIDE EXPORT · QUICK UPGRADE
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1) Batch Mark Entire Suit as Owned / Unowned (great for iOS/manual users!) ── */
+function toggleBatchOwnSuit(suitName, ids, currentlyFull) {
+  if (!state.ownedIds) {
+    state.ownedIds = new Set();
+    state.wardrobeName = "Tủ đồ tự đánh dấu";
+  }
+  const numIds = (ids || []).map(Number).filter((n) => n > 0);
+  if (currentlyFull) {
+    numIds.forEach((id) => state.ownedIds.delete(id));
+    showToast(`🧹 Đã bỏ đánh dấu ${numIds.length} món của bộ "${suitName}"`);
+  } else {
+    numIds.forEach((id) => state.ownedIds.add(id));
+    showToast(`✅ Đã đánh dấu sở hữu cả bộ "${suitName}" (${numIds.length} món)!`);
+  }
+  try {
+    localStorage.setItem("nstt_owned_ids_v1", JSON.stringify([...state.ownedIds]));
+    localStorage.setItem("nstt_wardrobe_name_v1", state.wardrobeName || "Tủ đồ cá nhân");
+  } catch {}
+  if ($("lblWardrobePill")) $("lblWardrobePill").textContent = `${fmt(state.ownedIds.size)} món`;
+  if ($("lblSettingsWardrobeInfo")) $("lblSettingsWardrobeInfo").textContent = `Đang dùng: ${state.wardrobeName} (${fmt(state.ownedIds.size)} món)`;
+  $("btnClearWardrobe")?.classList.remove("hidden");
+  renderBrowseGallery();
+  if (typeof syncAllViews === "function") syncAllViews("wardrobe");
+}
+
+/* ── 2) 44-Tag Encyclopedia Modal ── */
+let _tagWikiStatsCache = null;
+function computeTagWikiStats() {
+  if (_tagWikiStatsCache && _tagWikiStatsCache.ownedSize === (state.ownedIds?.size || -1)) return _tagWikiStatsCache.rows;
+  const map = Engine?.STAGE_TAG_MAP || {};
+  const itemCounts = new Map(); // tid -> { tot, own }
+  const stageCounts = new Map(); // tid -> count
+  for (const tid of Object.keys(map)) { itemCounts.set(tid, { tot: 0, own: 0 }); stageCounts.set(tid, 0); }
+
+  const zhToTid = new Map();
+  for (const [tid, obj] of Object.entries(map)) for (const z of obj.zh) zhToTid.set(z, tid);
+
+  for (const it of state.items) {
+    const tags = (Engine?.getTags ? Engine.getTags(it.id) : null) || [];
+    if (!tags.length) continue;
+    const isOwn = !state.ownedIds || state.ownedIds.has(it.id);
+    const seen = new Set();
+    for (const z of tags) {
+      const tid = zhToTid.get(z);
+      if (tid && !seen.has(tid)) {
+        seen.add(tid);
+        const rec = itemCounts.get(tid);
+        rec.tot++; if (isOwn) rec.own++;
+      }
+    }
+  }
+  for (const st of state.stages) {
+    if (!st.stageTags) continue;
+    for (const tid of Object.keys(st.stageTags)) {
+      if (stageCounts.has(String(tid))) stageCounts.set(String(tid), stageCounts.get(String(tid)) + 1);
+    }
+  }
+  const rows = Object.entries(map).map(([tid, obj]) => {
+    const ic = itemCounts.get(tid) || { tot: 0, own: 0 };
+    const zh0 = obj.zh[0] || "";
+    const en = (typeof ZH_TAG_TO_EN !== "undefined" && ZH_TAG_TO_EN[zh0]) ? ZH_TAG_TO_EN[zh0] : "";
+    return { tid, vn: obj.vn, zh: zh0, en, tot: ic.tot, own: ic.own, stages: stageCounts.get(tid) || 0 };
+  }).sort((a, b) => b.stages - a.stages || b.tot - a.tot);
+  _tagWikiStatsCache = { ownedSize: state.ownedIds?.size || -1, rows };
+  return rows;
+}
+
+function renderTagWiki() {
+  const grid = $("tagWikiGrid");
+  if (!grid) return;
+  const q = normalizeVi(($("txtTagWikiSearch")?.value || "").trim());
+  const rows = computeTagWikiStats().filter((r) =>
+    !q || normalizeVi(r.vn).includes(q) || normalizeVi(r.en).includes(q) || r.zh.includes(q)
+  );
+  grid.innerHTML = rows.map((r) => `
+    <div class="tw-card">
+      <div style="min-width:0">
+        <div class="tw-name">🏷️ ${esc(r.vn)} <span class="muted" style="font-weight:500;font-size:11px">${esc(r.en ? r.en + " · " : "")}${esc(r.zh)}</span></div>
+        <div class="tw-sub">📦 ${fmt(r.own)}/${fmt(r.tot)} món · 🗺️ Dùng trong <b>${r.stages}</b> ải</div>
+      </div>
+      <button type="button" class="btn-soft sm-btn" data-twzh="${esc(r.zh)}">Xem đồ →</button>
+    </div>
+  `).join("") || `<div class="muted" style="grid-column:1/-1;text-align:center;padding:18px">Không tìm thấy Tag phù hợp.</div>`;
+
+  grid.querySelectorAll("[data-twzh]").forEach((b) => b.addEventListener("click", () => {
+    const zh = b.dataset.twzh;
+    $("tagWikiModal")?.classList.add("hidden");
+    state.suitsMode = false; state.activeSuitFilter = null;
+    if ($("selBrowseTag")) $("selBrowseTag").value = zh;
+    if (typeof updateGwFilterBadge === "function") updateGwFilterBadge();
+    renderBrowseGallery();
+    showToast(`🏷️ Đã lọc Tủ Đồ theo Tag: ${formatTagLabel(zh)}`);
+  }));
+}
+
+/* ── 3) Export Guild / Zalo Formatted Guide from Scoreboard ── */
+function exportGuildFormattedGuide() {
+  const rows = window._sbLastRows || [];
+  if (!rows.length) { showToast("Chưa có dữ liệu bảng điểm!"); return; }
+  const title = $("lblScoreboardTitle")?.textContent || "Bảng Điểm NSTT";
+  const lines = [
+    `🌸 ${title.toUpperCase()} 🌸`,
+    `📅 Tủ đồ: ${state.wardrobeName || "Full Top 1 VN"} · Tổng ${rows.length} ải`,
+    `────────────────────`
+  ];
+  rows.forEach((r, i) => {
+    lines.push(`${i + 1}. ${r.label}`);
+    lines.push(`   • Base: ${fmt(r.base)} | 🔥 MAX: ${fmt(r.max)}`);
+    if (r.guide) lines.push(`   • ${r.guide}`);
+  });
+  lines.push(`────────────────────`, `🔗 Tính bởi NSTT Studio Web: https://tnpthinh.github.io/nstt-studio-web/`);
+  copyText(lines.join("\n"), "Guide Zalo / Hội Stylist");
+}
+
+/* ── 4) Quick Upgrade Unlocked Slots in Current Outfit ── */
+function quickUpgradeCurrentOutfit() {
+  if (!state.outfit?.length || !Engine || !state.engineIndex) { showToast("Chưa có bộ đồ để nâng!"); return; }
+  const before = state.lastSim?.baseScore || computeTotals(state.outfit, state.currentWeights, $("chkNoSkin")?.checked).baseScore;
+  const beforeIds = new Set(state.outfit.map((x) => x.id));
+  runOptimization();
+  const after = state.lastSim?.baseScore || before;
+  let changed = 0;
+  for (const it of state.outfit) if (!beforeIds.has(it.id)) changed++;
+  if (changed > 0 || after > before) {
+    showToast(`⬆️ Đã nâng ${changed} ô lên món mạnh nhất (+${fmt(Math.max(0, after - before))}đ Base)!`);
+  } else {
+    showToast("✅ Mọi ô chưa khóa đều đã đạt điểm tối ưu nhất trong tủ đồ!");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  $("btnOpenTagWiki")?.addEventListener("click", () => {
+    $("tagWikiModal")?.classList.remove("hidden");
+    renderTagWiki();
+  });
+  $("btnCloseTagWiki")?.addEventListener("click", () => $("tagWikiModal")?.classList.add("hidden"));
+  $("tagWikiModal")?.addEventListener("click", (e) => { if (e.target === $("tagWikiModal")) $("tagWikiModal").classList.add("hidden"); });
+  $("txtTagWikiSearch")?.addEventListener("input", renderTagWiki);
+
+  $("btnExportGuildGuide")?.addEventListener("click", exportGuildFormattedGuide);
+  $("btnQuickUpgradeOutfit")?.addEventListener("click", quickUpgradeCurrentOutfit);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") $("tagWikiModal")?.classList.add("hidden");
   });
 });
