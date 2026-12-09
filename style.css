@@ -2748,3 +2748,100 @@ body.dark .gw-card-pic { background: #1c131d !important; border-color: #382639; 
 .gwd-art-box img { max-height: 160px !important; }
 .idm-lbl { font-size: 10.5px !important; margin-bottom: 4px !important; }
 .idm-desc { font-size: 11.5px !important; line-height: 1.4 !important; }
+
+
+/* ═══ v24 GPU 120HZ NSTT EFFECTS ENGINE (PURE TRANSFORM/OPACITY · ZERO LAG) ═══ */
+@keyframes nsttViewIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes nsttModalIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes nsttArtPop {
+  from { opacity: 0.45; transform: scale(0.94) translateY(5px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes nsttScorePop {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes nsttHaloFlash {
+  0%   { opacity: 0.25; transform: scale(0.88); }
+  50%  { opacity: 0.85; transform: scale(1.08); }
+  100% { opacity: 0.35; transform: scale(1); }
+}
+@keyframes nsttSparkleTwinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.7) translateY(0); }
+  50%      { opacity: 0.92; transform: scale(1.15) translateY(-4px); }
+}
+
+/* 1. Smooth Tab & Modal Transitions (GPU transform + opacity only) */
+body:not(.fx-off) .view.active {
+  animation: nsttViewIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+body:not(.fx-off) .modal-backdrop:not(.hidden) .modal-card,
+body:not(.fx-off) .modal-backdrop:not(.hidden) .lightbox-card {
+  animation: nsttModalIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+/* 2. Tactile Hover Lift & Spring Press on Cards / Buttons */
+body:not(.fx-off) .gw-card,
+body:not(.fx-off) .suit-card,
+body:not(.fx-off) .wh-card,
+body:not(.fx-off) .home-bento {
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease !important;
+}
+body:not(.fx-off) .gw-card:hover,
+body:not(.fx-off) .suit-card:hover,
+body:not(.fx-off) .wh-card:hover,
+body:not(.fx-off) .home-bento:hover {
+  transform: translateY(-2px);
+}
+body:not(.fx-off) .gw-card:active,
+body:not(.fx-off) .btn-primary:active,
+body:not(.fx-off) .btn-soft:active,
+body:not(.fx-off) .gft-btn:active,
+body:not(.fx-off) .st-tool-btn:active {
+  transform: scale(0.97) !important;
+}
+
+/* 3. Stage Equip / Preview Pop, Halo Flash & Score Pop */
+body:not(.fx-off) .fx-art-pop {
+  animation: nsttArtPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+body:not(.fx-off) .fx-score-pop {
+  animation: nsttScorePop 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  display: inline-block;
+}
+body.fx-full .pedestal-glow.fx-halo-flash {
+  animation: nsttHaloFlash 0.45s ease-out !important;
+}
+
+/* 4. 5 Gentle Stage Sparkles (only active in Phối Đồ + fx-full) */
+.stage-sparkles {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden;
+  display: none;
+}
+body.fx-full #view-dressing.active .stage-sparkles { display: block; }
+.stage-sparkle {
+  position: absolute; color: #f59bb8; font-size: 13px;
+  animation: nsttSparkleTwinkle 3.2s ease-in-out infinite;
+}
+.stage-sparkle.sp1 { top: 14%; left: 16%; animation-delay: 0s; color: #f48fb1; }
+.stage-sparkle.sp2 { top: 24%; right: 18%; animation-delay: 0.7s; font-size: 11px; color: #f6c453; }
+.stage-sparkle.sp3 { top: 46%; left: 12%; animation-delay: 1.4s; font-size: 10px; color: #c084fc; }
+.stage-sparkle.sp4 { top: 52%; right: 14%; animation-delay: 2.0s; color: #f48fb1; }
+.stage-sparkle.sp5 { top: 18%; left: 52%; animation-delay: 2.6s; font-size: 11px; color: #f6c453; }
+
+/* 5. fx-off & OS prefers-reduced-motion complete disable */
+body.fx-off *, body.fx-off *::before, body.fx-off *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-sparkles { display: none !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

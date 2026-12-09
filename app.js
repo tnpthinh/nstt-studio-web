@@ -795,6 +795,10 @@ function showPreview(item) {
   img.dataset.fb = "0";
   img.onerror = () => window.__nsttImgErr(img, item.id, 1);
   img.src = fullUrl(item.id);
+  if (typeof triggerFxClass === "function") {
+    triggerFxClass(img, "fx-art-pop");
+    triggerFxClass($("pedestalGlow"), "fx-halo-flash");
+  }
 
   const isWornNow = state.outfit.some((x) => x.id === item.id);
   const netDelta = calcNetScoreDelta(item, isWornNow);
@@ -1863,6 +1867,7 @@ function showWardrobeDetail(it) {
   img.dataset.fb = "0";
   img.onerror = () => window.__nsttImgErr(img, it.id, 1);
   img.src = fullUrl(it.id);
+  if (typeof triggerFxClass === "function") triggerFxClass(img, "fx-art-pop");
   $("gwdHearts").textContent = "♥".repeat(Math.min(6, Math.max(1, it.rarity || 3)));
   $("gwdMeta").textContent = `Mã #${it.id} · ${it.rarity || 0} sao${sb ? ` · ✨ Hồn +${fmt(sb.pts)} ${sb.vn}` : ""}`;
 
@@ -3407,6 +3412,7 @@ function renderStageHistoryBox() {
 
 function onScoresRendered(sim) {
   if (!sim) return;
+  if (typeof triggerScoreFx === "function") triggerScoreFx(sim);
   // 1. Update Enemy Skill Sim if visible
   if (typeof renderEnemySkillSim === "function") renderEnemySkillSim();
 
@@ -3973,5 +3979,48 @@ document.addEventListener("DOMContentLoaded", () => {
     try { localStorage.setItem("nstt_desc_lang_v1", state.descLangMode); } catch {}
     syncDescLangBtns();
     if (activeDetailItem) showWardrobeDetail(activeDetailItem);
+  });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v24 GPU 120HZ EFFECTS CONTROLLER (✨ Đầy đủ · 🍃 Nhẹ · ⛔ Tắt)
+   ══════════════════════════════════════════════════════════════════════════ */
+const LS_FX_MODE = "nstt_fx_mode_v1";
+let _prevMaxFx = 0;
+
+function triggerFxClass(el, cls) {
+  if (!el || document.body.classList.contains("fx-off")) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
+function triggerScoreFx(sim) {
+  if (!sim || document.body.classList.contains("fx-off")) return;
+  if (sim.maxScore !== _prevMaxFx && _prevMaxFx > 0) {
+    triggerFxClass($("valBaseScore"), "fx-score-pop");
+    triggerFxClass($("valMaxScore"), "fx-score-pop");
+  }
+  _prevMaxFx = sim.maxScore;
+}
+
+function applyFxMode(mode) {
+  const m = (mode === "lite" || mode === "off") ? mode : "full";
+  document.body.classList.remove("fx-full", "fx-lite", "fx-off");
+  document.body.classList.add("fx-" + m);
+  document.querySelectorAll("#fxModeBtns button[data-fx]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.fx === m);
+  });
+  try { localStorage.setItem(LS_FX_MODE, m); } catch {}
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  applyFxMode(localStorage.getItem(LS_FX_MODE) || "full");
+  $("fxModeBtns")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-fx]");
+    if (!b) return;
+    applyFxMode(b.dataset.fx);
+    showToast(`✨ Hiệu ứng: ${b.textContent.trim()}`);
   });
 });

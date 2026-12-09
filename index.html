@@ -162,7 +162,14 @@
 
               <!-- Bục Trưng Bày Ảnh HD + Thanh Công Cụ Nổi Giống Hệt Game (Tìm · Bộ · Nền · Xóa · Tối ưu) -->
               <div class="pedestal-wrap">
-                <div class="pedestal-glow"></div>
+                <div class="pedestal-glow" id="pedestalGlow"></div>
+                <div class="stage-sparkles" aria-hidden="true">
+                  <span class="stage-sparkle sp1">✦</span>
+                  <span class="stage-sparkle sp2">✧</span>
+                  <span class="stage-sparkle sp3">✦</span>
+                  <span class="stage-sparkle sp4">✧</span>
+                  <span class="stage-sparkle sp5">✦</span>
+                </div>
                 <img id="imgHeroArtwork" src="" alt="Trang phục NSTT" />
 
                 <!-- Thanh công cụ trắng mờ bên phải sân khấu giống ảnh chụp game -->
@@ -1081,6 +1088,14 @@
             <div style="display:flex;align-items:center;gap:6px">
               <input type="color" id="inpAccentColor" value="#e45d96" class="color-dot-input" title="Chọn màu nhấn giao diện" />
               <button class="btn-soft sm-btn" id="btnResetAccent">↺ Mặc định</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span>Hiệu ứng (GPU 120Hz)</span>
+            <div class="font-size-btns" id="fxModeBtns">
+              <button class="btn-soft sm-btn active" data-fx="full">✨ Đầy đủ</button>
+              <button class="btn-soft sm-btn" data-fx="lite">🍃 Nhẹ</button>
+              <button class="btn-soft sm-btn" data-fx="off">⛔ Tắt</button>
             </div>
           </div>
           <div class="set-row">
