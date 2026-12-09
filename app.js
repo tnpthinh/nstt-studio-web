@@ -3234,8 +3234,7 @@ document.addEventListener("DOMContentLoaded", () => {
     else p.classList.add("hidden");
   });
 
-  // 5. Keyboard Shortcuts (/, Ctrl+K, 1-6, T, Esc)
-  const TAB_KEYS = { "1": "home", "2": "dressing", "3": "arena17", "4": "wardrobe", "5": "compare", "6": "events" };
+  // 5. Quick Shortcuts (/, T, Esc — Ctrl+K & 1-9 handled cleanly in v27/v29)
   document.addEventListener("keydown", (e) => {
     const tag = (document.activeElement?.tagName || "").toLowerCase();
     const typing = tag === "input" || tag === "textarea" || tag === "select";
@@ -3245,21 +3244,13 @@ document.addEventListener("DOMContentLoaded", () => {
       $("itemDetailModal")?.classList.add("hidden");
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      const target = $("view-wardrobe")?.classList.contains("active") ? $("txtBrowseSearch") : $("txtGlobalSearch");
-      target?.focus(); target?.select?.();
-      return;
-    }
-    if (typing) return;
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "/") {
       e.preventDefault();
       const target = $("view-wardrobe")?.classList.contains("active") ? $("txtBrowseSearch") : $("txtGlobalSearch");
       target?.focus();
     } else if (e.key.toLowerCase() === "t") {
       $("settingsModal")?.classList.toggle("hidden");
-    } else if (TAB_KEYS[e.key]) {
-      switchView(TAB_KEYS[e.key]);
     }
   });
 });
@@ -5449,5 +5440,266 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") $("itemStagesModal")?.classList.add("hidden");
+  });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v31 WAVE 5: STAGE GUIDE SHEET · WHAT-IF SIM · WARDROBE ANALYTICS · ARENA STREAK
+   ══════════════════════════════════════════════════════════════════════════ */
+const LS_ARENA_STREAK = "nstt_arena_streak_v1";
+
+/* ── 1) Printable Stage Strategy Sheet (Top-3 per Core slot + Blacklist F-Traps) ── */
+let _lastStageGuideText = "";
+function openStageGuideSheet() {
+  const modal = $("stageGuideModal"), title = $("sgModalTitle"), body = $("sgModalBody");
+  if (!modal || !body || !Engine || !state.engineIndex) return;
+  const st = state.currentStage;
+  const stName = st ? `${st.stageNum ? st.stageNum + " — " : ""}${st.name}` : ($("lblStageTitle")?.textContent || "Ải hiện tại");
+  if (title) title.textContent = `📖 Phiếu Hướng Dẫn · ${stName}`;
+
+  const w10 = state.currentWeights || [];
+  const maxW = Math.max(1, ...w10);
+  const attrList = ATTRS.map((a, i) => w10[i] > 0 ? `${a.vn} (${Math.round((w10[i] / maxW) * 100)}%)` : null).filter(Boolean);
+  const stTags = st?.stageTags || null;
+  const tagList = [];
+  if (stTags && Engine?.STAGE_TAG_MAP) {
+    for (const [tid, val] of Object.entries(stTags)) {
+      const tm = Engine.STAGE_TAG_MAP[String(tid)];
+      if (tm) tagList.push(`🏷️ ${tm.vn} (+${fmt(val)})`);
+    }
+  }
+  const bl = getStageBlacklistSet(st);
+  const blNames = bl && bl.size
+    ? [...bl].slice(0, 12).map((id) => state.itemsById?.get(id)?.name || `#${id}`)
+    : [];
+
+  const off = getStageOfficialScores(st);
+  const rk = Engine.buildSlotRankings(state.engineIndex, w10, {
+    noSkin: !!$("chkNoSkin")?.checked,
+    ownedIds: state.ownedIds,
+    stageTags: stTags,
+    officialScores: off,
+    blacklist: bl,
+    smilePct: 0, charmPct: 0, casts: 1
+  });
+
+  const coreOrder = ["hair", "dress", "top", "bottom", "coat", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"];
+  const rowsHtml = [];
+  const txtLines = [`📖 PHIẾU HƯỚNG DẪN: ${stName}`, `Thuộc tính: ${attrList.join(" · ")}`];
+  if (tagList.length) txtLines.push(`Tag thưởng: ${tagList.join(" · ")}`);
+  if (bl && bl.size) txtLines.push(`⚠️ Bẫy F (${bl.size} món bị cấm): ${blNames.slice(0, 6).join(", ")}...`);
+  txtLines.push("");
+
+  for (const sl of coreOrder) {
+    const arr = (rk.get(sl) || []).slice(0, 3);
+    if (!arr.length) continue;
+    const slVn = arr[0].slotVn;
+    txtLines.push(`• ${slVn}: ${arr.map((x, i) => `#${i + 1} ${x.name} (${fmt(x.score)})`).join(" | ")}`);
+    rowsHtml.push(`<div class="sg-slot-row">
+      <div class="sg-slot-name">${esc(slVn)}</div>
+      <div class="sg-top3-list">
+        ${arr.map((x, i) => `<span class="sg-top-chip${i === 0 ? " r1" : ""}" data-sgeq="${x.id}" title="Bấm để mặc ngay món này">${i === 0 ? "🥇" : i === 1 ? "🥈" : "🥉"} ${esc(x.name)} <b>${fmt(x.score)}</b></span>`).join("")}
+      </div>
+    </div>`);
+  }
+  _lastStageGuideText = txtLines.join("\n");
+
+  body.innerHTML = `
+    <div style="margin-bottom:10px;font-size:12.5px">
+      <div><b>Thuộc tính:</b> ${esc(attrList.join(" · "))}</div>
+      ${tagList.length ? `<div style="margin-top:4px"><b>Tag thưởng:</b> <span style="color:#B45309;font-weight:700">${esc(tagList.join(" · "))}</span></div>` : ""}
+      <div class="muted" style="font-size:11.5px;margin-top:4px">Phạm vi: ${state.wardrobeName || "Full Top 1 Server VN"} · Bấm vào món bất kỳ để mặc thử ngay!</div>
+    </div>
+    ${bl && bl.size ? `<div class="sg-bl-box"><b>⚠️ Cảnh báo Bẫy F (${bl.size} món bị phạt F):</b> Tránh mặc ${esc(blNames.join(", "))}${bl.size > 12 ? ` (+${bl.size - 12} món khác)` : ""}.</div>` : ""}
+    <div class="idm-lbl" style="margin-bottom:6px">👑 Top 3 Gợi Ý Cho Từng Ô Chính</div>
+    ${rowsHtml.join("")}
+  `;
+  body.querySelectorAll("[data-sgeq]").forEach((el) => el.addEventListener("click", () => {
+    const it = state.itemsById?.get(Number(el.dataset.sgeq));
+    if (it) { equipItem(it); modal.classList.add("hidden"); }
+  }));
+  modal.classList.remove("hidden");
+}
+
+/* ── 2) What-If Owned Simulator (Net Score Gain if You Acquire an Item!) ── */
+function openWhatIfSimulator(it) {
+  const modal = $("whatIfModal"), title = $("wiModalTitle"), body = $("wiModalBody");
+  if (!modal || !body || !it || !Engine || !state.engineIndex) return;
+  if (title) title.textContent = `🧪 Giả Lập Sở Hữu: ${it.name}`;
+
+  if (!state.ownedIds) {
+    body.innerHTML = `<div class="muted" style="padding:18px;text-align:center">Bạn đang dùng chế độ <b>Full Top 1</b> (tất cả món đã được tính như sở hữu).<br>Hãy nạp file <b>clothes_date</b> tủ đồ cá nhân để đo chính xác mức tăng điểm nếu bạn chế/mua món này!</div>`;
+    modal.classList.remove("hidden");
+    return;
+  }
+  if (state.ownedIds.has(Number(it.id))) {
+    body.innerHTML = `<div class="muted" style="padding:18px;text-align:center">✅ Bạn <b>đã sở hữu</b> món <b>${esc(it.name)}</b> trong tủ đồ rồi! Bấm nút <b>🎯</b> bên cạnh để xem nó mạnh nhất ở những ải nào.</div>`;
+    modal.classList.remove("hidden");
+    return;
+  }
+
+  const plusSet = new Set(state.ownedIds);
+  plusSet.add(Number(it.id));
+  const noSkin = !!$("chkNoSkin")?.checked;
+  const guildPct = Number($("selGuildBonus")?.value || 0);
+  const sLv = Number($("selSmileLv")?.value || 9), cLv = Number($("selCharmLv")?.value || 9), casts = Number($("selSmileCasts")?.value || 2);
+  const sPct = SMILE_PCT[sLv] || 0, cPct = CHARM_PCT[cLv] || 0;
+
+  // Test across current stage + all 17 Arena stages
+  const arenas = state.stages.filter((s) => s.volId === "arena");
+  const gains = [];
+  let totBaseGain = 0;
+  for (const st of arenas) {
+    const off = getStageOfficialScores(st);
+    const bl = getStageBlacklistSet(st);
+    const before = Engine.optimizeExact(state.engineIndex, st.weights, { noSkin, guildPct, ownedIds: state.ownedIds, stageTags: st.stageTags, officialScores: off, blacklist: bl, smilePct: 0, charmPct: 0, casts: 1 });
+    const after = Engine.optimizeExact(state.engineIndex, st.weights, { noSkin, guildPct, ownedIds: plusSet, stageTags: st.stageTags, officialScores: off, blacklist: bl, smilePct: 0, charmPct: 0, casts: 1 });
+    const diff = (after?.sim?.baseScore || 0) - (before?.sim?.baseScore || 0);
+    if (diff > 0) {
+      totBaseGain += diff;
+      gains.push({ st, before: before.sim.baseScore, after: after.sim.baseScore, diff });
+    }
+  }
+  gains.sort((a, b) => b.diff - a.diff);
+
+  // Also check current stage if not an Arena stage
+  let curLine = "";
+  if (state.currentStage && state.currentStage.volId !== "arena") {
+    const st = state.currentStage, off = getStageOfficialScores(st), bl = getStageBlacklistSet(st);
+    const b0 = Engine.optimizeExact(state.engineIndex, st.weights, { noSkin, guildPct, ownedIds: state.ownedIds, stageTags: st.stageTags, officialScores: off, blacklist: bl, smilePct: sPct, charmPct: cPct, casts });
+    const b1 = Engine.optimizeExact(state.engineIndex, st.weights, { noSkin, guildPct, ownedIds: plusSet, stageTags: st.stageTags, officialScores: off, blacklist: bl, smilePct: sPct, charmPct: cPct, casts });
+    const db = (b1?.sim?.baseScore || 0) - (b0?.sim?.baseScore || 0);
+    const dm = (b1?.sim?.maxScore || 0) - (b0?.sim?.maxScore || 0);
+    curLine = `<div class="bs-sum-card" style="margin-bottom:10px">
+      <div class="bs-sum-lbl">🗺️ Ải đang mở: ${esc(st.name)}</div>
+      <div style="margin-top:4px;font-weight:700">${db > 0 || dm > 0 ? `Tăng <span style="color:var(--emerald)">+${fmt(db)} Base</span> · <span style="color:var(--gold)">+${fmt(dm)} MAX</span>` : "Không vượt món hiện tại ở ải này"}</div>
+    </div>`;
+  }
+
+  body.innerHTML = `
+    ${curLine}
+    <div class="bs-sum-card gold" style="margin-bottom:12px">
+      <div class="bs-sum-lbl">🏆 Tổng hiệu quả trên 17 Chủ Đề Khu Thi Đấu</div>
+      <div class="bs-sum-val" style="color:var(--gold)">${gains.length ? `+${fmt(totBaseGain)}đ Base` : "±0đ"}</div>
+      <div class="muted" style="font-size:12px">${gains.length ? `Cải thiện trực tiếp <b>${gains.length}/17</b> chủ đề KTĐ nếu bạn sở hữu món này!` : "Bạn đã có món mạnh hơn hoặc bằng món này trên cả 17 chủ đề KTĐ."}</div>
+    </div>
+    ${gains.map((g) => `<div class="is-stage-row" data-wijump="${esc(g.st.id)}">
+      <div style="flex:1"><b>${esc(g.st.name)}</b><div class="muted" style="font-size:11px">${fmt(g.before)} → ${fmt(g.after)}đ</div></div>
+      <span class="delta-badge delta-pos">+${fmt(g.diff)}đ</span>
+    </div>`).join("")}
+  `;
+  body.querySelectorAll("[data-wijump]").forEach((el) => el.addEventListener("click", () => {
+    modal.classList.add("hidden");
+    jumpToStageById(el.dataset.wijump);
+  }));
+  modal.classList.remove("hidden");
+}
+
+/* ── 3) Deep Wardrobe Analytics (upgrade renderWardrobeStarStats) ── */
+const _origRenderStarStatsV31 = typeof renderWardrobeStarStats === "function" ? renderWardrobeStarStats : null;
+renderWardrobeStarStats = function () {
+  if (_origRenderStarStatsV31) _origRenderStarStatsV31();
+  const panel = $("gwStatsPanel");
+  if (!panel || !state.items.length) return;
+
+  // Top-Scoring Coverage + 10 Categories + Top 3 Almost-Done Suits
+  let tsTot = 0, tsOwn = 0, t1Tot = 0, t1Own = 0;
+  if (state.topScoring) {
+    for (const [idStr, arr] of Object.entries(state.topScoring)) {
+      const id = Number(idStr);
+      const isOwn = !state.ownedIds || state.ownedIds.has(id);
+      tsTot++; if (isOwn) tsOwn++;
+      if (arr[1] > 0) { t1Tot++; if (isOwn) t1Own++; }
+    }
+  }
+  const catNames = (I18N[state.lang || "vi"] || I18N.vi).cats;
+  const catStats = new Map();
+  for (const it of state.items) {
+    const rec = catStats.get(it.cat) || [0, 0];
+    rec[1]++;
+    if (!state.ownedIds || state.ownedIds.has(it.id)) rec[0]++;
+    catStats.set(it.cat, rec);
+  }
+  const nearSuits = (state.suitsList || []).map((s) => {
+    const ids = s[4] || [];
+    const own = ids.filter((x) => !state.ownedIds || state.ownedIds.has(Number(x))).length;
+    return { s, own, tot: ids.length, miss: ids.length - own, pct: ids.length ? Math.round((own / ids.length) * 100) : 0 };
+  }).filter((x) => x.miss >= 1 && x.miss <= 3 && x.tot >= 4).sort((a, b) => b.pct - a.pct || a.miss - b.miss).slice(0, 3);
+
+  const pro = document.createElement("div");
+  pro.className = "gws-pro-wrap";
+  pro.innerHTML = `
+    <div class="gws-pro-box">
+      <div class="idm-lbl">🏆 Độ Phủ Top-Scoring &amp; Danh Mục</div>
+      <div style="margin-bottom:6px">Top-3: <b>${fmt(tsOwn)}/${fmt(tsTot)}</b> (${tsTot ? Math.round((tsOwn / tsTot) * 100) : 0}%) · 🥇 Top-1: <b>${fmt(t1Own)}/${fmt(t1Tot)}</b></div>
+      <div class="gws-cat-mini-grid">
+        ${[...catStats.entries()].map(([k, [o, t]]) => `<div class="gws-cat-chip" data-gwscat="${k}"><span>${esc(catNames[k] || k)}</span><b>${Math.round((o / Math.max(1, t)) * 100)}%</b></div>`).join("")}
+      </div>
+    </div>
+    <div class="gws-pro-box">
+      <div class="idm-lbl">🔥 Bộ Đồ Sắp Hoàn Thành (Thiếu 1–3 món)</div>
+      ${nearSuits.length ? nearSuits.map((x) => `<div class="gws-cat-chip" style="margin-top:6px" data-gwssuit="${x.s[0]}"><span>👑 ${esc(x.s[1])} (${x.own}/${x.tot})</span><b style="color:var(--accent-deep)">Thiếu ${x.miss}</b></div>`).join("") : `<div class="muted" style="margin-top:8px">Nạp tủ đồ cá nhân để phát hiện các bộ thiếu 1–3 món sắp nhận thưởng KC!</div>`}
+    </div>
+  `;
+  pro.querySelectorAll("[data-gwscat]").forEach((el) => el.addEventListener("click", () => {
+    const c = el.dataset.gwscat;
+    if ($("selBrowseCat")) $("selBrowseCat").value = c;
+    document.querySelectorAll("#gwCatNav .gw-cat-btn").forEach((b) => b.classList.toggle("active", b.dataset.bcat === c));
+    state.suitsMode = false; state.activeSuitFilter = null;
+    renderBrowseGallery();
+  }));
+  pro.querySelectorAll("[data-gwssuit]").forEach((el) => el.addEventListener("click", () => {
+    const s = (state.suitsList || []).find((x) => String(x[0]) === String(el.dataset.gwssuit));
+    if (s) { state.activeSuitFilter = { id: s[0], name: s[1], ids: s[4] }; state.suitsMode = false; renderBrowseGallery(); }
+  }));
+  panel.appendChild(pro);
+};
+
+/* ── 4) Arena Win Streak Tracker & Home Quick-Launch ── */
+function renderArenaStreak() {
+  const st = loadJsonLS(LS_ARENA_STREAK, { cur: 0, best: 0 });
+  if ($("lblArenaStreak")) $("lblArenaStreak").textContent = String(st.cur || 0);
+  if ($("lblArenaStreakBest")) $("lblArenaStreakBest").textContent = String(st.best || 0);
+}
+
+function updateArenaStreak(delta, reset = false) {
+  const st = loadJsonLS(LS_ARENA_STREAK, { cur: 0, best: 0 });
+  st.cur = reset ? 0 : Math.max(0, (st.cur || 0) + delta);
+  if (st.cur > (st.best || 0)) st.best = st.cur;
+  saveJsonLS(LS_ARENA_STREAK, st);
+  renderArenaStreak();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  renderArenaStreak();
+  $("btnStreakPlus")?.addEventListener("click", () => { updateArenaStreak(1); showToast(`🔥 Chuỗi thắng: ${$("lblArenaStreak")?.textContent} trận!`); });
+  $("btnStreakMinus")?.addEventListener("click", () => updateArenaStreak(-1));
+  $("btnStreakReset")?.addEventListener("click", () => { updateArenaStreak(0, true); showToast("↺ Đã đặt lại chuỗi thắng về 0"); });
+
+  // Home Quick-Launch buttons
+  $("qlCmd")?.addEventListener("click", openCmdPalette);
+  $("qlCraft")?.addEventListener("click", () => { switchView("wardrobe"); $("craftPlannerModal")?.classList.remove("hidden"); renderCraftPlanner(); });
+  $("qlHunter")?.addEventListener("click", () => { switchView("wardrobe"); $("globalHunterModal")?.classList.remove("hidden"); renderGlobalHunter(); });
+  $("qlEvCost")?.addEventListener("click", () => { switchView("events"); setTimeout(() => $("eventCostCard")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); });
+  $("qlCustom")?.addEventListener("click", () => switchView("custom"));
+  $("qlKeys")?.addEventListener("click", () => $("shortcutsModal")?.classList.remove("hidden"));
+
+  // Stage Guide Sheet
+  $("btnStageGuideSheet")?.addEventListener("click", openStageGuideSheet);
+  $("btnCloseStageGuide")?.addEventListener("click", () => $("stageGuideModal")?.classList.add("hidden"));
+  $("stageGuideModal")?.addEventListener("click", (e) => { if (e.target === $("stageGuideModal")) $("stageGuideModal").classList.add("hidden"); });
+  $("btnCopyStageGuide")?.addEventListener("click", () => copyText(_lastStageGuideText, "phiếu hướng dẫn ải"));
+
+  // What-If Owned Simulator
+  $("btnGwdWhatIf")?.addEventListener("click", () => { if (activeDetailItem) openWhatIfSimulator(activeDetailItem); });
+  $("btnCloseWhatIf")?.addEventListener("click", () => $("whatIfModal")?.classList.add("hidden"));
+  $("whatIfModal")?.addEventListener("click", (e) => { if (e.target === $("whatIfModal")) $("whatIfModal").classList.add("hidden"); });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      $("stageGuideModal")?.classList.add("hidden");
+      $("whatIfModal")?.classList.add("hidden");
+    }
   });
 });

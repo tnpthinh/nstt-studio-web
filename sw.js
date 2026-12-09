@@ -1,4 +1,4 @@
-const CACHE_NAME = "nstt-studio-v30";
+const CACHE_NAME = "nstt-studio-v31";
 const CORE_ASSETS = [
   "./",
   "./index.html",
