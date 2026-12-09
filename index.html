@@ -593,7 +593,7 @@
                 </div>
               </div>
               <div class="gw-controls">
-                <input type="text" id="txtBrowseSearch" class="clean-input gw-search" placeholder="🔍 Tìm tên hoặc mã..." />
+                <input type="text" id="txtBrowseSearch" class="clean-input gw-search" placeholder="🔍 Tìm tên Việt / Anh / Trung hoặc mã..." />
                 <div class="gw-checks">
                   <label class="gw-chk"><input type="checkbox" id="chkShowUnowned" checked /><span>Chưa nhận</span></label>
                   <label class="gw-chk"><input type="checkbox" id="chkShowOwned" checked /><span>Đã nhận</span></label>
@@ -668,6 +668,7 @@
                     <span class="pose-tag hidden" id="gwdPose">🎭 Dáng ĐB</span>
                   </div>
                   <h3 class="gwd-name" id="gwdName">—</h3>
+                  <div class="gwd-langs" id="gwdLangs"></div>
                   <div class="gwd-art-box">
                     <img id="gwdImg" src="" alt="" />
                   </div>
@@ -683,8 +684,9 @@
                     <div id="gwdTags" class="idm-tags-wrap"></div>
                   </div>
                   <div class="gwd-sec">
-                    <div class="idm-lbl">📖 Chữ Mô Tả Trong Game</div>
+                    <div class="idm-lbl">📖 Chữ Mô Tả Trong Game (VN · EN · CN)</div>
                     <div id="gwdDesc" class="idm-desc">—</div>
+                    <div id="gwdWebLinks" class="gwd-web-links"></div>
                   </div>
                   <div class="gwd-sec hidden" id="gwdObtainSec">
                     <div class="idm-lbl">🎁 Bộ &amp; Cách Nhận</div>
@@ -745,6 +747,7 @@
           <span class="slot-tag" id="idmSlot">Đầm</span>
           <span id="idmPoseBadge" class="pose-tag hidden">🎭 Dáng ĐB (Bỏ Da)</span>
           <h3 id="idmName" style="margin-top:4px">—</h3>
+          <div class="gwd-langs" id="idmLangs"></div>
         </div>
         <button class="btn-icon-sm" id="btnCloseItemDetail" title="Đóng">✕</button>
       </div>
@@ -766,8 +769,9 @@
             <div id="idmTags" class="idm-tags-wrap"></div>
           </div>
           <div class="idm-sec">
-            <div class="idm-lbl">📖 Mô Tả Trong Game</div>
-            <div id="idmDesc" class="idm-desc">Đang tải mô tả...</div>
+            <div class="idm-lbl">📖 Mô Tả Trong Game (VN · EN · CN)</div>
+            <div id="idmDesc" class="idm-desc">—</div>
+            <div id="idmWebLinks" class="gwd-web-links"></div>
           </div>
           <div class="idm-sec hidden" id="idmObtainSec">
             <div class="idm-lbl">🎁 Cách Nhận &amp; Bộ</div>

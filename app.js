@@ -68,7 +68,7 @@ const Engine = globalThis.NSTTEngine;
 
 const state = {
   server: localStorage.getItem("nstt_server") || "vn",
-  stagesByServer: {}, namesCn: null,
+  stagesByServer: {}, namesCn: null, namesEn: null, descTop: null,
   stages: [], items: [], itemsBySlot: new Map(), engineIndex: null,
   ownedIds: null, wardrobeName: "",
   activeCategory: "⚔️ Đấu Hội",
@@ -1029,7 +1029,7 @@ function renderSearchTab(frag, eqIds, onlyOwned) {
   for (const it of state.items) {
     if (onlyOwned && state.ownedIds && !state.ownedIds.has(it.id)) continue;
     if (state.activeCatRibbon !== "all" && it.cat !== state.activeCatRibbon) continue;
-    if (qNorm && !normalizeVi(it.name).includes(qNorm) && !String(it.id).includes(qNorm)) continue;
+    if (qNorm && !normalizeVi(it.nameVn || it.name).includes(qNorm) && !normalizeVi(it.nameEn || "").includes(qNorm) && !String(it.nameCn || "").toLowerCase().includes(qNorm) && !String(it.id).includes(qNorm)) continue;
     if (activeStyleIdxs.length && !activeStyleIdxs.every((idx) => it.grades[idx])) continue;
     results.push({ ...it, score: scoreItem(it, state.currentWeights), isOwned: !state.ownedIds || state.ownedIds.has(it.id) });
   }
@@ -1476,7 +1476,7 @@ function renderBrowseGallery() {
     const isOwn = !state.ownedIds || state.ownedIds.has(it.id);
     if (isOwn && !showOwned) continue;
     if (!isOwn && !showUnowned) continue;
-    if (qNorm && !normalizeVi(it.name).includes(qNorm) && !String(it.id).includes(qNorm)) continue;
+    if (qNorm && !normalizeVi(it.nameVn || it.name).includes(qNorm) && !normalizeVi(it.nameEn || "").includes(qNorm) && !String(it.nameCn || "").toLowerCase().includes(qNorm) && !String(it.id).includes(qNorm)) continue;
     allMatched.push({ it, isOwn });
   }
   const filterKey = `${cat}|${state.browseSubSlot}|${showOwned}|${showUnowned}|${qNorm}`;
@@ -1497,11 +1497,16 @@ function renderBrowseGallery() {
 
     const c = document.createElement("div");
     c.className = "gw-card" + (isOwn ? " owned" : " unowned") + (activeDetailItem?.id === it.id ? " selected" : "");
+    const altParts = [];
+    if (it.nameEn && it.nameEn !== it.name) altParts.push(it.nameEn);
+    if (it.nameCn && it.nameCn !== it.name) altParts.push(it.nameCn);
+    const subHtml = altParts.length ? `<div class="gw-card-sub" title="${esc(altParts.join(" · "))}">${esc(altParts.join(" · "))}</div>` : "";
     c.innerHTML = `
       <div class="gw-card-hdr">
         <span class="gw-card-id">${String(it.id).padStart(3, "0")}</span>
         <span class="gw-card-name">${it.name}</span>
       </div>
+      ${subHtml}
       <div class="gw-card-body">
         <div class="gw-card-pic">
           <img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" loading="lazy" alt="" />
@@ -1552,6 +1557,43 @@ const ZH_TAG_TO_VN = {
 };
 const itemDetailCache = new Map();
 let activeDetailItem = null;
+
+function renderItemLangsAndDesc(it, els) {
+  const { langsEl, descEl, linksEl, obtainSecEl } = els;
+  if (langsEl) {
+    const pills = [];
+    if (it.nameVn) pills.push({ code: "VN", text: it.nameVn });
+    if (it.nameEn) pills.push({ code: "EN", text: it.nameEn });
+    if (it.nameCn) pills.push({ code: "CN", text: it.nameCn });
+    langsEl.innerHTML = pills.map((p) =>
+      `<button type="button" class="lang-name-pill" data-copy="${esc(p.text)}" title="Bấm để copy tên ${p.code}"><em>${p.code}</em><span>${esc(p.text)}</span></button>`
+    ).join("");
+    langsEl.querySelectorAll(".lang-name-pill").forEach((btn) => {
+      btn.addEventListener("click", () => copyText(btn.dataset.copy, "tên món"));
+    });
+  }
+  if (linksEl) {
+    const qWiki = encodeURIComponent(it.nameEn || it.nameVn || String(it.id));
+    linksEl.innerHTML = `
+      <a class="web-link-pill" href="https://annie-nikki.homes/vi/items/${it.id}" target="_blank" rel="noopener">🇻🇳 Annie VN</a>
+      <a class="web-link-pill" href="https://lovenikki.fandom.com/wiki/Special:Search?query=${qWiki}" target="_blank" rel="noopener">🇺🇸 Wiki EN</a>
+      <a class="web-link-pill" href="https://annie-nikki.homes/vi/items/${it.id}?server=cn" target="_blank" rel="noopener">🇨🇳 Annie CN</a>
+    `;
+  }
+  if (obtainSecEl) obtainSecEl.classList.add("hidden");
+  if (!descEl) return;
+
+  const entry = state.descTop?.[String(it.id)] || null;
+  if (entry && (entry[0] || entry[1] || entry[2])) {
+    const rows = [];
+    if (entry[0]) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge vn">VN</span><span>${esc(entry[0])}</span></div>`);
+    if (entry[1]) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge en">EN</span><span>${esc(entry[1])}</span></div>`);
+    if (entry[2]) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge cn">CN</span><span>${esc(entry[2])}</span></div>`);
+    descEl.innerHTML = `<div class="desc-tri-wrap">${rows.join("")}</div>`;
+    return;
+  }
+  descEl.innerHTML = `<div class="muted" style="font-size:12px">Chưa có sẵn mô tả offline cho món #${it.id} — bấm nút <b>VN / EN / CN</b> bên dưới để xem trực tiếp trên mạng.</div>`;
+}
 
 function showWardrobeDetail(it) {
   if (!it) return;
@@ -1624,35 +1666,12 @@ function showWardrobeDetail(it) {
   if ($("btnGwdCompare")) $("btnGwdCompare").onclick = () => sendToCompare(it);
   $("btnGwdCopy").onclick = () => copyText(it.name, "tên món");
 
-  $("gwdDesc").textContent = "⏳ Đang tải mô tả...";
-  $("gwdObtainSec").classList.add("hidden");
-  const applyDetail = (data) => {
-    if (!activeDetailItem || activeDetailItem.id !== it.id) return;
-    const dItem = data?.item || {};
-    $("gwdDesc").textContent = dItem.description || "Chưa có mô tả chi tiết cho món đồ này.";
-    if (dItem.pose === true) $("gwdPose").classList.remove("hidden");
-    const apiTags = Array.isArray(dItem.item_tags) ? dItem.item_tags.map((x) => x.name || x.tag_name || x).filter(Boolean) : [];
-    if (apiTags.length) renderTags(apiTags);
-    const lines = [];
-    if (dItem.suits?.name) lines.push(`👑 Bộ: ${dItem.suits.name}`);
-    if (Array.isArray(data?.obtain) && data.obtain.length) {
-      data.obtain.slice(0, 3).forEach((o) => { if (o.detail || o.name) lines.push(`• ${o.detail || o.name}`); });
-    }
-    if (lines.length) {
-      $("gwdObtain").innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
-      $("gwdObtainSec").classList.remove("hidden");
-    }
-  };
-  const detailKey = `${state.server}:${it.id}`;
-  if (itemDetailCache.has(detailKey)) {
-    applyDetail(itemDetailCache.get(detailKey));
-  } else {
-    const apiSrv = state.server === "cn" ? "cn" : "vn";
-    fetch(`https://annie-nikki.homes/api/items/${it.id}?server=${apiSrv}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (j) { itemDetailCache.set(detailKey, j); applyDetail(j); } else if (activeDetailItem?.id === it.id) $("gwdDesc").textContent = "Chưa có mô tả chi tiết."; })
-      .catch(() => { if (activeDetailItem?.id === it.id) $("gwdDesc").textContent = "Chưa có mô tả chi tiết (offline)."; });
-  }
+  renderItemLangsAndDesc(it, {
+    langsEl: $("gwdLangs"),
+    descEl: $("gwdDesc"),
+    linksEl: $("gwdWebLinks"),
+    obtainSecEl: $("gwdObtainSec")
+  });
 }
 
 function openItemDetailModal(it) {
@@ -1724,43 +1743,13 @@ function openItemDetailModal(it) {
   };
   $("btnIdmCopy").onclick = () => copyText(it.name, "tên món");
 
-  $("idmDesc").textContent = "⏳ Đang tải mô tả & nguồn đồ...";
-  $("idmObtainSec").classList.add("hidden");
+  renderItemLangsAndDesc(it, {
+    langsEl: $("idmLangs"),
+    descEl: $("idmDesc"),
+    linksEl: $("idmWebLinks"),
+    obtainSecEl: $("idmObtainSec")
+  });
   modal.classList.remove("hidden");
-
-  const applyApiDetail = (data) => {
-    if (!activeDetailItem || activeDetailItem.id !== it.id) return;
-    const dItem = data?.item || {};
-    $("idmDesc").textContent = dItem.description || "Chưa có mô tả chi tiết cho món đồ này.";
-    if (dItem.pose === true) $("idmPoseBadge").classList.remove("hidden");
-    const apiTags = Array.isArray(dItem.item_tags) ? dItem.item_tags.map((x) => x.name || x.tag_name || x).filter(Boolean) : [];
-    if (apiTags.length) renderTags(apiTags);
-    const lines = [];
-    if (dItem.suits?.name) lines.push(`👑 Bộ: ${dItem.suits.name}`);
-    if (Array.isArray(data?.obtain) && data.obtain.length) {
-      data.obtain.slice(0, 3).forEach((o) => { if (o.detail || o.name) lines.push(`• ${o.detail || o.name}`); });
-    }
-    if (lines.length) {
-      $("idmObtain").innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
-      $("idmObtainSec").classList.remove("hidden");
-    }
-  };
-
-  const detailKey = `${state.server}:${it.id}`;
-  if (itemDetailCache.has(detailKey)) {
-    applyApiDetail(itemDetailCache.get(detailKey));
-  } else {
-    const apiSrv = state.server === "cn" ? "cn" : "vn";
-    fetch(`https://annie-nikki.homes/api/items/${it.id}?server=${apiSrv}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (j) { itemDetailCache.set(detailKey, j); applyApiDetail(j); }
-        else if (activeDetailItem?.id === it.id) $("idmDesc").textContent = "Chưa có mô tả chi tiết (không kết nối được máy chủ tra cứu).";
-      })
-      .catch(() => {
-        if (activeDetailItem?.id === it.id) $("idmDesc").textContent = "Chưa có mô tả chi tiết (offline).";
-      });
-  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -1824,12 +1813,21 @@ async function switchServer(srv, silent = false) {
   if (next === "cn" && !state.namesCn) {
     try { state.namesCn = await fetch("data/names_cn.json").then((r) => r.json()); } catch { state.namesCn = {}; }
   }
+  if (next === "en" && !state.namesEn) {
+    try { state.namesEn = await fetch("data/names_en.json").then((r) => r.json()); } catch { state.namesEn = {}; }
+  }
+  const pickLangName = (it) => {
+    if (next === "cn") return it.nameCn || state.namesCn?.[it.id] || it.nameVn;
+    if (next === "en") return it.nameEn || state.namesEn?.[it.id] || it.nameVn;
+    return it.nameVn;
+  };
   for (const it of state.items) {
-    it.name = (next === "cn" && state.namesCn?.[it.id]) ? state.namesCn[it.id] : it.nameVn;
+    it.name = pickLangName(it);
   }
   if (state.engineIndex?.items) {
     for (const it of state.engineIndex.items) {
-      it.name = (next === "cn" && state.namesCn?.[it.id]) ? state.namesCn[it.id] : (state.itemsById.get(it.id)?.nameVn || it.name);
+      const ref = state.itemsById.get(it.id);
+      it.name = ref ? ref.name : it.name;
     }
   }
 
@@ -1889,7 +1887,7 @@ function searchItemsForCompare(q) {
   if (!qNorm) return [];
   const res = [];
   for (const it of state.items) {
-    if (normalizeVi(it.name).includes(qNorm) || String(it.id).includes(qNorm)) {
+    if (normalizeVi(it.nameVn || it.name).includes(qNorm) || normalizeVi(it.nameEn || "").includes(qNorm) || String(it.nameCn || "").toLowerCase().includes(qNorm) || String(it.id).includes(qNorm)) {
       res.push(it);
       if (res.length >= 20) break;
     }
@@ -1952,6 +1950,7 @@ function renderCompareView() {
       </div>
       <div class="cmp-art"><img src="${fullUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},1)" alt="" /></div>
       <h3 class="cmp-title">${esc(it.name)}</h3>
+      ${(it.nameEn || it.nameCn) ? `<div class="gw-card-sub" style="text-align:center;margin-bottom:3px">${esc([it.nameEn, it.nameCn].filter(Boolean).join(" · "))}</div>` : ""}
       <div class="gwd-hearts">${"♥".repeat(Math.min(6, Math.max(1, it.rarity || 3)))}</div>
       <div class="muted" style="font-size:11.5px;text-align:center">#${it.id}${sb ? ` · ✨ Hồn +${fmt(sb.pts)} ${sb.vn}` : ""}</div>
       <div class="cmp-stage-score">${fmt(sc)}<span>đ trên ải</span></div>
@@ -2425,16 +2424,22 @@ function initUI() {
 async function boot() {
   initUI();
   try {
-    const [stRes, itRes, realRes, posedRes, spiritRes] = await Promise.all([
+    const [stRes, itRes, realRes, posedRes, spiritRes, namesEnRes, namesCnRes, descTopRes] = await Promise.all([
       fetch("data/stages_vn.json").then((r) => r.json()),
       fetch("data/items_vn.json").then((r) => r.json()),
       fetch("data/real_scores.json").then((r) => r.json()).catch(() => null),
       fetch("data/posed_ids.json").then((r) => r.json()).catch(() => []),
-      fetch("data/spirit_bonuses.json").then((r) => r.json()).catch(() => null)
+      fetch("data/spirit_bonuses.json").then((r) => r.json()).catch(() => null),
+      fetch("data/names_en.json").then((r) => r.json()).catch(() => ({})),
+      fetch("data/names_cn.json").then((r) => r.json()).catch(() => ({})),
+      fetch("data/desc_top.json").then((r) => r.json()).catch(() => ({}))
     ]);
     if (Engine.setRealScores && realRes) Engine.setRealScores(realRes);
     if (Engine.setPosedIds && posedRes) Engine.setPosedIds(posedRes);
     if (Engine.setSpiritBonuses && spiritRes) Engine.setSpiritBonuses(spiritRes);
+    state.namesEn = namesEnRes || {};
+    state.namesCn = namesCnRes || {};
+    state.descTop = descTopRes || {};
     state._rawStagesVn = stRes;
     state.stagesByServer.vn = parseStagesForServer(stRes, "vn");
     state.stages = state.stagesByServer.vn;
@@ -2444,7 +2449,10 @@ async function boot() {
          Sau đó bổ sung cat/grp từ meta của app cho UI. */
       const it = Engine.buildItem(row);
       const meta = getSlotMeta(row[2], row[3]);
-      it.cat = meta.cat; it.grp = meta.grp; it.nameVn = it.name;
+      it.cat = meta.cat; it.grp = meta.grp;
+      it.nameVn = it.name;
+      it.nameEn = state.namesEn[String(it.id)] || "";
+      it.nameCn = state.namesCn[String(it.id)] || "";
       state.items.push(it);
       state.itemsById.set(it.id, it);
       if (!state.itemsBySlot.has(it.slot)) state.itemsBySlot.set(it.slot, []);

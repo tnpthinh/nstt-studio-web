@@ -2142,3 +2142,94 @@ body.dark {
 .gwd-art-box { height: 175px !important; }
 .gwd-art-box img { max-height: 160px !important; }
 .eyebrow { display: none !important; }
+
+
+/* ═══ TRILINGUAL ITEM NAMES (VN · EN · CN) & IN-GAME DESCRIPTIONS ═══ */
+.gw-card-sub {
+  font-size: 10.5px;
+  color: var(--ink-muted, #8c6d7a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+  line-height: 1.25;
+}
+.gwd-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 8px;
+}
+.lang-name-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #fff5f8;
+  border: 1px solid #f0d4df;
+  color: #5a3c49;
+  cursor: pointer;
+}
+.lang-name-pill:hover {
+  background: #ffe6ef;
+  border-color: #e49ab5;
+}
+.lang-name-pill em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  color: #b5456d;
+}
+.desc-tri-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.desc-tri-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #4a3440;
+}
+.desc-lang-badge {
+  flex: 0 0 auto;
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  margin-top: 2px;
+}
+.desc-lang-badge.vn { background: #fde8ef; color: #b5305a; }
+.desc-lang-badge.en { background: #e8f1fd; color: #2b5fa8; }
+.desc-lang-badge.cn { background: #fef3dc; color: #9c5a12; }
+.gwd-web-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+.web-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  background: #faf6f8;
+  border: 1px solid #e8d6de;
+  color: #6b4757;
+}
+.web-link-pill:hover {
+  background: #ffeaf1;
+  border-color: #e09bb4;
+  color: #a62b58;
+}
