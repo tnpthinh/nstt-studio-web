@@ -429,6 +429,27 @@
             <div class="timing-box" id="lblTimingGuide">🎯 Chọn ải để xem chiến thuật tung skill</div>
           </div>
 
+          <!-- TÍNH CHI PHÍ KIM CƯƠNG SỰ KIỆN (EVENT COST CALCULATOR) -->
+          <div class="clean-card" id="eventCostCard" style="margin-top:14px">
+            <div class="card-head-row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
+              <h3 class="sub-title" style="margin:0">💎 Tính Chi Phí Sự Kiện</h3>
+              <div style="display:flex;gap:5px;flex-wrap:wrap" id="evCostPresets">
+                <button type="button" class="st-tool-btn" data-evp="1500,0,5,5,7,30">👗 Ải 5 lượt (30 KC)</button>
+                <button type="button" class="st-tool-btn" data-evp="2100,0,5,5,7,24">🗺️ Map Ải (24 KC)</button>
+                <button type="button" class="st-tool-btn" data-evp="60,0,1,1,7,100">🎰 Rút Gacha (100 KC)</button>
+              </div>
+            </div>
+            <div class="evcost-grid">
+              <label>Tổng cần <input id="evNeed" type="number" class="clean-input sm num" value="1500" min="1" /></label>
+              <label>Hiện có <input id="evHave" type="number" class="clean-input sm num" value="0" min="0" /></label>
+              <label>Tiền/lượt <input id="evPerTry" type="number" class="clean-input sm num" value="5" min="1" /></label>
+              <label>Free/ngày <input id="evFreeDay" type="number" class="clean-input sm num" value="5" min="0" /></label>
+              <label>Số ngày <input id="evDays" type="number" class="clean-input sm num" value="7" min="1" /></label>
+              <label>Giá 1 lượt (KC) <input id="evCostTry" type="number" class="clean-input sm num" value="30" min="0" /></label>
+            </div>
+            <div id="evCostResult" class="evcost-res"></div>
+          </div>
+
           <div class="two-col-grid">
             <!-- Nhóm A: Phân bổ 5 thuộc tính & So điểm địch -->
             <div class="clean-card">
@@ -670,6 +691,27 @@
             </div>
           </div>
 
+          <!-- TÍNH CHI PHÍ KIM CƯƠNG SỰ KIỆN (EVENT COST CALCULATOR) -->
+          <div class="clean-card" id="eventCostCard" style="margin-top:14px">
+            <div class="card-head-row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
+              <h3 class="sub-title" style="margin:0">💎 Tính Chi Phí Sự Kiện</h3>
+              <div style="display:flex;gap:5px;flex-wrap:wrap" id="evCostPresets">
+                <button type="button" class="st-tool-btn" data-evp="1500,0,5,5,7,30">👗 Ải 5 lượt (30 KC)</button>
+                <button type="button" class="st-tool-btn" data-evp="2100,0,5,5,7,24">🗺️ Map Ải (24 KC)</button>
+                <button type="button" class="st-tool-btn" data-evp="60,0,1,1,7,100">🎰 Rút Gacha (100 KC)</button>
+              </div>
+            </div>
+            <div class="evcost-grid">
+              <label>Tổng cần <input id="evNeed" type="number" class="clean-input sm num" value="1500" min="1" /></label>
+              <label>Hiện có <input id="evHave" type="number" class="clean-input sm num" value="0" min="0" /></label>
+              <label>Tiền/lượt <input id="evPerTry" type="number" class="clean-input sm num" value="5" min="1" /></label>
+              <label>Free/ngày <input id="evFreeDay" type="number" class="clean-input sm num" value="5" min="0" /></label>
+              <label>Số ngày <input id="evDays" type="number" class="clean-input sm num" value="7" min="1" /></label>
+              <label>Giá 1 lượt (KC) <input id="evCostTry" type="number" class="clean-input sm num" value="30" min="0" /></label>
+            </div>
+            <div id="evCostResult" class="evcost-res"></div>
+          </div>
+
           <div class="two-col-grid">
             <div class="clean-card">
               <div class="card-head-row">
@@ -889,6 +931,7 @@
                     <button id="btnGwdToggleOwn" class="btn-soft full">✓ Đã nhận</button>
                     <div style="display:flex;gap:6px">
                       <button id="btnGwdEquip" class="btn-primary" style="flex:1">👗 Mặc</button>
+                      <button id="btnGwdStageImpact" class="btn-soft" title="Xem món này mạnh ở những ải KTĐ / Đấu Hội nào">🎯</button>
                       <button id="btnGwdAddCraft" class="btn-soft" title="Thêm vào Sổ Chế Tạo">🪡</button>
                       <button id="btnGwdFav" class="btn-soft" title="Yêu thích">☆</button>
                       <button id="btnGwdBan" class="btn-soft" title="Cấm món này khi tối ưu">🚫</button>
@@ -905,29 +948,50 @@
         <!-- ══════════ MỤC 7: SO SÁNH 2 MÓN ĐỒ CHI TIẾT (ẢNH · 10 THUỘC TÍNH · TAG · ĐIỂM ẢI) ══════════ -->
         <section id="view-compare" class="view">
           <div class="clean-card">
-            <div class="card-head-row">
-              <h2 class="sec-title">⚖️ So Sánh</h2>
+            <div class="card-head-row" style="flex-wrap:wrap;gap:8px">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <h2 class="sec-title" style="margin:0">⚖️ So Sánh</h2>
+                <div style="display:flex;gap:4px" id="cmpModeTabs">
+                  <button type="button" class="st-tool-btn active" data-cmpm="item">👗 2 Món</button>
+                  <button type="button" class="st-tool-btn" data-cmpm="outfit">👑 2 Bộ Đồ</button>
+                </div>
+              </div>
               <div style="display:flex;gap:6px;align-items:center">
                 <span class="muted" id="lblCmpStageHint" style="font-size:11.5px"></span>
                 <button id="btnCmpSwap" class="btn-soft sm-btn">🔄 A↔B</button>
               </div>
             </div>
 
-            <div class="cmp-pick-grid">
-              <div class="cmp-picker">
-                <label class="idm-lbl">🌸 Món A</label>
-                <input type="text" id="txtCmpA" class="clean-input" placeholder="Tìm tên hoặc #id..." autocomplete="off" />
-                <div id="ddCmpA" class="cmp-dropdown hidden"></div>
+            <div id="cmpItemPane">
+              <div class="cmp-pick-grid">
+                <div class="cmp-picker">
+                  <label class="idm-lbl">🌸 Món A</label>
+                  <input type="text" id="txtCmpA" class="clean-input" placeholder="Tìm tên hoặc #id..." autocomplete="off" />
+                  <div id="ddCmpA" class="cmp-dropdown hidden"></div>
+                </div>
+                <div class="cmp-picker">
+                  <label class="idm-lbl">✨ Món B</label>
+                  <input type="text" id="txtCmpB" class="clean-input" placeholder="Tìm tên hoặc #id..." autocomplete="off" />
+                  <div id="ddCmpB" class="cmp-dropdown hidden"></div>
+                </div>
               </div>
-              <div class="cmp-picker">
-                <label class="idm-lbl">✨ Món B</label>
-                <input type="text" id="txtCmpB" class="clean-input" placeholder="Tìm tên hoặc #id..." autocomplete="off" />
-                <div id="ddCmpB" class="cmp-dropdown hidden"></div>
+              <div id="cmpResultWrap" class="cmp-result-wrap">
+                <div class="muted" style="text-align:center;padding:20px 12px">Chọn 2 món.</div>
               </div>
             </div>
 
-            <div id="cmpResultWrap" class="cmp-result-wrap">
-              <div class="muted" style="text-align:center;padding:20px 12px">Chọn 2 món.</div>
+            <div id="cmpOutfitPane" class="hidden">
+              <div class="cmp-pick-grid" style="margin-bottom:12px">
+                <div class="cmp-picker">
+                  <label class="idm-lbl">👑 Bộ A</label>
+                  <select id="selCmpOutfitA" class="clean-select"></select>
+                </div>
+                <div class="cmp-picker">
+                  <label class="idm-lbl">✨ Bộ B</label>
+                  <select id="selCmpOutfitB" class="clean-select"></select>
+                </div>
+              </div>
+              <div id="cmpOutfitResult"></div>
             </div>
           </div>
         </section>
@@ -1032,6 +1096,17 @@
         <button class="btn-icon-sm" id="btnCloseUpgradeRadar" title="Đóng">✕</button>
       </div>
       <div class="modal-body" id="upgradeRadarList" style="max-height:68vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL PHÂN TÍCH ẢI MẠNH CỦA 1 MÓN ĐỒ (KTĐ + ĐẤU HỘI) ═══ -->
+  <div id="itemStagesModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:600px;width:94vw">
+      <div class="modal-head">
+        <h3 id="isModalTitle">🎯 Ải Mạnh Nhất Của Món Đồ</h3>
+        <button class="btn-icon-sm" id="btnCloseItemStages" title="Đóng">✕</button>
+      </div>
+      <div class="modal-body" id="isModalBody" style="max-height:70vh;overflow-y:auto"></div>
     </div>
   </div>
 
@@ -1355,7 +1430,7 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="engine.js?v=29"></script>
-  <script src="app.js?v=29"></script>
+  <script src="engine.js?v=30"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>

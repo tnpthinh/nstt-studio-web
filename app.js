@@ -5160,3 +5160,294 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v30 WAVE 4: EXACT 120-PERM WIN RATE · ITEM STAGE ANALYZER · OUTFIT DIFF · EVENT COST
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1) Exact 5! = 120 Permutations Arena Win-Rate Probability ── */
+const PERMS_5 = (() => {
+  const res = [];
+  const gen = (cur, rest) => {
+    if (!rest.length) { res.push(cur); return; }
+    for (let i = 0; i < rest.length; i++) gen(cur.concat(rest[i]), rest.slice(0, i).concat(rest.slice(i + 1)));
+  };
+  gen([], [0, 1, 2, 3, 4]);
+  return res;
+})();
+
+function calcExactArenaWinRate(sim, enemyScore) {
+  if (!sim || !sim.breakdown?.length || enemyScore <= 0) return null;
+  const bd = sim.breakdown;
+  const n = bd.length;
+  const ests = bd.map((b) => b.est);
+  const sLv = Number($("selSmileLv")?.value || 9), cLv = Number($("selCharmLv")?.value || 9), casts = Number($("selSmileCasts")?.value || 2);
+  const sPct = SMILE_PCT[sLv] || 0, cPct = CHARM_PCT[cLv] || 0;
+  const combo = (1 + cPct) * (1 + (casts >= 1 ? sPct : 0)) - 1;
+  const perms = n === 5 ? PERMS_5 : [Array.from({ length: n }, (_, i) => i)];
+
+  let winClean = 0, winCrit = 0, totCrit = 0, minOpt = Infinity, maxOpt = -Infinity;
+  for (const p of perms) {
+    // Optimal play for this round order: place Charm+Smile1 on strongest round (bd idx 0),
+    // and if casts>=2, place Smile2 on strongest round at distance >= 2 from it!
+    const rBest = p.indexOf(0);
+    let best2 = 0;
+    if (casts >= 2 && sPct > 0) {
+      for (let r = 0; r < p.length; r++) {
+        if (Math.abs(r - rBest) >= 2 && ests[p[r]] > best2) best2 = ests[p[r]];
+      }
+    }
+    const cleanScore = Math.round(sim.baseScore + ests[0] * combo + best2 * sPct);
+    if (cleanScore >= enemyScore) winClean++;
+    if (cleanScore < minOpt) minOpt = cleanScore;
+    if (cleanScore > maxOpt) maxOpt = cleanScore;
+    // Also check enemy Critical Eye (-20%) landing on each of the n rounds uniformly
+    for (let cr = 0; cr < p.length; cr++) {
+      totCrit++;
+      const crEst = ests[p[cr]];
+      const multCr = (cr === rBest ? (1 + combo) : 1);
+      const loss = crEst * multCr * 0.20;
+      if (cleanScore - loss >= enemyScore) winCrit++;
+    }
+  }
+  return {
+    total: perms.length,
+    winClean,
+    pctClean: Math.round((winClean / perms.length) * 1000) / 10,
+    pctCrit: Math.round((winCrit / Math.max(1, totCrit)) * 1000) / 10,
+    minOpt, maxOpt
+  };
+}
+
+const _origUpdateVerdictV30 = updateVerdict;
+updateVerdict = function () {
+  _origUpdateVerdictV30();
+  const v = Number($("txtEnemyScore")?.value || 0), el = $("lblWinVerdict");
+  if (!v || !el || !state.lastSim) return;
+  const wr = calcExactArenaWinRate(state.lastSim, v);
+  if (wr) {
+    el.textContent += ` · 🎲 Thắng 120 hoán vị: ${wr.pctClean}% (bị Soi Mói: ${wr.pctCrit}%)`;
+  }
+};
+
+/* ── 2) Item Stage-Impact Analyzer (KTĐ 17 + Đấu Hội 19) ── */
+function openItemStageAnalyzer(it) {
+  const modal = $("itemStagesModal"), title = $("isModalTitle"), body = $("isModalBody");
+  if (!modal || !body || !it) return;
+  if (title) title.textContent = `🎯 Ải Mạnh Của [${it.slotVn}] ${it.name}`;
+  const stages = state.stages.filter((s) => s.volId === "arena" || s.volId === "coop");
+  const slotList = state.engineIndex?.bySlot?.get(it.slot) || [];
+  const results = [];
+
+  for (const st of stages) {
+    const off = getStageOfficialScores(st);
+    const bl = getStageBlacklistSet(st);
+    if (bl && bl.has(Number(it.id))) continue;
+    const mySc = Engine.scoreItem(it, st.weights, 1, st.stageTags || null, off, bl);
+    if (mySc <= 0) continue;
+    // Compute exact rank in slot among all items (and among owned if personal wardrobe)
+    let rankAll = 1, bestSc = mySc;
+    for (const other of slotList) {
+      if (other.id === it.id) continue;
+      if (bl && bl.has(Number(other.id))) continue;
+      const osc = Engine.scoreItem(other, st.weights, 1, st.stageTags || null, off, bl);
+      if (osc > mySc) rankAll++;
+      if (osc > bestSc) bestSc = osc;
+    }
+    results.push({ st, mySc, bestSc, rankAll, gap: bestSc - mySc });
+  }
+  results.sort((a, b) => a.rankAll - b.rankAll || b.mySc - a.mySc);
+  const top = results.slice(0, 14);
+
+  body.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:8px 10px;border-radius:10px;background:var(--bg2);border:1px solid var(--line)">
+      <img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" style="width:42px;height:42px;object-fit:contain;border-radius:8px;background:var(--panel2)" />
+      <div>
+        <div style="font-weight:800;font-size:13.5px">${esc(it.name)} <span class="muted" style="font-weight:600">#${it.id}</span></div>
+        <div class="muted" style="font-size:11.5px">Đã quét ${stages.length} ải KTĐ &amp; Đấu Hội · Bấm vào ải để mở trong Phối Đồ</div>
+      </div>
+    </div>
+    ${top.map((r) => {
+      const cls = r.rankAll === 1 ? "top1" : (r.rankAll <= 5 ? "top5" : "");
+      return `<div class="is-stage-row" data-isjump="${esc(r.st.id)}">
+        <span class="is-rank-badge ${cls}">#${r.rankAll}</span>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:13px">${esc(r.st.name)}</div>
+          <div class="muted" style="font-size:11px">${esc(r.st.category)}${r.gap > 0 ? ` · Kém Top 1: -${fmt(r.gap)}đ` : " · 🥇 TOP #1 CHUẨN GAME!"}</div>
+        </div>
+        <strong style="font-size:13px;color:var(--accent-deep)">${fmt(r.mySc)}đ</strong>
+      </div>`;
+    }).join("") || `<div class="muted" style="text-align:center;padding:20px">Không tìm thấy ải phù hợp.</div>`}
+  `;
+  body.querySelectorAll("[data-isjump]").forEach((el) => el.addEventListener("click", () => {
+    modal.classList.add("hidden");
+    jumpToStageById(el.dataset.isjump);
+  }));
+  modal.classList.remove("hidden");
+}
+
+/* ── 3) Outfit vs Outfit Comparator (in view-compare) ── */
+function getComparableOutfits() {
+  const list = [];
+  if (state.outfit?.length) list.push({ id: "__cur__", name: `👗 Đang mặc (${state.outfit.length} món)`, items: state.outfit });
+  const w10 = state.currentWeights;
+  if (Engine && state.engineIndex && w10?.some((x) => x > 0)) {
+    const noSkin = !!$("chkNoSkin")?.checked;
+    const guildPct = Number($("selGuildBonus")?.value || 0);
+    const stageTags = state.currentStage?.stageTags || null;
+    const off = getStageOfficialScores(state.currentStage);
+    const bl = getStageBlacklistSet(state.currentStage);
+    const bRes = Engine.optimizeExact(state.engineIndex, w10, { noSkin, guildPct, ownedIds: state.ownedIds, stageTags, officialScores: off, blacklist: bl, smilePct: 0, charmPct: 0, casts: 1 });
+    if (bRes?.outfit?.length) list.push({ id: "__base__", name: `🎯 Base Top-1 ải này (${bRes.outfit.length} món)`, items: bRes.outfit });
+    const sLv = Number($("selSmileLv")?.value || 9), cLv = Number($("selCharmLv")?.value || 9), casts = Number($("selSmileCasts")?.value || 2);
+    const skOpts = { noSkin, guildPct, ownedIds: state.ownedIds, stageTags, officialScores: off, blacklist: bl, smilePct: SMILE_PCT[sLv] || 0, charmPct: CHARM_PCT[cLv] || 0, casts };
+    const sRes = Engine.optimizeExact(state.engineIndex, w10, skOpts);
+    if (sRes?.outfit?.length) list.push({ id: "__skill__", name: `⚡ Tối ưu Skill ải này (${sRes.outfit.length} món)`, items: sRes.outfit });
+  }
+  const presets = (state.savedPresets || []).concat(loadDiary().savedOutfits || []);
+  presets.forEach((p, idx) => {
+    const ids = p.ids || p.itemIds || [];
+    const items = ids.map((id) => state.itemsById?.get(Number(id))).filter(Boolean);
+    if (items.length) list.push({ id: `p_${idx}`, name: `⭐ ${p.name || p.title || "Bộ lưu #" + (idx + 1)} (${items.length} món)`, items });
+  });
+  return list;
+}
+
+function renderOutfitComparator() {
+  const selA = $("selCmpOutfitA"), selB = $("selCmpOutfitB"), out = $("cmpOutfitResult");
+  if (!selA || !selB || !out) return;
+  const list = getComparableOutfits();
+  if (list.length < 2) {
+    out.innerHTML = `<div class="muted" style="text-align:center;padding:20px">Cần ít nhất 2 bộ đồ (hoặc chọn 1 ải ở Phối Đồ trước).</div>`;
+    return;
+  }
+  const prevA = selA.value, prevB = selB.value;
+  selA.innerHTML = list.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+  selB.innerHTML = selA.innerHTML;
+  selA.value = list.some((x) => x.id === prevA) ? prevA : list[0].id;
+  selB.value = list.some((x) => x.id === prevB) ? prevB : list[Math.min(1, list.length - 1)].id;
+
+  const recA = list.find((x) => x.id === selA.value) || list[0];
+  const recB = list.find((x) => x.id === selB.value) || list[1];
+  const w10 = state.currentWeights;
+  const noSkin = !!$("chkNoSkin")?.checked;
+  const simA = computeTotals(recA.items, w10, noSkin, state.currentStage?.stageTags || null, state.currentStage);
+  const simB = computeTotals(recB.items, w10, noSkin, state.currentStage?.stageTags || null, state.currentStage);
+
+  const mapA = new Map(recA.items.map((x) => [x.slot, x]));
+  const mapB = new Map(recB.items.map((x) => [x.slot, x]));
+  const allSlots = [...new Set([...mapA.keys(), ...mapB.keys()])];
+  const diffs = allSlots.filter((sl) => mapA.get(sl)?.id !== mapB.get(sl)?.id).map((sl) => ({
+    slotVn: (mapA.get(sl) || mapB.get(sl)).slotVn, a: mapA.get(sl), b: mapB.get(sl)
+  }));
+
+  const dBase = simB.baseScore - simA.baseScore, dMax = simB.maxScore - simA.maxScore;
+  const bdMapA = new Map(simA.breakdown.map((b) => [b.idx, b]));
+  const bdMapB = new Map(simB.breakdown.map((b) => [b.idx, b]));
+
+  out.innerHTML = `
+    <div class="bs-summary-grid">
+      <div class="bs-sum-card">
+        <div class="bs-sum-lbl">👑 Bộ A · ${recA.items.length} món (${simA.accCount} PK · ${simA.accMult.toFixed(2)}×)</div>
+        <div class="bs-sum-val">${fmt(simA.baseScore)} <small class="muted" style="font-size:12px">Base</small></div>
+        <div class="muted" style="font-size:12px">MAX Skill: <b>${fmt(simA.maxScore)}đ</b></div>
+      </div>
+      <div class="bs-sum-card gold">
+        <div class="bs-sum-lbl">✨ Bộ B · ${recB.items.length} món (${simB.accCount} PK · ${simB.accMult.toFixed(2)}×)</div>
+        <div class="bs-sum-val" style="color:var(--gold)">${fmt(simB.baseScore)} <small style="font-size:12px">(${dBase >= 0 ? "+" : ""}${fmt(dBase)})</small></div>
+        <div class="muted" style="font-size:12px">MAX Skill: <b>${fmt(simB.maxScore)}đ</b> (${dMax >= 0 ? "+" : ""}${fmt(dMax)})</div>
+      </div>
+    </div>
+    <div class="idm-lbl" style="margin-bottom:6px">📊 So điểm 5 thuộc tính ải hiện tại</div>
+    ${simA.breakdown.map((ba) => {
+      const bb = bdMapB.get(ba.idx);
+      const diff = Math.round((bb?.est || 0) - ba.est);
+      return `<div class="co-attr-row">
+        <strong style="color:${ba.textColor || ba.color}">${esc(ba.vn)}</strong>
+        <div>A: <b>${fmt(Math.round(ba.est))}</b></div>
+        <div>B: <b>${fmt(Math.round(bb?.est || 0))}</b> <span class="muted">(${diff >= 0 ? "+" : ""}${fmt(diff)})</span></div>
+      </div>`;
+    }).join("")}
+    <div class="idm-lbl" style="margin:12px 0 6px">🔄 Các ô khác nhau (${diffs.length} ô)</div>
+    ${diffs.length ? diffs.map((d) => `<div class="bs-diff-row">
+      <div class="bs-diff-slot">${esc(d.slotVn)}</div>
+      <div class="bs-diff-item">${d.a ? `<img src="${iconUrl(d.a.id)}" onerror="__nsttImgErr(this,${d.a.id},0)" /><span>${esc(d.a.name)}</span>` : '<span class="muted">(Trống)</span>'}</div>
+      <div class="bs-diff-arr">vs</div>
+      <div class="bs-diff-item">${d.b ? `<img src="${iconUrl(d.b.id)}" onerror="__nsttImgErr(this,${d.b.id},0)" /><span>${esc(d.b.name)}</span>` : '<span class="muted">(Trống)</span>'}</div>
+    </div>`).join("") : `<div class="muted" style="text-align:center;padding:12px">✅ Hai bộ giống hệt nhau!</div>`}
+  `;
+}
+
+/* ── 4) Event Currency & Diamond Cost Calculator ── */
+function updateEventCostCalc() {
+  const box = $("evCostResult");
+  if (!box) return;
+  const need = Math.max(1, Number($("evNeed")?.value || 0));
+  const have = Math.max(0, Number($("evHave")?.value || 0));
+  const perTry = Math.max(1, Number($("evPerTry")?.value || 1));
+  const freeDay = Math.max(0, Number($("evFreeDay")?.value || 0));
+  const days = Math.max(1, Number($("evDays")?.value || 1));
+  const costTry = Math.max(0, Number($("evCostTry")?.value || 0));
+
+  const freeCur = freeDay * days * perTry;
+  const remain = Math.max(0, need - have - freeCur);
+  const buyTries = Math.ceil(remain / perTry);
+  const totalDia = buyTries * costTry;
+  const myDia = Number($("txtMyDiamonds")?.value || 0);
+  const diffDia = myDia - totalDia;
+
+  box.innerHTML = `
+    <div>🎁 Miễn phí: <b>${fmt(freeCur)}</b> · Còn thiếu: <b>${fmt(remain)}</b> · Cần mua: <b>${fmt(buyTries)} lượt</b></div>
+    <div>💎 Tốn: <strong style="color:var(--accent-deep);font-size:15px">${fmt(totalDia)} KC</strong> ${
+      diffDia >= 0
+        ? `<span style="color:var(--emerald);font-weight:700"> (✅ Đủ, dư +${fmt(diffDia)} KC)</span>`
+        : `<span style="color:#ef4444;font-weight:700"> (⚠️ Thiếu ${fmt(-diffDia)} KC)</span>`
+    }</div>
+  `;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  // Item Stage-Impact Analyzer
+  $("btnGwdStageImpact")?.addEventListener("click", () => {
+    if (activeDetailItem) openItemStageAnalyzer(activeDetailItem);
+  });
+  $("btnCloseItemStages")?.addEventListener("click", () => $("itemStagesModal")?.classList.add("hidden"));
+  $("itemStagesModal")?.addEventListener("click", (e) => { if (e.target === $("itemStagesModal")) $("itemStagesModal").classList.add("hidden"); });
+
+  // Compare Mode Switcher (2 Món vs 2 Bộ Đồ)
+  $("cmpModeTabs")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-cmpm]");
+    if (!b) return;
+    const isOutfit = b.dataset.cmpm === "outfit";
+    document.querySelectorAll("#cmpModeTabs button[data-cmpm]").forEach((x) => x.classList.toggle("active", x === b));
+    $("cmpItemPane")?.classList.toggle("hidden", isOutfit);
+    $("cmpOutfitPane")?.classList.toggle("hidden", !isOutfit);
+    if (isOutfit) renderOutfitComparator();
+  });
+  $("selCmpOutfitA")?.addEventListener("change", renderOutfitComparator);
+  $("selCmpOutfitB")?.addEventListener("change", renderOutfitComparator);
+
+  // Event Cost Calculator
+  ["evNeed", "evHave", "evPerTry", "evFreeDay", "evDays", "evCostTry", "txtMyDiamonds"].forEach((id) => {
+    $(id)?.addEventListener("input", updateEventCostCalc);
+  });
+  $("evCostPresets")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-evp]");
+    if (!b) return;
+    const [need, have, perTry, freeDay, days, costTry] = b.dataset.evp.split(",");
+    if ($("evNeed")) $("evNeed").value = need;
+    if ($("evHave")) $("evHave").value = have;
+    if ($("evPerTry")) $("evPerTry").value = perTry;
+    if ($("evFreeDay")) $("evFreeDay").value = freeDay;
+    if ($("evDays")) $("evDays").value = days;
+    if ($("evCostTry")) $("evCostTry").value = costTry;
+    updateEventCostCalc();
+    showToast(`💎 Đã nạp mẫu ${b.textContent.trim()}`);
+  });
+  updateEventCostCalc();
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") $("itemStagesModal")?.classList.add("hidden");
+  });
+});

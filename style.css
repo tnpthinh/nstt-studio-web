@@ -2948,3 +2948,21 @@ body.fx-off *, body.fx-off *::before, body.fx-off *::after {
 .sc-grid { display: flex; flex-direction: column; gap: 8px; }
 .sc-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink); }
 .sc-row kbd { padding: 3px 8px; border-radius: 6px; background: var(--bg2); border: 1px solid var(--line); font-family: inherit; font-weight: 800; font-size: 11.5px; color: var(--accent-deep); min-width: 34px; text-align: center; }
+
+
+/* ==========================================================================
+   v30 WAVE 4: 120-PERM WIN RATE · ITEM STAGE ANALYZER · OUTFIT DIFF · EVENT COST
+   ========================================================================== */
+.evcost-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 10px; }
+.evcost-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.evcost-res { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); font-size: 12.5px; }
+@media (max-width: 780px) { .evcost-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 460px) { .evcost-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.is-stage-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); margin-bottom: 6px; cursor: pointer; transition: border-color 0.12s; }
+.is-stage-row:hover { border-color: var(--accent); }
+.is-rank-badge { min-width: 44px; text-align: center; padding: 3px 7px; border-radius: 99px; font-size: 11.5px; font-weight: 800; background: var(--bg2); color: var(--ink); }
+.is-rank-badge.top1 { background: #FEF3C7; color: #B45309; }
+.is-rank-badge.top5 { background: #D1FAE5; color: #047857; }
+
+.co-attr-row { display: grid; grid-template-columns: 96px 1fr 1fr; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); margin-bottom: 5px; font-size: 12px; }
