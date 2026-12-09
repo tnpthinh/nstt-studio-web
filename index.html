@@ -210,11 +210,11 @@
               <!-- Đáy Sân Khấu: 2 Ô Điểm + Nút Kỹ Năng + Nút Tiện Ích Gọn -->
               <div class="stage-score-footer">
                 <div class="sf-box">
-                  <span class="sf-lbl">Điểm Gốc</span>
+                  <span class="sf-lbl">Base</span>
                   <strong class="sf-val green" id="valBaseScore">—</strong>
                 </div>
                 <div class="sf-box gold">
-                  <span class="sf-lbl">MAX (💋+😊)</span>
+                  <span class="sf-lbl">MAX</span>
                   <strong class="sf-val amber" id="valMaxScore">—</strong>
                 </div>
                 <button class="btn-stage-skill" id="btnGoSkills">Kỹ năng ▸</button>
@@ -467,11 +467,11 @@
           <!-- Nhóm C: MÔ PHỎNG KỸ NĂNG ĐỐI THỦ -->
           <div class="clean-card" style="margin-top:14px">
             <div class="pk-row" style="margin-bottom:8px">
-              <h3 class="sub-title" style="margin:0">⚔️ Kỹ Năng Đối Thủ</h3>
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
-                <label class="gw-pill-chk"><input type="checkbox" id="chkEnemyCrit" checked /><span>😠 Nhăn Nhó (-20%)</span></label>
-                <label class="gw-pill-chk"><input type="checkbox" id="chkEnemyPick" /><span>⚡ Giáng Đòn (-25%)</span></label>
-                <label class="gw-pill-chk"><input type="checkbox" id="chkMyShield" /><span>🛡️ Khiên chặn</span></label>
+              <h3 class="sub-title" style="margin:0">⚔️ Kỹ năng địch</h3>
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                <label class="gw-pill-chk"><input type="checkbox" id="chkEnemyCrit" checked /><span>😠 -20%</span></label>
+                <label class="gw-pill-chk"><input type="checkbox" id="chkEnemyPick" /><span>⚡ -25%</span></label>
+                <label class="gw-pill-chk"><input type="checkbox" id="chkMyShield" /><span>🛡️ Khiên</span></label>
               </div>
             </div>
             <div id="enemySkillResult" class="bars-wrap"><div class="muted">—</div></div>
@@ -480,8 +480,8 @@
           <!-- Nhóm D: SO SÁNH BỘ GỐC vs BỘ SKILL -->
           <div class="clean-card" style="margin-top:14px">
             <div class="pk-row" style="margin-bottom:8px">
-              <h3 class="sub-title" style="margin:0">🔬 So Sánh Gốc vs Skill</h3>
-              <button id="btnVerifyOpt" class="btn-soft sm-btn">🧪 Kiểm tra lại</button>
+              <h3 class="sub-title" style="margin:0">Gốc vs Skill</h3>
+              <button id="btnVerifyOpt" class="btn-soft sm-btn">🧪 Kiểm tra</button>
             </div>
             <div id="optVerifyBox" class="bars-wrap">
               <div class="muted">—</div>
@@ -493,7 +493,7 @@
         <!-- ══════════ MỤC 3: TỰ NHẬP ẢI (THANH TRƯỢT 2 CHIỀU) ══════════ -->
         <section class="view" id="view-custom">
           <div class="clean-card">
-            <h2 class="sec-title" style="margin-bottom:12px">🎚️ Tự Nhập Trọng Số 5 Cặp</h2>
+            <h2 class="sec-title" style="margin-bottom:10px">🎚️ Tự Nhập 5 Cặp</h2>
             <div class="custom-presets-row" id="customPresetsRow">
               <button type="button" class="st-tool-btn" data-cp="40,35,30,20,15">👑 Quý Phái</button>
               <button type="button" class="st-tool-btn" data-cp="25,40,-20,-35,-25">☁️ Vân Đoan</button>
@@ -607,7 +607,7 @@
           <!-- ĐỒNG HỒ HỒI THỂ LỰC & GIỜ VÀNG -->
           <div class="clean-card" id="staminaCalcCard" style="margin-top:14px">
             <div class="card-head-row" style="margin-bottom:8px">
-              <h3 class="sub-title" style="margin:0">⏱️ Hồi Thể Lực &amp; Giờ Vàng</h3>
+              <h3 class="sub-title" style="margin:0">⏱️ Thể lực</h3>
               <span class="reset-chip" id="lblBonusStamClock">🎁 Giờ vàng: --:--</span>
             </div>
             <div class="stam-row">
@@ -621,7 +621,7 @@
             <div class="clean-card">
               <div class="card-head-row">
                 <div>
-                  <h3 class="sub-title">✅ Việc Hàng Ngày</h3>
+                  <h3 class="sub-title">✅ Việc ngày</h3>
                   <p class="muted" id="lblDailyProgress">0/7 việc hôm nay</p>
                 </div>
                 <button id="btnResetDaily" class="btn-soft">↺ Làm mới</button>
@@ -815,11 +815,11 @@
                     <div id="gwdWebLinks" class="gwd-web-links"></div>
                   </div>
                   <div class="gwd-sec hidden" id="gwdObtainSec">
-                    <div class="idm-lbl">🎁 Cách nhận &amp; Bản cập nhật</div>
+                    <div class="idm-lbl">Nguồn</div>
                     <div id="gwdObtain" class="idm-obtain"></div>
                   </div>
                   <div class="gwd-sec hidden" id="gwdRecipeSec">
-                    <div class="idm-lbl">🛠️ Cách chế · Tiến hóa · Nhuộm</div>
+                    <div class="idm-lbl">Cách chế</div>
                     <div id="gwdRecipe" class="recipe-list"></div>
                   </div>
                   <div class="gwd-actions">
@@ -934,11 +934,11 @@
             <div id="idmWebLinks" class="gwd-web-links"></div>
           </div>
           <div class="idm-sec hidden" id="idmObtainSec">
-            <div class="idm-lbl">🎁 Cách nhận &amp; Bản cập nhật</div>
+            <div class="idm-lbl">Nguồn</div>
             <div id="idmObtain" class="idm-obtain"></div>
           </div>
           <div class="idm-sec hidden" id="idmRecipeSec">
-            <div class="idm-lbl">🛠️ Cách chế · Tiến hóa · Nhuộm</div>
+            <div class="idm-lbl">Cách chế</div>
             <div id="idmRecipe" class="recipe-list"></div>
           </div>
           <div class="idm-actions">

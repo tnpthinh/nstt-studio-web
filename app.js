@@ -615,7 +615,7 @@ function renderScores() {
   const gainEl = $("lblMatchGain");
   if (gainEl) {
     const g = sim.maxScore - sim.baseScore;
-    gainEl.textContent = g > 0 ? `+${fmt(g)} đ nhờ kỹ năng` : "Chưa bật kỹ năng → chưa có lãi";
+    gainEl.textContent = g > 0 ? `+${fmt(g)}` : "—";
   }
   renderSkillPartTable(sim);
   renderSkillTargets(sim);
@@ -1823,9 +1823,9 @@ function renderItemLangsAndDesc(it, els) {
             </div>`);
           }
         };
-        addGrp("🛠️ Chế tác (Thiết kế)", det.rc);
-        addGrp("⬆️ Tiến hóa", det.up);
-        addGrp("🎨 Nhuộm màu", det.cu);
+        addGrp("Chế tác", det.rc);
+        addGrp("Tiến hóa", det.up);
+        addGrp("Nhuộm", det.cu);
         if (blocks.length) {
           els.recipeEl.innerHTML = blocks.join("");
           els.recipeEl.querySelectorAll(".recipe-row").forEach((r) => {
