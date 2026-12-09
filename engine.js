@@ -566,7 +566,7 @@
             for (let m = 0; m <= accRanked.length; m++) {
               if (m > 0 && accRanked[m - 1].v <= 0) break;
               const outfit = coreOutfit.concat(accRanked.slice(0, m).map((x) => x.item));
-              const sim = computeTotals(outfit, w10, { noSkin, guildPct: o.guildPct || 0, ...sf });
+              const sim = computeTotals(outfit, w10, { noSkin, guildPct: o.guildPct || 0, stageTags: o.stageTags || null, ...sf });
               if (!best || sim.maxScore > best.sim.maxScore ||
                  (sim.maxScore === best.sim.maxScore && sim.baseScore > best.sim.baseScore)) {
                 best = {

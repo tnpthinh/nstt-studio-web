@@ -280,10 +280,12 @@ function parseStagesForServer(stRes, srv) {
       const chNum = String(ch.chapter_num || ""), chName = String(ch.name || "").trim();
       const chLbl = chName && chName !== chNum ? (chNum ? `Ch.${chNum} — ${chName}` : chName) : (chNum ? `Ch.${chNum}` : "General");
       for (const st of ch.stages || []) {
+        const w10 = stageAttrsToArray(st.attributes);
+        if (w10.reduce((a, b) => a + b, 0) <= 0) continue;
         let sName = String(st.name || "");
         if (srv === "en" && ARENA_EN_MAP[sName]) sName = ARENA_EN_MAP[sName];
         const display = `[${chLbl}] ${st.stage_num || ""} — ${sName}`.replace(/\s+/g, " ").trim();
-        out.push({ id: String(st.id), stageNum: String(st.stage_num || ""), name: sName, category: cat, chapter: chLbl, display, searchKey: `${cat} ${display} ${st.id}`.toLowerCase(), weights: stageAttrsToArray(st.attributes), stageTags: st.stage_tags || null });
+        out.push({ id: String(st.id), stageNum: String(st.stage_num || ""), name: sName, category: cat, chapter: chLbl, display, searchKey: `${cat} ${display} ${st.id}`.toLowerCase(), weights: w10, stageTags: st.stage_tags || null });
       }
     }
   }
@@ -1112,7 +1114,8 @@ function renderOptVerify() {
   const guildPct = Number($("selGuildBonus")?.value || 0);
   const ownedIds = state.ownedIds || null;
   const sLv = Number($("selSmileLv")?.value || 9), cLv = Number($("selCharmLv")?.value || 9), casts = Number($("selSmileCasts")?.value || 2);
-  const opts = { noSkin, guildPct, ownedIds, smilePct: SMILE_PCT[sLv] || 0, charmPct: CHARM_PCT[cLv] || 0, casts };
+  const stageTags = state.currentStage?.stageTags || null;
+  const opts = { noSkin, guildPct, ownedIds, stageTags, smilePct: SMILE_PCT[sLv] || 0, charmPct: CHARM_PCT[cLv] || 0, casts };
 
   /* Bộ GỐC-Top = tối ưu khi KHÔNG có skill */
   const baseRes = Engine.optimizeExact(state.engineIndex, state.currentWeights, { ...opts, smilePct: 0, charmPct: 0, casts: 1 });
