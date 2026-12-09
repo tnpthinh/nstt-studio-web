@@ -855,27 +855,24 @@
         <!-- ══════════ MỤC 8: KHO WEB TRA CỨU TÍCH HỢP (ANNIE · WIKI · NIKKICALC · BWIKI) ══════════ -->
         <section id="view-weblinks" class="view">
           <div class="clean-card">
-            <div class="card-head-row" style="margin-bottom:8px">
+            <div class="card-head-row" style="margin-bottom:10px">
               <h2 class="sec-title">🌐 Kho Web Tra Cứu</h2>
-              <div style="display:flex;gap:6px;align-items:center">
-                <a id="btnWebHubOpenExt" class="btn-primary sm-btn" href="https://annie-nikki.homes" target="_blank" rel="noopener" style="text-decoration:none">↗ Mở tab mới</a>
-              </div>
+              <button type="button" id="btnToggleWebIframe" class="btn-soft sm-btn">👁️ Xem nhúng</button>
             </div>
             <div class="webhub-bar">
-              <input id="txtWebHubQuery" type="text" class="clean-input" placeholder="Tìm tên đồ / mã #id trên web..." style="flex:1;min-width:160px" />
-              <div class="webhub-tabs" id="webHubTabs">
+              <input id="txtWebHubQuery" type="text" class="clean-input" placeholder="Nhập tên đồ / mã #id để tra đồng loạt trên 5 web..." style="flex:1;min-width:180px" />
+            </div>
+            <div class="webhub-cards" id="webHubCards"></div>
+            <div class="webhub-embed hidden" id="webHubEmbedWrap">
+              <div class="webhub-tabs" id="webHubTabs" style="margin-bottom:6px">
                 <button type="button" class="st-tool-btn active" data-wsrc="annie_vn">🇻🇳 Annie VN</button>
                 <button type="button" class="st-tool-btn" data-wsrc="annie_cn">🇨🇳 Annie CN</button>
-                <button type="button" class="st-tool-btn" data-wsrc="wiki_en">🇺🇸 Wiki EN</button>
-                <button type="button" class="st-tool-btn" data-wsrc="nikkicalc">📊 Nikki Calc</button>
-                <button type="button" class="st-tool-btn" data-wsrc="bwiki_cn">📖 BiliBili CN</button>
+                <a id="btnWebHubOpenExt" class="btn-primary sm-btn" href="https://annie-nikki.homes" target="_blank" rel="noopener" style="text-decoration:none;margin-left:auto">↗ Mở tab mới</a>
               </div>
-            </div>
-            <div class="webhub-url-line">
-              <span id="lblWebHubUrl" class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">https://annie-nikki.homes</span>
-            </div>
-            <div class="webhub-frame-wrap">
-              <iframe id="webHubFrame" class="webhub-frame" src="about:blank" loading="lazy" referrerpolicy="no-referrer"></iframe>
+              <div class="webhub-url-line"><span id="lblWebHubUrl" class="muted" style="font-size:11px"></span></div>
+              <div class="webhub-frame-wrap">
+                <iframe id="webHubFrame" class="webhub-frame" src="about:blank" loading="lazy" referrerpolicy="no-referrer"></iframe>
+              </div>
             </div>
           </div>
         </section>

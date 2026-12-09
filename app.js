@@ -1772,8 +1772,9 @@ function renderItemLangsAndDesc(it, els) {
       // Obtain + Version + Suit + Stage Drops
       if (els.obtainEl && obtainSecEl) {
         const badges = [];
-        if (det.rel) badges.push(`<span class="ver-badge">🗓️ Cập nhật: ${esc(det.rel)}</span>`);
-        if (det.st) badges.push(`<span class="ver-badge suit">👑 Bộ: ${esc(det.st)}</span>`);
+        if (det.rel) badges.push(`<span class="ver-badge">🗓️ ${esc(det.rel)}</span>`);
+        if (det.fac) badges.push(`<span class="ver-badge fac">🏰 ${esc(det.fac)}</span>`);
+        if (det.st) badges.push(`<span class="ver-badge suit">👑 ${esc(det.st)}</span>`);
         const lines = [];
         if (Array.isArray(det.ob)) det.ob.forEach((o) => lines.push(`<div class="ob-line">• ${esc(o)}</div>`));
         if (Array.isArray(det.dr) && det.dr.length) lines.push(`<div class="ob-line">🗺️ Rơi ở ải: <b>${det.dr.map(esc).join(", ")}</b></div>`);
@@ -3792,13 +3793,39 @@ function buildWebHubUrl(src, qText, item) {
   return "https://annie-nikki.homes";
 }
 
+const WEB_HUB_SOURCES = [
+  { id: "annie_vn", title: "🇻🇳 Annie Nikki VN", sub: "Tên VN · Mô tả · Công thức chế · 2.136 Bộ · Ảnh HD" },
+  { id: "annie_cn", title: "🇨🇳 Annie Nikki CN", sub: "Bản Trung gốc · Sự kiện ra mắt · Cách nhận CN" },
+  { id: "wiki_en",  title: "🇺🇸 Love Nikki Wiki", sub: "Tên EN · Cốt truyện · Điều kiện vượt ải đặc biệt" },
+  { id: "nikkicalc", title: "📊 Nikki Calc", sub: "Đối chiếu điểm ròng phụ kiện & kỹ năng Global" },
+  { id: "bwiki_cn", title: "📖 BiliBili Wiki CN", sub: "Từ điển 奇迹暖暖 đầy đủ nhất bản gốc Trung Quốc" }
+];
+
+function renderWebHubCards() {
+  const wrap = $("webHubCards");
+  if (!wrap) return;
+  const q = ($("txtWebHubQuery")?.value || "").trim();
+  wrap.innerHTML = WEB_HUB_SOURCES.map((s) => {
+    const u = buildWebHubUrl(s.id, q, _webHubItem);
+    return `<div class="wh-card">
+      <div>
+        <div class="wh-card-top"><span class="wh-card-title">${s.title}</span></div>
+        <div class="wh-card-sub">${s.sub}</div>
+      </div>
+      <a class="wh-card-btn" href="${esc(u)}" target="_blank" rel="noopener">↗ Mở tra cứu</a>
+    </div>`;
+  }).join("");
+}
+
 function updateWebHubFrame() {
+  renderWebHubCards();
   const q = ($("txtWebHubQuery")?.value || "").trim();
   const url = buildWebHubUrl(_webHubSrc, q, _webHubItem);
   if ($("lblWebHubUrl")) $("lblWebHubUrl").textContent = url;
   if ($("btnWebHubOpenExt")) $("btnWebHubOpenExt").href = url;
   const fr = $("webHubFrame");
-  if (fr && $("view-weblinks")?.classList.contains("active")) {
+  const emb = $("webHubEmbedWrap");
+  if (fr && emb && !emb.classList.contains("hidden") && $("view-weblinks")?.classList.contains("active")) {
     if (fr.src !== url) fr.src = url;
   }
 }
@@ -3847,6 +3874,11 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("#webHubTabs button").forEach((x) => x.classList.toggle("active", x === b));
     updateWebHubFrame();
   });
+  $("btnToggleWebIframe")?.addEventListener("click", () => {
+    $("webHubEmbedWrap")?.classList.toggle("hidden");
+    updateWebHubFrame();
+  });
+  $("txtWebHubQuery")?.addEventListener("input", renderWebHubCards);
   $("txtWebHubQuery")?.addEventListener("keydown", (e) => { if (e.key === "Enter") updateWebHubFrame(); });
   document.querySelectorAll('.nav-item[data-view="weblinks"]').forEach((b) => {
     b.addEventListener("click", () => setTimeout(updateWebHubFrame, 40));
