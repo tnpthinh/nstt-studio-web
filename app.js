@@ -1748,12 +1748,17 @@ function renderItemLangsAndDesc(it, els) {
   if (!descEl) return;
 
   const renderDescHtml = (dv, de, dc) => {
+    const mode = state.descLangMode || "all";
     const rows = [];
-    if (dv) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge vn">VN</span><span>${esc(dv)}</span></div>`);
-    if (de) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge en">EN</span><span>${esc(de)}</span></div>`);
-    if (dc) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge cn">CN</span><span>${esc(dc)}</span></div>`);
+    if ((mode === "all" || mode === "vn") && dv) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge vn">VN</span><span>${esc(dv)}</span></div>`);
+    if ((mode === "all" || mode === "en") && de) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge en">EN</span><span>${esc(de)}</span></div>`);
+    if ((mode === "all" || mode === "cn") && dc) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge cn">CN</span><span>${esc(dc)}</span></div>`);
     if (rows.length) {
       descEl.innerHTML = `<div class="desc-tri-wrap">${rows.join("")}</div>`;
+    } else if (dv || de || dc) {
+      // Fallback if chosen single lang missing
+      const fallback = dv || de || dc;
+      descEl.innerHTML = `<div class="desc-tri-wrap"><div class="desc-tri-row"><span>${esc(fallback)}</span></div></div>`;
     } else {
       descEl.innerHTML = `<div class="muted" style="font-size:11.5px">Xem mô tả online:</div>`;
     }
@@ -3882,5 +3887,82 @@ document.addEventListener("DOMContentLoaded", () => {
   $("txtWebHubQuery")?.addEventListener("keydown", (e) => { if (e.key === "Enter") updateWebHubFrame(); });
   document.querySelectorAll('.nav-item[data-view="weblinks"]').forEach((b) => {
     b.addEventListener("click", () => setTimeout(updateWebHubFrame, 40));
+  });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v22 OVERHAUL CONTROLS: ⋯ TIỆN ÍCH · BỘ LỌC ▾ · XÓA LỌC · NGÔN NGỮ MÔ TẢ
+   ══════════════════════════════════════════════════════════════════════════ */
+state.descLangMode = localStorage.getItem("nstt_desc_lang_v1") || "all";
+
+function updateGwFilterBadge() {
+  const btn = $("btnToggleGwFilters");
+  if (!btn) return;
+  let active = 0;
+  if (Number($("selBrowseStar")?.value || 0) > 0) active++;
+  if (($("selBrowseSort")?.value || "id") !== "id") active++;
+  if (($("selBrowseAttr")?.value ?? "") !== "") active++;
+  if (($("selBrowseTag")?.value || "") !== "") active++;
+  if (($("selBrowseFolder")?.value || "") !== "") active++;
+  if ($("chkBrowseFav")?.checked) active++;
+  if ($("chkBrowsePosed")?.checked) active++;
+  if ($("chkBrowseHasDesc")?.checked) active++;
+  const open = !$("gwFilterDrawer")?.classList.contains("hidden");
+  btn.textContent = active > 0 ? `⚙️ Lọc (${active}) ${open ? "▴" : "▾"}` : `⚙️ Bộ lọc ${open ? "▴" : "▾"}`;
+  btn.classList.toggle("btn-primary", active > 0);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  // 1. Phối Đồ: ⋯ Tiện ích drawer & ℹ️ Preview detail button
+  $("btnToggleStageMore")?.addEventListener("click", () => {
+    $("stageMoreDrawer")?.classList.toggle("hidden");
+  });
+  $("btnPreviewDetail")?.addEventListener("click", () => {
+    if (state.selectedItem) openItemDetailModal(state.selectedItem);
+    else showToast("Chọn 1 món trước!");
+  });
+
+  // 2. Tủ Đồ: Bộ lọc ▾ drawer + live badge + Xóa lọc
+  $("btnToggleGwFilters")?.addEventListener("click", () => {
+    $("gwFilterDrawer")?.classList.toggle("hidden");
+    updateGwFilterBadge();
+  });
+  ["selBrowseStar", "selBrowseSort", "selBrowseAttr", "selBrowseTag", "selBrowseFolder", "chkBrowseFav", "chkBrowsePosed", "chkBrowseHasDesc"].forEach((id) => {
+    $(id)?.addEventListener("change", updateGwFilterBadge);
+  });
+  $("btnClearGwFilters")?.addEventListener("click", () => {
+    if ($("selBrowseStar")) $("selBrowseStar").value = "0";
+    if ($("selBrowseSort")) $("selBrowseSort").value = "id";
+    if ($("selBrowseAttr")) $("selBrowseAttr").value = "";
+    if ($("selBrowseTag")) $("selBrowseTag").value = "";
+    if ($("selBrowseFolder")) $("selBrowseFolder").value = "";
+    if ($("chkBrowseFav")) $("chkBrowseFav").checked = false;
+    if ($("chkBrowsePosed")) $("chkBrowsePosed").checked = false;
+    if ($("chkBrowseHasDesc")) $("chkBrowseHasDesc").checked = false;
+    if ($("txtBrowseSearch")) $("txtBrowseSearch").value = "";
+    state.suitsMode = false;
+    state.activeSuitFilter = null;
+    $("btnToggleSuitsMode")?.classList.remove("btn-primary");
+    updateGwFilterBadge();
+    renderBrowseGallery();
+    showToast("↺ Đã xóa tất cả bộ lọc!");
+  });
+  updateGwFilterBadge();
+
+  // 3. Description Language Switcher (all / vn / en / cn)
+  const syncDescLangBtns = () => {
+    document.querySelectorAll("#gwdDescLangBtns .dlt-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.dl === state.descLangMode);
+    });
+  };
+  syncDescLangBtns();
+  $("gwdDescLangBtns")?.addEventListener("click", (e) => {
+    const b = e.target.closest(".dlt-btn[data-dl]");
+    if (!b) return;
+    state.descLangMode = b.dataset.dl;
+    try { localStorage.setItem("nstt_desc_lang_v1", state.descLangMode); } catch {}
+    syncDescLangBtns();
+    if (activeDetailItem) showWardrobeDetail(activeDetailItem);
   });
 });

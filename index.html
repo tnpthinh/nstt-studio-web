@@ -194,6 +194,7 @@
                   <span class="slot-tag" id="lblPreviewSlot">Tóc</span>
                   <div class="pedestal-name-row">
                     <div class="pedestal-name" id="lblPreviewName">Chọn món</div>
+                    <button class="mini-copy" id="btnPreviewDetail" type="button" title="Xem chi tiết, mô tả & cách chế">ℹ️</button>
                     <button class="mini-copy" id="btnCopyPreviewName" type="button" title="Sao chép tên món đang xem">📋</button>
                   </div>
                   <div class="pedestal-hearts" id="lblPreviewMeta">♥♥♥♥♥ · #—</div>
@@ -207,7 +208,7 @@
                 <button class="mini-copy strip-copy" id="btnCopyWornNames" type="button" title="Sao chép tên TẤT CẢ món đang mặc">📋 Cả bộ</button>
               </div>
 
-              <!-- Đáy Sân Khấu: 2 Ô Điểm + Nút Kỹ Năng -->
+              <!-- Đáy Sân Khấu: 2 Ô Điểm + Nút Kỹ Năng + Nút Tiện Ích Gọn -->
               <div class="stage-score-footer">
                 <div class="sf-box">
                   <span class="sf-lbl">Điểm Gốc</span>
@@ -218,19 +219,22 @@
                   <strong class="sf-val amber" id="valMaxScore">—</strong>
                 </div>
                 <button class="btn-stage-skill" id="btnGoSkills">Kỹ năng ▸</button>
+                <button class="btn-soft sm-btn" id="btnToggleStageMore" type="button" title="Mở tiện ích nâng cao">⋯</button>
               </div>
               <div class="stage-tip-line" id="lblStageTipShort"></div>
               <div class="outfit-health-bar" id="outfitHealthBar"></div>
-              <div class="stage-tools-bar" id="stageToolsBar">
-                <button class="st-tool-btn" id="btnSavePreset" type="button" title="Lưu bộ đồ hiện tại">💾 Lưu bộ</button>
-                <button class="st-tool-btn" id="btnTogglePresets" type="button" title="Xem các bộ đã lưu">📂 Đã lưu (<span id="cntPresets">0</span>)</button>
-                <button class="st-tool-btn" id="btnToggleStageNote" type="button" title="Ghi chú riêng cho ải này">📝 Ghi chú</button>
-                <button class="st-tool-btn" id="btnUpgradeRadar" type="button" title="Top 10 món chưa có tăng điểm nhiều nhất">🎯 Săn đồ</button>
-                <button class="st-tool-btn" id="btnRandomOutfit" type="button" title="Phối đồ ngẫu nhiên">🎲 Ngẫu nhiên</button>
-                <button class="st-tool-btn" id="btnExportCardPng" type="button" title="Xuất thẻ ảnh PNG bộ đồ">📸 Ảnh PNG</button>
-                <button class="st-tool-btn" id="btnCopyDiscord" type="button" title="Copy bảng Markdown Discord/Zalo">📤 Discord</button>
-                <button class="st-tool-btn" id="btnToggleHistory" type="button" title="Lịch sử & Kỷ lục điểm">📜 Lịch sử</button>
-                <button class="st-tool-btn danger hidden" id="btnClearBanned" type="button" title="Gỡ cấm tất cả món">🚫 Cấm (<span id="cntBanned">0</span>) ✕</button>
+              <div class="stage-more-drawer hidden" id="stageMoreDrawer">
+                <div class="stage-tools-bar" id="stageToolsBar">
+                  <button class="st-tool-btn" id="btnSavePreset" type="button" title="Lưu bộ đồ hiện tại">💾 Lưu bộ</button>
+                  <button class="st-tool-btn" id="btnTogglePresets" type="button" title="Xem các bộ đã lưu">📂 Đã lưu (<span id="cntPresets">0</span>)</button>
+                  <button class="st-tool-btn" id="btnToggleStageNote" type="button" title="Ghi chú riêng cho ải này">📝 Ghi chú</button>
+                  <button class="st-tool-btn" id="btnUpgradeRadar" type="button" title="Top 10 món chưa có tăng điểm nhiều nhất">🎯 Săn đồ</button>
+                  <button class="st-tool-btn" id="btnRandomOutfit" type="button" title="Phối đồ ngẫu nhiên">🎲 Ngẫu nhiên</button>
+                  <button class="st-tool-btn" id="btnExportCardPng" type="button" title="Xuất thẻ ảnh PNG bộ đồ">📸 Ảnh PNG</button>
+                  <button class="st-tool-btn" id="btnCopyDiscord" type="button" title="Copy bảng Markdown Discord/Zalo">📤 Discord</button>
+                  <button class="st-tool-btn" id="btnToggleHistory" type="button" title="Lịch sử & Kỷ lục điểm">📜 Lịch sử</button>
+                  <button class="st-tool-btn danger hidden" id="btnClearBanned" type="button" title="Gỡ cấm tất cả món">🚫 Cấm (<span id="cntBanned">0</span>) ✕</button>
+                </div>
               </div>
               <div class="stage-sub-drawer hidden" id="savedPresetsBox"></div>
               <div class="stage-sub-drawer hidden" id="stageNoteBox">
@@ -654,53 +658,57 @@
               <div class="gw-controls">
                 <input type="text" id="txtBrowseSearch" class="clean-input gw-search" placeholder="🔍 Tìm VN / EN / CN / #id..." />
                 <div class="gw-checks">
-                  <label class="gw-chk"><input type="checkbox" id="chkShowUnowned" checked /><span>Chưa nhận</span></label>
-                  <label class="gw-chk"><input type="checkbox" id="chkShowOwned" checked /><span>Đã nhận</span></label>
+                  <label class="gw-chk"><input type="checkbox" id="chkShowUnowned" checked /><span>Chưa</span></label>
+                  <label class="gw-chk"><input type="checkbox" id="chkShowOwned" checked /><span>Đã có</span></label>
                 </div>
-                <button id="btnExportWardrobe" class="btn-soft sm-btn" title="Xuất tủ đồ JSON">💾 Xuất</button>
-              </div>
-              <div class="gw-filter-bar" id="gwFilterBar">
-                <select id="selBrowseStar" class="clean-select sm" title="Lọc theo số sao">
-                  <option value="0">★ Sao</option>
-                  <option value="6">6★</option>
-                  <option value="5">5★</option>
-                  <option value="4">4★</option>
-                  <option value="3">3★</option>
-                  <option value="2">2★</option>
-                  <option value="1">1★</option>
-                </select>
-                <select id="selBrowseSort" class="clean-select sm" title="Sắp xếp Tủ Đồ">
-                  <option value="id">⇅ ID</option>
-                  <option value="score">⇅ Điểm ải ↓</option>
-                  <option value="top">⇅ Top-Scoring ↓</option>
-                  <option value="star">⇅ Sao ↓</option>
-                  <option value="name">⇅ A–Z</option>
-                </select>
-                <select id="selBrowseAttr" class="clean-select sm" title="Lọc thuộc tính">
-                  <option value="">✨ Thuộc tính</option>
-                  <option value="0">Quý Phái</option>
-                  <option value="1">Đơn Giản</option>
-                  <option value="2">Thanh Lịch</option>
-                  <option value="3">Năng Động</option>
-                  <option value="4">Trưởng Thành</option>
-                  <option value="5">Dễ Thương</option>
-                  <option value="6">Gợi Cảm</option>
-                  <option value="7">Trong Sáng</option>
-                  <option value="8">Giữ Ấm</option>
-                  <option value="9">Mát Mẻ</option>
-                </select>
-                <select id="selBrowseTag" class="clean-select sm" title="Lọc Tag">
-                  <option value="">🏷️ Tag</option>
-                </select>
-                <select id="selBrowseFolder" class="clean-select sm" title="Thư mục riêng">
-                  <option value="">🗂️ Thư mục</option>
-                </select>
-                <button id="btnNewFolder" class="btn-soft sm-btn" type="button" title="Tạo thư mục mới">+ Thư mục</button>
-                <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseFav" /><span>⭐ Thích</span></label>
-                <label class="gw-pill-chk"><input type="checkbox" id="chkBrowsePosed" /><span>🎭 Dáng ĐB</span></label>
-                <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseHasDesc" /><span>📖 Mô tả</span></label>
                 <button id="btnToggleSuitsMode" class="btn-soft sm-btn" type="button" title="Xem theo Bộ Trang Phục">👑 Bộ đồ</button>
-                <button id="btnToggleWardrobeStats" class="btn-soft sm-btn" type="button" title="Thống kê tủ đồ theo sao">📊 Tỉ lệ</button>
+                <button id="btnToggleGwFilters" class="btn-soft sm-btn" type="button" title="Mở bộ lọc nâng cao">⚙️ Bộ lọc ▾</button>
+                <button id="btnExportWardrobe" class="btn-soft sm-btn" title="Xuất tủ đồ JSON">💾</button>
+              </div>
+              <div class="gw-filter-drawer hidden" id="gwFilterDrawer">
+                <div class="gw-filter-bar" id="gwFilterBar">
+                  <select id="selBrowseStar" class="clean-select sm" title="Lọc theo số sao">
+                    <option value="0">★ Sao</option>
+                    <option value="6">6★</option>
+                    <option value="5">5★</option>
+                    <option value="4">4★</option>
+                    <option value="3">3★</option>
+                    <option value="2">2★</option>
+                    <option value="1">1★</option>
+                  </select>
+                  <select id="selBrowseSort" class="clean-select sm" title="Sắp xếp Tủ Đồ">
+                    <option value="id">⇅ ID</option>
+                    <option value="score">⇅ Điểm ải ↓</option>
+                    <option value="top">⇅ Top-Scoring ↓</option>
+                    <option value="star">⇅ Sao ↓</option>
+                    <option value="name">⇅ A–Z</option>
+                  </select>
+                  <select id="selBrowseAttr" class="clean-select sm" title="Lọc thuộc tính">
+                    <option value="">✨ Thuộc tính</option>
+                    <option value="0">Quý Phái</option>
+                    <option value="1">Đơn Giản</option>
+                    <option value="2">Thanh Lịch</option>
+                    <option value="3">Năng Động</option>
+                    <option value="4">Trưởng Thành</option>
+                    <option value="5">Dễ Thương</option>
+                    <option value="6">Gợi Cảm</option>
+                    <option value="7">Trong Sáng</option>
+                    <option value="8">Giữ Ấm</option>
+                    <option value="9">Mát Mẻ</option>
+                  </select>
+                  <select id="selBrowseTag" class="clean-select sm" title="Lọc Tag">
+                    <option value="">🏷️ Tag</option>
+                  </select>
+                  <select id="selBrowseFolder" class="clean-select sm" title="Thư mục riêng">
+                    <option value="">🗂️ Thư mục</option>
+                  </select>
+                  <button id="btnNewFolder" class="btn-soft sm-btn" type="button" title="Tạo thư mục mới">+ Thư mục</button>
+                  <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseFav" /><span>⭐ Thích</span></label>
+                  <label class="gw-pill-chk"><input type="checkbox" id="chkBrowsePosed" /><span>🎭 Dáng ĐB</span></label>
+                  <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseHasDesc" /><span>📖 Mô tả</span></label>
+                  <button id="btnToggleWardrobeStats" class="btn-soft sm-btn" type="button" title="Thống kê tủ đồ theo sao">📊 Tỉ lệ</button>
+                  <button id="btnClearGwFilters" class="btn-soft sm-btn" type="button" title="Xóa tất cả bộ lọc">↺ Xóa lọc</button>
+                </div>
               </div>
               <div id="gwStatsPanel" class="gw-stats-panel hidden"></div>
               <select id="selBrowseCat" class="hidden"><option value="hair" selected>hair</option></select>
@@ -795,7 +803,15 @@
                     <div id="gwdFolders" class="idm-tags-wrap"></div>
                   </div>
                   <div class="gwd-sec">
-                    <div class="idm-lbl">Mô tả</div>
+                    <div class="desc-hdr-row">
+                      <div class="idm-lbl" style="margin:0">Mô tả</div>
+                      <div class="desc-lang-tabs" id="gwdDescLangBtns">
+                        <button type="button" class="dlt-btn active" data-dl="all">3 ngôn ngữ</button>
+                        <button type="button" class="dlt-btn" data-dl="vn">VN</button>
+                        <button type="button" class="dlt-btn" data-dl="en">EN</button>
+                        <button type="button" class="dlt-btn" data-dl="cn">CN</button>
+                      </div>
+                    </div>
                     <div id="gwdDesc" class="idm-desc">—</div>
                     <div id="gwdWebLinks" class="gwd-web-links"></div>
                   </div>

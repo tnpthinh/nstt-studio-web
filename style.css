@@ -2578,3 +2578,132 @@ body.dark .group-hdr { background: #2d1e2e !important; color: #f4a4c4 !important
 }
 .wh-card-btn:hover { opacity: 0.92; }
 .webhub-embed { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line, #e8d2dc); }
+
+
+/* ═══ v22 OVERHAUL: AUTHENTIC NSTT DRESSING ROOM · CLEAN 1-ROW TỦ ĐỒ · 356px DETAIL ═══ */
+.game-room {
+  min-height: calc(100vh - 118px) !important;
+  height: auto !important;
+  align-items: start;
+}
+.nikki-stage-card {
+  background: linear-gradient(180deg, #fffafd 0%, #fceef4 100%) !important;
+  padding: 14px 16px !important;
+  gap: 8px !important;
+}
+body.dark .nikki-stage-card {
+  background: linear-gradient(180deg, #211622 0%, #19101a 100%) !important;
+}
+.pedestal-wrap {
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 4px;
+}
+#imgHeroArtwork {
+  max-height: 290px !important;
+  min-height: 180px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 18px rgba(130, 50, 90, 0.14));
+}
+.pedestal-info {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid #f2d5e3 !important;
+  border-radius: 12px !important;
+  padding: 8px 12px !important;
+  margin-top: 2px !important;
+}
+body.dark .pedestal-info {
+  background: rgba(34, 23, 35, 0.9) !important;
+  border-color: #463047 !important;
+}
+.nstt-wardrobe-card {
+  height: calc(100vh - 118px) !important;
+  min-height: 540px;
+  position: sticky;
+  top: 64px;
+}
+/* Clean hover-reveal secondary actions on desktop outfit rows */
+@media (hover: hover) {
+  .item-row .w-mini-btn { opacity: 0.28; transition: opacity 0.12s ease; }
+  .item-row:hover .w-mini-btn { opacity: 1; }
+}
+.stage-more-drawer {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--line, #f0d5e2);
+}
+body.dark .stage-more-drawer { background: #261a27; }
+
+/* Tủ Đồ v22: Single-row topbar + collapsible filter drawer + 356px Detail Pane */
+.gw-topbar {
+  padding: 10px 14px !important;
+  gap: 8px !important;
+}
+.gw-filter-drawer {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff7fa;
+  border: 1px solid #f0d5e2;
+}
+body.dark .gw-filter-drawer { background: #261a27; border-color: #422e43; }
+.gw-body {
+  grid-template-columns: 66px 1fr 356px !important;
+  gap: 12px !important;
+}
+@media (max-width: 1120px) {
+  .gw-body { grid-template-columns: 62px 1fr 310px !important; }
+}
+@media (max-width: 960px) {
+  .gw-body { grid-template-columns: 60px 1fr !important; }
+  .nstt-wardrobe-card { height: 540px !important; position: static; }
+}
+.gw-detail-pane {
+  padding: 14px 16px !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  border: 1.5px solid #f1d5e2 !important;
+}
+body.dark .gw-detail-pane { background: #221723 !important; border-color: #422e43 !important; }
+.gwd-art-box {
+  height: 196px !important;
+  background: radial-gradient(circle at 50% 45%, #fff9fc 0%, #fcebf3 100%) !important;
+  border: 1px solid #f4dbe7 !important;
+  border-radius: 12px !important;
+}
+body.dark .gwd-art-box { background: #1a121b !important; border-color: #3d2a3d !important; }
+.gwd-art-box img { max-height: 184px !important; }
+
+/* Refined NSTT Wardrobe Card */
+.gw-card {
+  background: #ffffff !important;
+  border-radius: 12px !important;
+  padding: 8px 9px !important;
+  border: 1.5px solid #f1d7e3 !important;
+}
+body.dark .gw-card { background: #241925 !important; border-color: #402c41 !important; }
+.gw-card-pic {
+  background: #fff6fa !important;
+  border-radius: 9px !important;
+  border: 1px solid #f6e0ea;
+}
+body.dark .gw-card-pic { background: #1c131d !important; border-color: #382639; }
+
+/* Description Language Switcher */
+.desc-hdr-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px;
+}
+.desc-lang-tabs { display: inline-flex; gap: 3px; }
+.dlt-btn {
+  padding: 2px 6px; border-radius: 5px; font-size: 10px; font-weight: 700;
+  border: 1px solid var(--line, #e8d2dc); background: var(--panel2, #fff);
+  color: var(--muted, #846175); cursor: pointer;
+}
+.dlt-btn.active { background: var(--accent, #e45d96); color: #fff; border-color: var(--accent, #e45d96); }
