@@ -865,7 +865,7 @@ function renderWornStrip() {
   const noSkin = $("chkNoSkin")?.checked;
   const worn = state.outfit.filter((x) => !(noSkin && x.slot === "skin"));
   if (!worn.length) {
-    strip.innerHTML = `<span class="muted" style="font-size:11.5px;padding:0 6px">Chưa mặc món nào — chọn món bên phải để mặc lên sân khấu!</span>`;
+    strip.innerHTML = `<span class="muted" style="font-size:11.5px;padding:0 6px">Chưa mặc món nào.</span>`;
     return;
   }
   const frag = document.createDocumentFragment();
@@ -1619,7 +1619,7 @@ function renderItemLangsAndDesc(it, els) {
     descEl.innerHTML = `<div class="desc-tri-wrap">${rows.join("")}</div>`;
     return;
   }
-  descEl.innerHTML = `<div class="muted" style="font-size:12px">Chưa có sẵn mô tả offline cho món #${it.id} — bấm nút <b>VN / EN / CN</b> bên dưới để xem trực tiếp trên mạng.</div>`;
+  descEl.innerHTML = `<div class="muted" style="font-size:11.5px">Xem mô tả online:</div>`;
 }
 
 function showWardrobeDetail(it) {
@@ -1671,7 +1671,7 @@ function showWardrobeDetail(it) {
     for (const t of localTags) { const vn = ZH_TAG_TO_VN[t] || t; if (!seen.has(vn.toLowerCase())) { seen.add(vn.toLowerCase()); merged.push(vn); } }
     $("gwdTags").innerHTML = merged.length
       ? merged.map((t) => `<span class="idm-tag-pill">🏷️ ${t}</span>`).join("")
-      : `<span class="muted" style="font-size:12px">Không có tag đặc biệt</span>`;
+      : `<span class="muted" style="font-size:12px">Không tag</span>`;
   };
   renderTags();
 
@@ -1769,7 +1769,7 @@ function openItemDetailModal(it) {
     for (const t of localTags) { const vn = ZH_TAG_TO_VN[t] || t; if (!seen.has(vn.toLowerCase())) { seen.add(vn.toLowerCase()); merged.push(vn); } }
     $("idmTags").innerHTML = merged.length
       ? merged.map((t) => `<span class="idm-tag-pill">🏷️ ${t}</span>`).join("")
-      : `<span class="muted" style="font-size:12px">Không có tag đặc biệt</span>`;
+      : `<span class="muted" style="font-size:12px">Không tag</span>`;
   };
   renderTags();
 
@@ -2036,8 +2036,8 @@ function renderCompareView() {
       ${cardHtml(cmpItemB, "Món B", scB, cmpItemA && cmpItemB && diff < 0)}
     </div>
     <div class="cmp-table">
-      <div class="idm-lbl" style="margin-bottom:8px">📊 So Sánh Chi Tiết Từng Thuộc Tính (Điểm Thô Thật)</div>
-      ${rowsHtml || `<div class="muted">Chọn đủ 2 món để xem bảng so sánh thuộc tính.</div>`}
+      <div class="idm-lbl" style="margin-bottom:8px">So sánh thuộc tính</div>
+      ${rowsHtml || `<div class="muted">Chọn 2 món để so sánh.</div>`}
     </div>
   `;
 }
@@ -2617,7 +2617,7 @@ function renderSavedPresets() {
   if ($("cntPresets")) $("cntPresets").textContent = String(state.savedPresets.length);
   if (!box) return;
   if (!state.savedPresets.length) {
-    box.innerHTML = `<div class="muted" style="font-size:12px;text-align:center;padding:4px">Chưa có bộ nào được lưu. Bấm <b>💾 Lưu bộ</b> để lưu lại bộ hiện tại!</div>`;
+    box.innerHTML = `<div class="muted" style="font-size:12px;text-align:center;padding:4px">Chưa lưu bộ nào.</div>`;
     return;
   }
   box.innerHTML = state.savedPresets.map((p, i) => `

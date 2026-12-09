@@ -77,7 +77,7 @@
               <div class="hh-clock" id="homeLiveClock">--:--:--</div>
               <div class="hh-date" id="homeLiveDate">Đang cập nhật thời gian thực...</div>
               <div class="hh-actions">
-                <button class="btn-primary" id="btnHomeGoDressing">👗 Vào Phòng Thay Đồ</button>
+                <button class="btn-primary" id="btnHomeGoDressing">👗 Phối Đồ</button>
                 <button class="btn-soft" id="btnHomeGoSkills">⚔️ Kỹ Năng &amp; So Địch</button>
                 <button class="btn-soft" id="btnHomeGoEvents">⏳ Quản Lý Sự Kiện</button>
               </div>
@@ -190,7 +190,7 @@
                 <div class="pedestal-info">
                   <span class="slot-tag" id="lblPreviewSlot">Tóc</span>
                   <div class="pedestal-name-row">
-                    <div class="pedestal-name" id="lblPreviewName">Chọn 1 món bên phải</div>
+                    <div class="pedestal-name" id="lblPreviewName">Chọn món</div>
                     <button class="mini-copy" id="btnCopyPreviewName" type="button" title="Sao chép tên món đang xem">📋</button>
                   </div>
                   <div class="pedestal-hearts" id="lblPreviewMeta">♥♥♥♥♥ · #—</div>
@@ -225,7 +225,7 @@
               </div>
               <div class="stage-sub-drawer hidden" id="savedPresetsBox"></div>
               <div class="stage-sub-drawer hidden" id="stageNoteBox">
-                <textarea id="txtStageNote" class="clean-input stage-note-ta" rows="2" placeholder="Ghi chú cho ải này (VD: Khiên lúc 12s, Mi Gió vào Quý Phái)..."></textarea>
+                <textarea id="txtStageNote" class="clean-input stage-note-ta" rows="2" placeholder="Ghi chú ải..."></textarea>
               </div>
             </div>
 
@@ -246,7 +246,7 @@
                 <!-- Khung Tìm Kiếm Tên & Phong Cách Chuẩn Game NSTT (hiện ở tab Tìm hoặc Bộ) -->
                 <div class="ingame-search-box hidden" id="wardrobeSearchBox">
                   <div class="igs-row">
-                    <input type="text" id="txtIngameItemSearch" class="clean-input" placeholder="Nhập tên quần áo hoặc tên bộ (VD: hoa lua, nam thang, may)..." />
+                    <input type="text" id="txtIngameItemSearch" class="clean-input" placeholder="Tìm tên đồ, bộ..." />
                     <button class="btn-soft sm-btn" id="btnClearItemSearch" title="Xóa lọc">✕</button>
                   </div>
                   <div class="igs-style-pills" id="ingameStylePills"></div>
@@ -410,7 +410,7 @@
               <h3 class="sub-title">📊 Phân Bổ 5 Thuộc Tính &amp; So Điểm Địch</h3>
               <div id="attrScoreBars" class="bars-wrap"></div>
               <div class="enemy-box">
-                <input type="number" id="txtEnemyScore" class="clean-input" placeholder="⚔️ Nhập điểm đối thủ (VD: 110000)" />
+                <input type="number" id="txtEnemyScore" class="clean-input" placeholder="Điểm đối thủ" />
                 <span class="verdict" id="lblWinVerdict"></span>
               </div>
             </div>
@@ -446,7 +446,7 @@
               <p class="muted" id="lblPoseAdvice">Dáng ĐB tự bỏ ô Da.</p>
               <div class="pk-row">
                 <span class="muted" id="valAccMeta">Phụ kiện: —</span>
-                <button id="btnOptAcc" class="btn-primary">🔥 Tối Ưu Số Phụ Kiện</button>
+                <button id="btnOptAcc" class="btn-primary">🔥 Tối ưu PK</button>
               </div>
             </div>
           </div>
@@ -501,7 +501,7 @@
               </div>
             </div>
             <div style="margin-top:16px">
-              <button id="btnCalcCustom" class="btn-primary">✨ Tính Bộ Đồ &amp; Mở Phòng Thay Đồ</button>
+              <button id="btnCalcCustom" class="btn-primary">✨ Tính điểm</button>
             </div>
           </div>
         </section>
@@ -515,7 +515,7 @@
                 <h2 class="sec-title">Bảng Điểm 17 Chủ Đề Khu Thi Đấu</h2>
                 <p class="muted" id="lblArena17Meta">Đang tính...</p>
               </div>
-              <button id="btnCopyArena17" class="btn-primary">📋 Copy Bảng Điểm</button>
+              <button id="btnCopyArena17" class="btn-primary">📋 Copy</button>
             </div>
             <div class="table-wrap">
               <table class="clean-table">
@@ -553,12 +553,12 @@
 
               <div class="custom-box">
                 <label>🎯 Thêm sự kiện đếm ngược mới</label>
-                <input id="txtEventName" type="text" class="clean-input" placeholder="VD: Hell Event / Sự kiện Đổi Bộ..." style="margin-bottom:8px" />
+                <input id="txtEventName" type="text" class="clean-input" placeholder="Tên sự kiện..." style="margin-bottom:8px" />
                 <div class="custom-row" style="margin-bottom:8px">
                   <input id="txtEventEnd" type="datetime-local" class="clean-input" />
                   <input id="txtEventCost" type="number" class="clean-input num" value="4000" min="0" placeholder="Giá KC" />
                 </div>
-                <button id="btnAddEventGoal" class="btn-primary full">+ Thêm &amp; Bật Đếm Ngược</button>
+                <button id="btnAddEventGoal" class="btn-primary full">+ Thêm</button>
               </div>
             </div>
 
@@ -603,7 +603,7 @@
                 </div>
               </div>
               <div class="gw-controls">
-                <input type="text" id="txtBrowseSearch" class="clean-input gw-search" placeholder="🔍 Tìm tên Việt / Anh / Trung hoặc mã..." />
+                <input type="text" id="txtBrowseSearch" class="clean-input gw-search" placeholder="🔍 Tìm VN / EN / CN / #id..." />
                 <div class="gw-checks">
                   <label class="gw-chk"><input type="checkbox" id="chkShowUnowned" checked /><span>Chưa nhận</span></label>
                   <label class="gw-chk"><input type="checkbox" id="chkShowOwned" checked /><span>Đã nhận</span></label>
@@ -612,24 +612,24 @@
               </div>
               <div class="gw-filter-bar" id="gwFilterBar">
                 <select id="selBrowseStar" class="clean-select sm" title="Lọc theo số sao">
-                  <option value="0">★ Tất cả sao</option>
-                  <option value="6">♥♥♥♥♥♥ 6 sao</option>
-                  <option value="5">♥♥♥♥♥ 5 sao</option>
-                  <option value="4">♥♥♥♥ 4 sao</option>
-                  <option value="3">♥♥♥ 3 sao</option>
-                  <option value="2">♥♥ 2 sao</option>
-                  <option value="1">♥ 1 sao</option>
+                  <option value="0">★ Sao</option>
+                  <option value="6">6★</option>
+                  <option value="5">5★</option>
+                  <option value="4">4★</option>
+                  <option value="3">3★</option>
+                  <option value="2">2★</option>
+                  <option value="1">1★</option>
                 </select>
                 <select id="selBrowseSort" class="clean-select sm" title="Sắp xếp Tủ Đồ">
-                  <option value="id">⇅ Mã ID</option>
-                  <option value="score">⇅ Điểm ải hiện tại ↓</option>
-                  <option value="star">⇅ Sao cao → thấp</option>
-                  <option value="name">⇅ Tên A → Z</option>
+                  <option value="id">⇅ ID</option>
+                  <option value="score">⇅ Điểm ải ↓</option>
+                  <option value="star">⇅ Sao ↓</option>
+                  <option value="name">⇅ A–Z</option>
                 </select>
-                <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseFav" /><span>⭐ Yêu thích</span></label>
+                <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseFav" /><span>⭐ Thích</span></label>
                 <label class="gw-pill-chk"><input type="checkbox" id="chkBrowsePosed" /><span>🎭 Dáng ĐB</span></label>
-                <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseHasDesc" /><span>📖 Có mô tả</span></label>
-                <button id="btnToggleWardrobeStats" class="btn-soft sm-btn" type="button" title="Thống kê tủ đồ theo sao">📊 Thống kê</button>
+                <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseHasDesc" /><span>📖 Mô tả</span></label>
+                <button id="btnToggleWardrobeStats" class="btn-soft sm-btn" type="button" title="Thống kê tủ đồ theo sao">📊 Tỉ lệ</button>
               </div>
               <div id="gwStatsPanel" class="gw-stats-panel hidden"></div>
               <select id="selBrowseCat" class="hidden"><option value="hair" selected>hair</option></select>
@@ -692,7 +692,7 @@
               <aside class="gw-detail-pane" id="gwDetailPane">
                 <div class="gw-detail-empty" id="gwDetailEmpty">
                   <div style="font-size:28px;margin-bottom:6px">👗</div>
-                  <div class="muted" style="font-size:12.5px">Chọn 1 món để xem chi tiết.</div>
+                  <div class="muted" style="font-size:12.5px">Chọn món để xem.</div>
                 </div>
                 <div class="gw-detail-content hidden" id="gwDetailContent">
                   <div class="gwd-top">
@@ -708,20 +708,20 @@
                   <div class="gwd-meta" id="gwdMeta">#00000</div>
 
                   <div class="gwd-sec">
-                    <div class="idm-lbl">✨ 5 Thuộc Tính</div>
+                    <div class="idm-lbl">Thuộc tính</div>
                     <div id="gwdAttrs" class="idm-attrs-grid"></div>
                   </div>
                   <div class="gwd-sec">
-                    <div class="idm-lbl">🏷️ Tag Trang Phục</div>
+                    <div class="idm-lbl">Tag</div>
                     <div id="gwdTags" class="idm-tags-wrap"></div>
                   </div>
                   <div class="gwd-sec">
-                    <div class="idm-lbl">📖 Chữ Mô Tả Trong Game (VN · EN · CN)</div>
+                    <div class="idm-lbl">Mô tả</div>
                     <div id="gwdDesc" class="idm-desc">—</div>
                     <div id="gwdWebLinks" class="gwd-web-links"></div>
                   </div>
                   <div class="gwd-sec hidden" id="gwdObtainSec">
-                    <div class="idm-lbl">🎁 Bộ &amp; Cách Nhận</div>
+                    <div class="idm-lbl">Nguồn</div>
                     <div id="gwdObtain" class="idm-obtain"></div>
                   </div>
                   <div class="gwd-actions">
@@ -795,26 +795,26 @@
         </div>
         <div class="idm-info-col">
           <div class="idm-sec">
-            <div class="idm-lbl">✨ Thuộc Tính</div>
+            <div class="idm-lbl">Thuộc tính</div>
             <div id="idmAttrs" class="idm-attrs-grid"></div>
           </div>
           <div class="idm-sec">
-            <div class="idm-lbl">🏷️ Tag Trang Phục</div>
+            <div class="idm-lbl">Tag</div>
             <div id="idmTags" class="idm-tags-wrap"></div>
           </div>
           <div class="idm-sec">
-            <div class="idm-lbl">📖 Mô Tả Trong Game (VN · EN · CN)</div>
+            <div class="idm-lbl">Mô tả</div>
             <div id="idmDesc" class="idm-desc">—</div>
             <div id="idmWebLinks" class="gwd-web-links"></div>
           </div>
           <div class="idm-sec hidden" id="idmObtainSec">
-            <div class="idm-lbl">🎁 Cách Nhận &amp; Bộ</div>
+            <div class="idm-lbl">Nguồn</div>
             <div id="idmObtain" class="idm-obtain"></div>
           </div>
           <div class="idm-actions">
             <button id="btnIdmToggleOwn" class="btn-soft">✓ Đã nhận</button>
-            <button id="btnIdmEquip" class="btn-primary">👗 Mặc lên sân khấu</button>
-            <button id="btnIdmCopy" class="btn-soft">📋 Copy tên</button>
+            <button id="btnIdmEquip" class="btn-primary">👗 Mặc</button>
+            <button id="btnIdmCopy" class="btn-soft">📋 Copy</button>
           </div>
         </div>
       </div>
@@ -836,13 +836,13 @@
   <div id="settingsModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>⚙️ Cài Đặt &amp; Tùy Chỉnh NSTT</h3>
+        <h3>⚙️ Cài Đặt</h3>
         <button class="btn-icon-sm" id="btnCloseSettings" title="Đóng">✕</button>
       </div>
       <div class="modal-body">
         <!-- 0. Ngôn Ngữ: Tiếng Việt / English / 中文 -->
         <div class="set-sec">
-          <div class="set-lbl">🌐 Ngôn Ngữ · Language · 语言</div>
+          <div class="set-lbl">🌐 Ngôn ngữ</div>
           <div class="font-size-btns" id="langPickerBtns">
             <button class="btn-soft sm-btn active" data-lang="vi">🇻🇳 Tiếng Việt</button>
             <button class="btn-soft sm-btn" data-lang="en">🇺🇸 English</button>
@@ -852,7 +852,7 @@
 
         <!-- 1. Giao diện Vương Quốc & Sáng/Tối -->
         <div class="set-sec">
-          <div class="set-lbl">🎨 Giao diện Vương Quốc</div>
+          <div class="set-lbl">🎨 Chủ đề</div>
           <div class="nation-grid set-nations" id="nationGrid">
             <button class="nation-dot active" data-nation="" title="Hồng NSTT (Chuẩn Game)" style="--dot:#ee6c97"><span>Hồng NSTT</span></button>
             <button class="nation-dot" data-nation="nation-diary" title="Xanh Mint" style="--dot:#286e5b"><span>Xanh Mint</span></button>
@@ -870,7 +870,7 @@
 
         <!-- 2. Đổi Nền Sân Khấu (Như trong game NSTT) -->
         <div class="set-sec">
-          <div class="set-lbl">🖼️ Đổi Nền Sân Khấu Phòng Thay Đồ</div>
+          <div class="set-lbl">🖼️ Nền sân khấu</div>
           <div class="bg-picker-grid" id="bgPickerGrid">
             <button class="bg-swatch active" data-bg="default"><span>Phòng Hồng</span></button>
             <button class="bg-swatch" data-bg="sakura"><span>Vườn Anh Đào</span></button>
@@ -891,7 +891,7 @@
 
         <!-- 3. Bố Cục Tràn Viền · Đổi Font · Cỡ Chữ -->
         <div class="set-sec">
-          <div class="set-lbl">🖥️ Bố Cục · Font Chữ · Cỡ Chữ</div>
+          <div class="set-lbl">🖥️ Bố cục &amp; Chữ</div>
           <div class="set-row">
             <span>Bố cục trang web</span>
             <div class="font-size-btns" id="layoutModeBtns">
@@ -919,10 +919,10 @@
           <label class="clean-switch" style="margin-top:4px">
             <input type="checkbox" id="chkShowPts" checked />
             <span class="sw-track"></span>
-            <span>Hiện điểm từng món trên danh sách</span>
+            <span>Hiện điểm từng món</span>
           </label>
           <div class="set-row">
-            <span>Màu nhấn tùy chọn (Accent)</span>
+            <span>Màu nhấn</span>
             <div style="display:flex;align-items:center;gap:6px">
               <input type="color" id="inpAccentColor" value="#e45d96" class="color-dot-input" title="Chọn màu nhấn giao diện" />
               <button class="btn-soft sm-btn" id="btnResetAccent">↺ Mặc định</button>
@@ -957,24 +957,24 @@
           <label class="clean-switch" style="margin-top:4px">
             <input type="checkbox" id="chkShowAltNames" checked />
             <span class="sw-track"></span>
-            <span>Hiện tên Anh · Trung trên thẻ Tủ Đồ</span>
+            <span>Hiện tên EN · CN</span>
           </label>
           <div class="set-row" style="margin-top:8px">
-            <span>Sao lưu toàn bộ (Tủ đồ + Cài đặt + Preset)</span>
+            <span>Sao lưu JSON</span>
             <div style="display:flex;gap:6px">
               <button class="btn-soft sm-btn" id="btnFullBackup">💾 Sao lưu</button>
               <label class="btn-soft sm-btn" for="fileFullRestore" style="cursor:pointer">📂 Khôi phục<input type="file" id="fileFullRestore" accept=".json" hidden /></label>
             </div>
           </div>
           <div class="set-row" style="margin-top:6px">
-            <span>⌨️ Phím tắt: <b>/</b> Tìm · <b>1–6</b> Tab · <b>T</b> Giao diện · <b>Esc</b> Đóng</span>
-            <button class="btn-soft sm-btn" id="btnResetAllTheme">↺ Reset giao diện</button>
+            <span>⌨️ <b>/</b> Tìm · <b>1–6</b> Tab · <b>T</b> Cài đặt</span>
+            <button class="btn-soft sm-btn" id="btnResetAllTheme">↺ Reset</button>
           </div>
         </div>
 
         <!-- 4. Màu Nền & Ảnh Nền Toàn Trang -->
         <div class="set-sec">
-          <div class="set-lbl">🎨 Màu Nền &amp; Hình Nền Toàn Trang</div>
+          <div class="set-lbl">🎨 Nền trang</div>
           <div class="set-row">
             <span>Màu nền tùy chọn</span>
             <div style="display:flex;align-items:center;gap:6px">
@@ -993,7 +993,7 @@
 
         <!-- 5. Nhạc Nền (BGM) -->
         <div class="set-sec">
-          <div class="set-lbl">🎵 Nhạc Nền Phòng Thay Đồ (BGM)</div>
+          <div class="set-lbl">🎵 Nhạc nền</div>
           <div class="set-row">
             <span>Trạng thái nhạc</span>
             <button id="btnToggleMusic" class="btn-primary sm-btn">▶ Bật Nhạc</button>
@@ -1018,7 +1018,7 @@
 
         <!-- 6. Tủ đồ cá nhân -->
         <div class="set-sec">
-          <div class="set-lbl">📥 Quản Lý Tủ Đồ</div>
+          <div class="set-lbl">📥 Tủ đồ</div>
           <div class="set-row">
             <span id="lblSettingsWardrobeInfo">Đang dùng: Full Top 1 Server VN</span>
             <div style="display:flex;gap:6px">
