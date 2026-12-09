@@ -428,7 +428,7 @@
                 <span class="sw-track"></span>
                 <span>Bật chế độ Dáng đặc biệt (Chỉ gỡ ô Da)</span>
               </label>
-              <p class="muted" id="lblPoseAdvice">Dáng đặc biệt chỉ gỡ ô Da, không gỡ phụ kiện khác.</p>
+              <p class="muted" id="lblPoseAdvice">Dáng ĐB tự bỏ ô Da.</p>
               <div class="pk-row">
                 <span class="muted" id="valAccMeta">Phụ kiện: —</span>
                 <button id="btnOptAcc" class="btn-primary">🔥 Tối Ưu Số Phụ Kiện</button>
@@ -436,91 +436,23 @@
             </div>
           </div>
 
-          <!-- Nhóm C: KIỂM CHỨNG TỐI ƯU — so "Bộ Điểm Gốc Top" vs "Bộ Tối Ưu Skill" -->
+          <!-- Nhóm C: SO SÁNH BỘ GỐC vs BỘ SKILL -->
           <div class="clean-card" style="margin-top:14px">
-            <h3 class="sub-title">🔬 Kiểm Chứng Tối Ưu: Bộ Gốc-Top vs Bộ Tối Ưu Skill</h3>
-            <p class="muted" style="margin:2px 0 10px">
-              Bộ có <b>điểm gốc</b> cao nhất <b>chưa chắc</b> cho <b>MAX skill</b> cao nhất — vì Mi Gió + Mỉm Cười
-              chỉ nhân vào 2 thuộc tính. Bộ dưới đây được tối ưu <b>theo skill</b> (quét hết kho, mọi cặp thuộc tính,
-              mọi số phụ kiện) rồi kiểm chứng "không đổi món nào ăn điểm hơn".
-            </p>
+            <div class="pk-row" style="margin-bottom:8px">
+              <h3 class="sub-title" style="margin:0">🔬 So Sánh Gốc vs Skill</h3>
+              <button id="btnVerifyOpt" class="btn-soft sm-btn">🧪 Kiểm tra lại</button>
+            </div>
             <div id="optVerifyBox" class="bars-wrap">
-              <div class="muted">Chọn ải để chạy kiểm chứng…</div>
+              <div class="muted">Chọn ải để xem…</div>
             </div>
-            <div class="pk-row" style="margin-top:10px">
-              <button id="btnVerifyOpt" class="btn-soft">🧪 Chạy lại kiểm chứng "đổi 1 món"</button>
-              <span class="muted" id="lblVerifyState">Sẵn sàng.</span>
-            </div>
-          </div>
-
-          <!-- Nhóm D: ĐỘ CHÍNH XÁC & NGUỒN DỮ LIỆU (minh bạch với người dùng) -->
-          <div class="clean-card" style="margin-top:14px">
-            <h3 class="sub-title">🧾 Điểm Này Có Đúng Với Game Thật Không?</h3>
-            <div class="accuracy-note">
-              <div class="acc-row ok">
-                <span class="acc-tag">✅ ĐÚNG CẤU TRÚC</span>
-                <div>
-                  Mỗi món có <b>10 hạng</b> và mỗi ải chỉ có <b>5 trọng số</b> (mỗi cặp thuộc tính chọn 1 bên).
-                  Đây chính là mô hình <b>5 cặp / 10 chiều</b> của Love Nikki — đã đối chiếu với dữ liệu game
-                  (3044 ải × 5 trọng số, 4115 món × 10 hạng) và bảng điểm gốc thật của game.
-                </div>
-              </div>
-              <div class="acc-row ok">
-                <span class="acc-tag">✅ ĐÃ ĐO THẬT</span>
-                <div>
-                  So trực tiếp với <b>nikkicalc.com</b> trên <b>19 món khớp tên</b> của ải 469:
-                  <code>điểm_nikkicalc / Σ(phân_số_ải × điểm_thô)</code> = <b>3.00</b>
-                  (trung bình 2.9999 · CV <b>3.98%</b>). Vì trọng số ải lưu dạng %, app dùng
-                  <b>0.0300</b> = 3.00/100. Bản cũ dùng <b>0.0685</b> nên điểm hiển thị
-                  <b>cao hơn game ~2.28 lần</b> — đã sửa.
-                </div>
-              </div>
-              <div class="acc-row ok">
-                <span class="acc-tag">✅ ĐÚNG THỨ TỰ</span>
-                <div>
-                  Bảng Phần 2 mô phỏng đúng thứ tự trong game: <b>💋 Mi Gió áp trước</b> → <b>😊 Mỉm Cười áp lên giá trị đã tăng</b>
-                  (lãi kép <code>(1+c)(1+s)</code>). Mỉm Cười lần 2 (CD 10s) cộng vào thuộc tính #2 — khớp cơ chế 2 nhịp trong game.
-                </div>
-              </div>
-              <div class="acc-row ok">
-                <span class="acc-tag">🔧 ĐÃ SỬA</span>
-                <div>
-                  Ba lỗi hiệu chuẩn được phát hiện & sửa nhờ so với bảng thật:
-                  ô <b>Mặt (makeup)</b> 0.13 → <b>0.100</b> (đang cao hơn thật 29.5%),
-                  ô <b>Hồn (dreamweaver)</b> 0.31 → <b>0.199</b> (cao hơn thật 56.1%),
-                  hạng <b>C</b> 817 → <b>1048</b> (định giá thấp 22%),
-                  phạt phụ kiện <b>-5%/món</b> vượt mốc 3, sàn <b>20%</b> (trước sàn 40% hay ~4.6%/món).
-                </div>
-              </div>
-              <div class="acc-row warn">
-                <span class="acc-tag">⚠️ CÒN LẠI</span>
-                <div>
-                  Bảng <b>% kỹ năng theo Lv</b> (Mỉm Cười 15→27%, Mi Gió 24→40%) vẫn là <b>số cộng đồng</b>,
-                  chưa đối chiếu được với nguồn công khai nào. Ngoài ra game thật còn
-                  <b>tag trang phục</b> (VD "đơn giản +1200") mà mô hình hiện tại chưa tính — nên điểm tuyệt đối
-                  có thể thấp hơn game một chút ở các ải yêu cầu tag.
-                </div>
-              </div>
-              <div class="acc-row info">
-                <span class="acc-tag">📦 DỮ LIỆU</span>
-                <div>
-                  Nguồn: <code>data/items_vn.json</code> (4115 món) & <code>data/stages_vn.json</code> (3044 ải).
-                  Bảng điểm gốc dùng để hiệu chuẩn:
-                  <code>larissa2022/nikki-calculator → src/composables/useScoreEngine.js</code>.
-                  Trích trực tiếp từ APK game là khả thi về kỹ thuật (asset trong APK), nhưng chỉ nên làm
-                  với bản bạn sở hữu và cho mục đích cá nhân/học tập.
-                </div>
-              </div>
-            </div>
+            <span class="muted" id="lblVerifyState" style="display:block;margin-top:6px;font-size:11.5px"></span>
           </div>
         </section>
 
         <!-- ══════════ MỤC 3: TỰ NHẬP ẢI (THANH TRƯỢT 2 CHIỀU) ══════════ -->
         <section class="view" id="view-custom">
           <div class="clean-card">
-            <div class="eyebrow">🎚️ TỰ NHẬP TRỌNG SỐ ẢI</div>
-            <h2 class="sec-title">Tự Nhập Trọng Số 5 Cặp Thuộc Tính (Thanh Trượt 2 Chiều)</h2>
-            <p class="muted">Kéo sang trái cho thuộc tính bên trái (âm), kéo sang phải cho thuộc tính bên phải (dương). Thứ tự chuẩn NSTT: Quý Phái/Đơn Giản · Thanh Lịch/Năng Động · Trưởng Thành/Dễ Thương · Gợi Cảm/Trong Sáng · Giữ Ấm/Mát Mẻ.</p>
+            <h2 class="sec-title" style="margin-bottom:12px">🎚️ Tự Nhập Trọng Số 5 Cặp</h2>
             <div class="nc-sliders-wrap">
               <div class="nc-slider-row">
                 <span class="nc-pole left">Quý Phái</span>
@@ -722,9 +654,8 @@
               <!-- Phần Chi Tiết Riêng Bên Phải Tủ Đồ (Ảnh HD · 5 Thuộc Tính · Tag · Mô Tả · Đổi Đã Nhận) -->
               <aside class="gw-detail-pane" id="gwDetailPane">
                 <div class="gw-detail-empty" id="gwDetailEmpty">
-                  <div style="font-size:32px;margin-bottom:8px">👗</div>
-                  <div style="font-weight:700;color:var(--ink)">Bấm vào bất kỳ món đồ nào</div>
-                  <div class="muted" style="font-size:12px;margin-top:4px">Xem ảnh HD, 5 thuộc tính chuẩn game, tag &amp; chữ mô tả tại đây (không bị bấm nhầm bỏ Đã nhận!)</div>
+                  <div style="font-size:28px;margin-bottom:6px">👗</div>
+                  <div class="muted" style="font-size:12.5px">Chọn 1 món để xem chi tiết.</div>
                 </div>
                 <div class="gw-detail-content hidden" id="gwDetailContent">
                   <div class="gwd-top">
@@ -772,12 +703,9 @@
         <section id="view-compare" class="view">
           <div class="clean-card">
             <div class="card-head-row">
-              <div>
-                <div class="eyebrow">SO SÁNH TRANG PHỤC · 31.710 MÓN</div>
-                <h2 class="sec-title">⚖️ So Sánh 2 Món Đồ</h2>
-              </div>
+              <h2 class="sec-title">⚖️ So Sánh 2 Món Đồ</h2>
               <div style="display:flex;gap:8px;align-items:center">
-                <span class="muted" id="lblCmpStageHint" style="font-size:12px">Đang so theo ải hiện tại</span>
+                <span class="muted" id="lblCmpStageHint" style="font-size:12px"></span>
                 <button id="btnCmpSwap" class="btn-soft sm-btn">🔄 Đổi A ↔ B</button>
               </div>
             </div>
@@ -785,18 +713,18 @@
             <div class="cmp-pick-grid">
               <div class="cmp-picker">
                 <label class="idm-lbl">🌸 Món A</label>
-                <input type="text" id="txtCmpA" class="clean-input" placeholder="Gõ tên hoặc mã #id món A (VD: Mây Hồng, 20854)..." autocomplete="off" />
+                <input type="text" id="txtCmpA" class="clean-input" placeholder="Tìm tên hoặc #id..." autocomplete="off" />
                 <div id="ddCmpA" class="cmp-dropdown hidden"></div>
               </div>
               <div class="cmp-picker">
                 <label class="idm-lbl">✨ Món B</label>
-                <input type="text" id="txtCmpB" class="clean-input" placeholder="Gõ tên hoặc mã #id món B để so sánh..." autocomplete="off" />
+                <input type="text" id="txtCmpB" class="clean-input" placeholder="Tìm tên hoặc #id..." autocomplete="off" />
                 <div id="ddCmpB" class="cmp-dropdown hidden"></div>
               </div>
             </div>
 
             <div id="cmpResultWrap" class="cmp-result-wrap">
-              <div class="muted" style="text-align:center;padding:28px 12px">Chọn <b>Món A</b> và <b>Món B</b> ở trên (hoặc bấm nút <b>⚖️</b> trong Tủ Đồ) để so sánh chi tiết ảnh, 10 thuộc tính, điểm thô, tag &amp; chênh lệch trên ải!</div>
+              <div class="muted" style="text-align:center;padding:24px 12px">Chọn <b>Món A</b> và <b>Món B</b> để so sánh.</div>
             </div>
           </div>
         </section>

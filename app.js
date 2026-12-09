@@ -473,11 +473,10 @@ function computeTotals(slots, w10, noSkin = false) {
   const skinItem = slots.find((s) => s.slot === "skin");
   const skinLoss = skinItem ? Math.round(itemScore(skinItem) * accPenaltyMult(slots.filter((x) => !CORE_SLOTS.has(x.slot)).length)) : 0;
   const poseAdvice = hasPosed
-    ? `🎭 Bộ đang mặc Dáng đặc biệt (${posedItems.map((x) => x.name).join(", ")}) → đã tự bỏ ô Da theo đúng luật game!`
+    ? `🎭 Dáng ĐB (${posedItems.map((x) => x.name).join(", ")}) — tự bỏ Da`
     : (!skinItem
-      ? "👗 Bộ đang dùng Dáng thường (chưa đeo ô Da)."
-      : (noSkin ? `Đang bật Bỏ Da (-${fmt(skinLoss)}đ của [${skinItem.name}], giữ nguyên phụ kiện khác).`
-                : `👗 Dáng thường + Da [${skinItem.name}] (+${fmt(skinLoss)}đ). Nếu đổi sang Dáng đặc biệt sẽ tự bỏ Da!`));
+      ? "👗 Dáng thường"
+      : (noSkin ? `Bỏ Da (-${fmt(skinLoss)}đ)` : `👗 Dáng thường + Da (+${fmt(skinLoss)}đ)`));
 
   return {
     baseScore, maxScore, minScore, avgScore, accCount, accMult: mult, breakdown, poseAdvice,
