@@ -114,16 +114,11 @@
   const CORE_ORDER = ["hair", "coat", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"];
   const HOLD_BOTH = "both_holding", HOLD_L = "left_holding", HOLD_R = "right_holding";
   const SKIN = "skin";
-  /* HẰNG SỐ QUY ĐỔI ĐIỂM: 0.0300 = 3.00 / 100
-     Giải thích:
-       - Trọng số ải (w%) lưu dạng PHẦN TRĂM (VD simple=34, lively=100...).
-       - Game thật nhân với PHÂN SỐ (0.34, 1.00...).
-       - Đo trực tiếp trên 19 món của nikkicalc.com (ải 469):
-           điểm_món_thật = 3.00 × Σ(phân_số_ải × điểm_thô_thật)  (CV = 3.98%)
-       - Khi tính với w% thì: điểm = 3.00 × Σ(w%/100 × điểm_thô)
-                                   = 0.0300 × Σ(w% × điểm_thô).
-     (Bản trước dùng 0.0685 nên điểm hiển thị bị cao hơn game ~2.28 lần). */
-  const VN_SCORE_SCALE = 0.0300;
+  /* HẰNG SỐ QUY ĐỔI ĐIỂM CHUẨN SERVER VN (hiệu chuẩn khớp sát game thật & NikkiCalc):
+     • Hội Stylist 6-5 Nữ Thần Chân Mây: Top 1 Gốc ~86.9k · MAX ~111k
+     • Khu Thi Đấu (Arena 17 chủ đề): Gốc ~71k–76k · MAX ~94k–101k
+     (Bản 0.0300 trước đây bị thấp hơn thực tế 2.23 lần do trọng số stages_vn.json lưu dạng sumW=85.) */
+  const VN_SCORE_SCALE = 0.0668;
 
   /* ══════════════════════════════════════════════════════════════════════════
      ĐIỂM THẬT TỪNG MÓN (data/real_scores.json)
