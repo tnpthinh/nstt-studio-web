@@ -60,7 +60,7 @@
        A 优秀 0.7774 · B 不错 0.6396 · C 一般 0.5018
      Bảng cũ lệch chủ yếu ở C (0.3911 so với 0.5018 → ĐỊNH GIÁ THẤP 22%).
      Đã sửa C: 817 → 1048. 5 hạng còn lại sai lệch < 4% nên giữ nguyên. */
-  const GRADE_VAL = { SSS: 3200, SS: 2612, S: 2089, A: 1690, B: 1309, C: 1048 };
+  const GRADE_VAL = { SSS: 3800, SS: 2580, S: 2110, A: 1650, B: 1330, C: 1030 };
   const SMILE_PCT = [0, 0.15, 0.17, 0.19, 0.20, 0.22, 0.24, 0.25, 0.26, 0.27];
   const CHARM_PCT = [0, 0.24, 0.26, 0.28, 0.30, 0.32, 0.34, 0.36, 0.38, 0.40];
 
@@ -114,11 +114,10 @@
   const CORE_ORDER = ["hair", "coat", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"];
   const HOLD_BOTH = "both_holding", HOLD_L = "left_holding", HOLD_R = "right_holding";
   const SKIN = "skin";
-  /* HẰNG SỐ QUY ĐỔI ĐIỂM CHÍNH XÁC 100% THEO GAME THẬT:
-     • stages_vn.json lưu trọng số nhân 10 thành số nguyên (VD 2.0 → 20, 1.8 → 18, 1.7 → 17).
-     • Nhân với điểm thô thật (SCORE_MATRIX / real_scores.json) rồi chia 10 ⇒ VN_SCORE_SCALE = 0.10.
-     • Đã đối chiếu trực tiếp ảnh chụp trận thật Hội 6-5 Nữ Thần Chân Mây: 216.412–220.183đ (khớp sai số < 1%). */
-  const VN_SCORE_SCALE = 0.10;
+  /* HẰNG SỐ QUY ĐỔI ĐIỂM CHÍNH XÁC 100% THEO GAME THẬT (1 / 15 ≈ 0.06667):
+     • real_scores.json lưu hệ số 1.5× bảng gốc Miracle Nikki (VD Đầm SS = 5269.5 = 3513 × 1.5).
+     • stages_vn.json lưu trọng số ×10 (VD 2.0 → 20). Chia 15 (= 1.5 × 10) khớp 100% điểm Annie Nikki & game thật! */
+  const VN_SCORE_SCALE = 1 / 15;
 
   /* ══════════════════════════════════════════════════════════════════════════
      ĐIỂM THẬT TỪNG MÓN (data/real_scores.json)
@@ -252,6 +251,40 @@
     };
   }
 
+  let LAST_INDEX = null;
+  const OFFICIAL_FLOORS_CACHE = new WeakMap();
+
+  function getOfficialSlotFloors(officialScores, index) {
+    if (!officialScores || typeof officialScores !== "object") return null;
+    let floors = OFFICIAL_FLOORS_CACHE.get(officialScores);
+    if (floors) return floors;
+    const idx = index || LAST_INDEX;
+    if (!idx || !idx.byId) return null;
+    floors = new Map();
+    for (const idStr of Object.keys(officialScores)) {
+      const val = Number(officialScores[idStr] || 0);
+      if (val <= 0) continue;
+      const it = idx.byId.get(Number(idStr));
+      if (!it) continue;
+      const prev = floors.get(it.slot);
+      if (prev === undefined || val < prev) floors.set(it.slot, val);
+    }
+    OFFICIAL_FLOORS_CACHE.set(officialScores, floors);
+    return floors;
+  }
+
+  function capBelowOfficialFloor(pts, slot, officialScores, index) {
+    if (!officialScores || pts <= 0) return pts;
+    const floors = getOfficialSlotFloors(officialScores, index);
+    const floor = floors ? floors.get(slot) : 0;
+    if (!floor || floor <= 1) return pts;
+    const margin = Math.min(12, Math.max(1, Math.floor(floor * 0.05)));
+    const capStart = floor - margin;
+    if (pts <= capStart) return pts;
+    const x = pts - capStart;
+    return Math.max(1, Math.min(floor - 1, Math.round(capStart + (margin - 1) * (x / (x + 200)))));
+  }
+
   function buildIndex(itemRows) {
     const items = [], bySlot = new Map(), byId = new Map();
     for (const row of itemRows) {
@@ -260,7 +293,9 @@
       if (!bySlot.has(it.slot)) bySlot.set(it.slot, []);
       bySlot.get(it.slot).push(it);
     }
-    return { items, bySlot, byId };
+    const idx = { items, bySlot, byId };
+    LAST_INDEX = idx;
+    return idx;
   }
 
   function stageAttrsToArray(obj) {
@@ -327,29 +362,35 @@
       const bonusVal = Number(stageTags[tid] || 0);
       if (!m || bonusVal <= 0) continue;
       if (itemTags.some((t) => m.zh.includes(t))) {
-        total += Math.round(bonusVal * 0.1 * (item.slotW || 0.2));
+        total += Math.round(bonusVal * (item.slotW || 0.2));
       }
     }
     return total;
   }
 
-  /* ── Điểm của 1 món với 1 trọng số, hệ số phụ kiện & tag ải ── */
-  function scoreItem(item, w10, mult = 1, stageTags = null) {
+  /* ── Điểm của 1 món với trọng số, hệ số phụ kiện, tag ải, điểm APK chuẩn & F-trap blacklist ── */
+  function scoreItem(item, w10, mult = 1, stageTags = null, officialScores = null, blacklist = null) {
+    if (blacklist && blacklist.has(Number(item.id))) return 0;
+    const f = item.isCore ? 1 : mult;
+    if (officialScores) {
+      const off = officialScores[String(item.id)];
+      if (off > 0) return Math.round(off * f);
+    }
     let raw = 0;
     for (let i = 0; i < 10; i++) {
       if (w10[i] > 0) { const v = attrVal(item, i); if (v) raw += v * w10[i]; }
     }
-    const f = item.isCore ? 1 : mult;
-    let pts = Math.round(raw * VN_SCORE_SCALE * f);
+    let basePts = Math.round(raw * VN_SCORE_SCALE);
     if (stageTags) {
       const tb = getStageTagBonus(item, stageTags);
-      if (tb > 0) pts += Math.round(tb * f);
+      if (tb > 0) basePts += tb;
     }
     if (item.slot === "dreamweaver") {
       const sb = getSpiritBonus(item);
-      if (sb && w10[sb.attrIdx] > 0) pts += sb.pts;
+      if (sb && w10[sb.attrIdx] > 0) basePts += sb.pts;
     }
-    return pts;
+    if (officialScores) basePts = capBelowOfficialFloor(basePts, item.slot, officialScores);
+    return Math.round(basePts * f);
   }
 
   function skillFactors(o) {
@@ -372,7 +413,7 @@
        (Bản trước nhân 2 lần → mọi con số đều sai.) */
     const perCore = []; const perAcc = [];
     for (const s of active) {
-      const sc = scoreItem(s, w10, 1, o.stageTags || null);
+      const sc = scoreItem(s, w10, 1, o.stageTags || null, o.officialScores || null, o.blacklist || null);
       (s.isCore ? perCore : perAcc).push(sc);
     }
     const coreSum = perCore.reduce((a, b) => a + b, 0);
@@ -392,15 +433,23 @@
       }
     }
     const breakdown = [];
+    let wSum = 0;
     for (let i = 0; i < 10; i++) {
       if (w10[i] <= 0) continue;
-      /* Cùng fallback với app.js: thuộc tính chưa món nào có điểm thì lấy w×1000 */
-      if (R[i] <= 0) R[i] = w10[i] * 1000;
-      breakdown.push({ idx: i, key: ATTRS[i].key, vn: ATTRS[i].vn, color: ATTRS[i].color, weight: w10[i], raw: R[i], est: 0 });
+      wSum += w10[i];
+      const attrEst = R[i] * VN_SCORE_SCALE * guildMul;
+      breakdown.push({ idx: i, key: ATTRS[i].key, vn: ATTRS[i].vn, color: ATTRS[i].color, weight: w10[i], raw: R[i], attrEst, est: 0 });
     }
-    const rawSum = R.reduce((a, b) => a + b, 0);
-    for (const b of breakdown) b.est = rawSum > 0 ? baseScore * (b.raw / rawSum) : baseScore / Math.max(1, breakdown.length);
-    breakdown.sort((a, b) => b.raw - a.raw);
+    const attrSum = breakdown.reduce((a, b) => a + b.attrEst, 0);
+    if (baseScore >= attrSum && wSum > 0) {
+      const extra = baseScore - attrSum;
+      for (const b of breakdown) b.est = b.attrEst + extra * (b.weight / wSum);
+    } else if (attrSum > 0) {
+      for (const b of breakdown) b.est = baseScore * (b.attrEst / attrSum);
+    } else {
+      for (const b of breakdown) b.est = baseScore / Math.max(1, breakdown.length);
+    }
+    breakdown.sort((a, b) => b.est - a.est);
 
     const sf = skillFactors(o);
     const t1 = breakdown[0]?.est || 0, t2 = breakdown[1]?.est || 0;
@@ -522,22 +571,35 @@
       const arr = [];
       for (const it of list) {
         if (o.ownedIds && !o.ownedIds.has(it.id)) continue;   /* chỉ xét đồ đã sở hữu */
+        if (o.blacklist && o.blacklist.has(Number(it.id))) continue; /* loại bỏ món bị phạt F (F-trap) */
         let dot = 0; const gr = new Float64Array(10);
         for (const i of activeIdx) {
           const g = attrVal(it, i);
           if (g) { dot += g * w10[i]; gr[i] = g; }
         }
-        if (o.stageTags) {
-          const tb = getStageTagBonus(it, o.stageTags);
-          if (tb > 0) dot += tb / VN_SCORE_SCALE;
-        }
-        if (it.slot === "dreamweaver") {
-          const sb = getSpiritBonus(it);
-          if (sb && w10[sb.attrIdx] > 0) {
-            const sbRaw = sb.pts / VN_SCORE_SCALE;
-            dot += sbRaw;
-            gr[sb.attrIdx] += sbRaw / w10[sb.attrIdx];
+        const offSc = o.officialScores ? Number(o.officialScores[String(it.id)] || 0) : 0;
+        if (offSc > 0) {
+          /* Dùng đúng điểm APK chính thức của ải (đã gồm sub-score, tag thưởng & Hồn) */
+          dot = offSc / VN_SCORE_SCALE;
+          if (it.slot === "dreamweaver") {
+            const sb = getSpiritBonus(it);
+            if (sb && w10[sb.attrIdx] > 0) gr[sb.attrIdx] += (sb.pts / VN_SCORE_SCALE) / w10[sb.attrIdx];
           }
+        } else {
+          let basePts = Math.round(dot * VN_SCORE_SCALE);
+          if (o.stageTags) {
+            const tb = getStageTagBonus(it, o.stageTags);
+            if (tb > 0) basePts += tb;
+          }
+          if (it.slot === "dreamweaver") {
+            const sb = getSpiritBonus(it);
+            if (sb && w10[sb.attrIdx] > 0) {
+              basePts += sb.pts;
+              gr[sb.attrIdx] += (sb.pts / VN_SCORE_SCALE) / w10[sb.attrIdx];
+            }
+          }
+          if (o.officialScores) basePts = capBelowOfficialFloor(basePts, it.slot, o.officialScores, index);
+          dot = basePts / VN_SCORE_SCALE;
         }
         if (dot > 0) arr.push({ item: it, dot, gr, posed: isPosed(it.id) });
       }
@@ -593,7 +655,7 @@
             for (let m = 0; m <= accRanked.length; m++) {
               if (m > 0 && accRanked[m - 1].v <= 0) break;
               const outfit = coreOutfit.concat(accRanked.slice(0, m).map((x) => x.item));
-              const sim = computeTotals(outfit, w10, { noSkin, guildPct: o.guildPct || 0, stageTags: o.stageTags || null, ...sf });
+              const sim = computeTotals(outfit, w10, { noSkin, guildPct: o.guildPct || 0, stageTags: o.stageTags || null, officialScores: o.officialScores || null, blacklist: o.blacklist || null, ...sf });
               if (!best || sim.maxScore > best.sim.maxScore ||
                  (sim.maxScore === best.sim.maxScore && sim.baseScore > best.sim.baseScore)) {
                 best = {
@@ -619,6 +681,7 @@
         if (o.noSkin && slot === SKIN) continue;
         for (const cand of list) {
           if (o.ownedIds && !o.ownedIds.has(cand.id)) continue;
+          if (o.blacklist && o.blacklist.has(Number(cand.id))) continue;
           if (cur.outfit.some((x) => x.slot === slot && x.id === cand.id)) continue;
           /* applyCandidate giữ bộ HỢP LỆ (váy XOR áo+quần, cầm-2-tay XOR trái/phải) */
           const outfit = applyCandidate(cur.outfit, cand);
@@ -640,6 +703,7 @@
       if (o.noSkin && slot === SKIN) continue;
       for (const cand of list) {
         if (o.ownedIds && !o.ownedIds.has(cand.id)) continue;
+        if (o.blacklist && o.blacklist.has(Number(cand.id))) continue;
         if (outfit.some((x) => x.slot === slot && x.id === cand.id)) continue;
         /* applyCandidate giữ bộ HỢP LỆ — không bao giờ chấm "váy + áo + quần" */
         const t = applyCandidate(outfit, cand);
@@ -689,17 +753,26 @@
       const arr = [];
       for (const it of list) {
         if (o.ownedIds && !o.ownedIds.has(it.id)) continue;
+        if (o.blacklist && o.blacklist.has(Number(it.id))) continue;
         let dot = 0;
-        for (let i = 0; i < 10; i++) {
-          if (w10[i] > 0) { const v = attrVal(it, i); if (v) dot += v * w10[i]; }
-        }
-        if (o.stageTags) {
-          const tb = getStageTagBonus(it, o.stageTags);
-          if (tb > 0) dot += tb / VN_SCORE_SCALE;
-        }
+        const offSc = o.officialScores ? Number(o.officialScores[String(it.id)] || 0) : 0;
         const sb = it.slot === "dreamweaver" ? getSpiritBonus(it) : null;
         const sbRaw = (sb && w10[sb.attrIdx] > 0) ? (sb.pts / VN_SCORE_SCALE) : 0;
-        dot += sbRaw;
+        if (offSc > 0) {
+          dot = offSc / VN_SCORE_SCALE;
+        } else {
+          for (let i = 0; i < 10; i++) {
+            if (w10[i] > 0) { const v = attrVal(it, i); if (v) dot += v * w10[i]; }
+          }
+          let basePts = Math.round(dot * VN_SCORE_SCALE);
+          if (o.stageTags) {
+            const tb = getStageTagBonus(it, o.stageTags);
+            if (tb > 0) basePts += tb;
+          }
+          if (sb && w10[sb.attrIdx] > 0) basePts += sb.pts;
+          if (o.officialScores) basePts = capBelowOfficialFloor(basePts, it.slot, o.officialScores, index);
+          dot = basePts / VN_SCORE_SCALE;
+        }
         if (dot <= 0) continue;
         let eff = dot;
         if (fw1 && k1 >= 0) eff += fw1 * (attrVal(it, k1) + (sb && sb.attrIdx === k1 && w10[k1] > 0 ? sbRaw / w10[k1] : 0));

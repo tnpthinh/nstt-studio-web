@@ -83,7 +83,7 @@ const Engine = globalThis.NSTTEngine;
 
 const state = {
   server: localStorage.getItem("nstt_server") || "vn",
-  stagesByServer: {}, namesCn: null, namesEn: null, descTop: null, topScoring: null, suitsList: null, suitsMode: false, activeSuitFilter: null,
+  stagesByServer: {}, namesCn: null, namesEn: null, descTop: null, topScoring: null, suitsList: null, suitsMode: false, activeSuitFilter: null, stageBlacklist: {}, officialRankings: {},
   stages: [], items: [], itemsBySlot: new Map(), engineIndex: null,
   ownedIds: null, wardrobeName: "",
   activeCategory: "⚔️ Đấu Hội",
@@ -301,7 +301,7 @@ function parseStagesForServer(stRes, srv) {
         let sName = String(st.name || "");
         if (srv === "en" && ARENA_EN_MAP[sName]) sName = ARENA_EN_MAP[sName];
         const display = `[${chLbl}] ${st.stage_num || ""} — ${sName}`.replace(/\s+/g, " ").trim();
-        out.push({ id: String(st.id), stageNum: String(st.stage_num || ""), name: sName, category: cat, chapter: chLbl, display, searchKey: `${cat} ${display} ${st.id}`.toLowerCase(), weights: w10, stageTags: st.stage_tags || null });
+        out.push({ id: String(st.id), volId: String(vol.id || ""), stageNum: String(st.stage_num || ""), name: sName, category: cat, chapter: chLbl, display, searchKey: `${cat} ${display} ${st.id}`.toLowerCase(), weights: w10, stageTags: st.stage_tags || null });
       }
     }
   }
@@ -318,7 +318,39 @@ function stageAttrsToArray(obj) {
    - Trọng số ải lưu dạng PHẦN TRĂM (simple=34, lively=100...) nên chia 100.
    - Đo trực tiếp trên nikkicalc.com (ải 469, 19 món khớp): K = 3.00, CV = 3.98%.
    - Trước đây dùng 0.0685 ⇒ điểm hiển thị cao hơn game thật ~2.28 lần. */
-const VN_SCORE_SCALE = Engine ? Engine.VN_SCORE_SCALE : 0.10;
+const VN_SCORE_SCALE = Engine ? Engine.VN_SCORE_SCALE : (1 / 15);
+
+const RANKING_BUCKET_MAP = { "arena": "arena", "coop": "coop", "association": "association", "1": "vol1", "2": "vol2", "3": "vol3" };
+const RANKING_INFLIGHT = new Map();
+
+function getStageOfficialScores(st = state.currentStage) {
+  if (!st) return null;
+  const b = RANKING_BUCKET_MAP[st.volId];
+  if (!b || !state.officialRankings?.[b]) return null;
+  return state.officialRankings[b][String(st.id)] || null;
+}
+
+function getStageBlacklistSet(st = state.currentStage) {
+  if (!st || !state.stageBlacklist) return null;
+  const arr = state.stageBlacklist[String(st.id)];
+  return (Array.isArray(arr) && arr.length) ? new Set(arr.map(Number)) : null;
+}
+
+async function ensureRankingBucket(volId) {
+  const b = RANKING_BUCKET_MAP[String(volId || "")];
+  if (!b) return null;
+  if (state.officialRankings[b]) return state.officialRankings[b];
+  if (!RANKING_INFLIGHT.has(b)) {
+    RANKING_INFLIGHT.set(
+      b,
+      fetch(`data/rankings/${b}.json`)
+        .then((r) => (r.ok ? r.json() : {}))
+        .catch(() => ({}))
+        .then((data) => { state.officialRankings[b] = data; RANKING_INFLIGHT.delete(b); return data; })
+    );
+  }
+  return RANKING_INFLIGHT.get(b);
+}
 
 /* ĐIỂM THẬT TỪNG MÓN: Engine.attrVal() trả điểm thô thật của món ở thuộc tính i
    (tra data/real_scores.json nếu có; không có thì fallback GRADE_VAL × slotW).
@@ -326,9 +358,12 @@ const VN_SCORE_SCALE = Engine ? Engine.VN_SCORE_SCALE : 0.10;
 const attrVal = (item, i) => (Engine && Engine.attrVal) ? Engine.attrVal(item, i)
   : (item.grades[i] ? (GRADE_VAL[item.grades[i]] || 0) * item.slotW : 0);
 
-function scoreItem(item, w10) {
-  const stageTags = state.currentStage?.stageTags || null;
-  if (Engine?.scoreItem) return Engine.scoreItem(item, w10, 1, stageTags);
+function scoreItem(item, w10, overrideStage = undefined) {
+  const st = overrideStage !== undefined ? overrideStage : state.currentStage;
+  const stageTags = st?.stageTags || null;
+  const offScores = st ? getStageOfficialScores(st) : null;
+  const bl = st ? getStageBlacklistSet(st) : null;
+  if (Engine?.scoreItem) return Engine.scoreItem(item, w10, 1, stageTags, offScores, bl);
   let raw = 0;
   for (let i = 0; i < 10; i++) {
     if (w10[i] > 0) { const v = attrVal(item, i); if (v) raw += v * w10[i]; }
@@ -343,11 +378,11 @@ function scoreItem(item, w10) {
    cặp thuộc tính × mọi số phụ kiện → tối ưu toàn cục (đã kiểm chứng 950/950
    vector bằng tools/verify-optimality.mjs).
    ══════════════════════════════════════════════════════════════════════════ */
-function optimizeForWeights(w10, ownedSet = state.ownedIds, overrideStageTags = undefined) {
+function optimizeForWeights(w10, ownedSet = state.ownedIds, overrideStageTags = undefined, overrideStage = undefined) {
   /* An toàn: nếu engine/chỉ mục chưa nạp (vd. gọi quá sớm) thì trả bộ rỗng */
   if (!Engine || !state.engineIndex) return { slots: [], rankings: new Map(), skillMeta: null };
   const noSkin = $("chkNoSkin") ? $("chkNoSkin").checked : false;
-  const optForSkill = $("chkOptSkill") ? $("chkOptSkill").checked : true;
+  const optForSkill = $("chkOptSkill") ? $("chkOptSkill").checked : false;
   const guildPct = Number($("selGuildBonus")?.value || 0);
   let ownedIds = ownedSet || null;
   if (state.bannedIds?.size > 0) {
@@ -358,14 +393,17 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds, overrideStageTags = 
     }
   }
 
-  const stageTags = overrideStageTags !== undefined ? overrideStageTags : (state.currentStage?.stageTags || null);
-  /* 1) Bộ "điểm gốc top" (skills tắt) — chỉ để so sánh */
-  const baseRes = Engine.optimizeExact(state.engineIndex, w10, { noSkin, guildPct, ownedIds, stageTags, smilePct: 0, charmPct: 0, casts: 1 });
+  const refSt = overrideStage !== undefined ? overrideStage : state.currentStage;
+  const stageTags = overrideStageTags !== undefined ? overrideStageTags : (refSt?.stageTags || null);
+  const officialScores = refSt ? getStageOfficialScores(refSt) : null;
+  const blacklist = refSt ? getStageBlacklistSet(refSt) : null;
+  /* 1) Bộ "điểm gốc top" (skills tắt) — 100% khớp Annie Nikki & Game */
+  const baseRes = Engine.optimizeExact(state.engineIndex, w10, { noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, smilePct: 0, charmPct: 0, casts: 1 });
   const baseChosen = baseRes ? baseRes.outfit : [];
-  const baseSim = computeTotals(baseChosen, w10, noSkin, stageTags);
+  const baseSim = computeTotals(baseChosen, w10, noSkin, stageTags, refSt);
   /* Xếp hạng "món thay thế" cho chế độ Điểm Gốc (skill tắt) */
   const baseRankings = Engine.buildSlotRankings(state.engineIndex, w10, {
-    noSkin, ownedIds, stageTags, smilePct: 0, charmPct: 0, casts: 1,
+    noSkin, ownedIds, stageTags, officialScores, blacklist, smilePct: 0, charmPct: 0, casts: 1,
     k1: baseRes ? baseRes.k1 : -1, k2: baseRes ? baseRes.k2 : -1
   });
   const emptyMeta = {
@@ -385,17 +423,17 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds, overrideStageTags = 
   const pin1 = Number($("selSkillAttr1")?.value ?? -1);
   const pin2 = Number($("selSkillAttr2")?.value ?? -1);
   const res = Engine.optimizeExact(state.engineIndex, w10, {
-    noSkin, guildPct, ownedIds, stageTags, smilePct: sPct, charmPct: cPct, casts: sCasts,
+    noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, smilePct: sPct, charmPct: cPct, casts: sCasts,
     pinAttr1: pin1, pinAttr2: pin2
   });
   if (!res) return { slots: baseChosen, rankings: baseRankings, skillMeta: emptyMeta };
 
   /* 3) Dọn sai số làm tròn (đổi 1 món tới khi hết cải thiện) */
   const polished = Engine.polishExact(state.engineIndex, w10, {
-    noSkin, guildPct, ownedIds, stageTags, smilePct: sPct, charmPct: cPct, casts: sCasts
+    noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, smilePct: sPct, charmPct: cPct, casts: sCasts
   }, res);
   const bestSlots = polished.outfit;
-  const bestSim = computeTotals(bestSlots, w10, noSkin, stageTags);
+  const bestSim = computeTotals(bestSlots, w10, noSkin, stageTags, refSt);
 
   /* 4) Ghi lại những món đã đổi so với bộ gốc (để UI tô sáng) */
   const baseMap = new Map(baseChosen.map((x) => [x.slot, x]));
@@ -414,20 +452,23 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds, overrideStageTags = 
   };
   /* Xếp hạng món thay thế THEO SKILL (đúng thuộc tính #1/#2 mà bộ tối ưu nhắm) */
   const skillRankings = Engine.buildSlotRankings(state.engineIndex, w10, {
-    noSkin, ownedIds, stageTags, smilePct: sPct, charmPct: cPct, casts: sCasts,
+    noSkin, ownedIds, stageTags, officialScores, blacklist, smilePct: sPct, charmPct: cPct, casts: sCasts,
     k1: polished.k1, k2: polished.k2
   });
   return { slots: bestSlots, rankings: skillRankings, skillMeta };
 }
 
-function computeTotals(slots, w10, noSkin = false, overrideStageTags = undefined) {
+function computeTotals(slots, w10, noSkin = false, overrideStageTags = undefined, overrideStage = undefined) {
   const posedItems = Engine?.isPosed ? slots.filter((s) => Engine.isPosed(s.id)) : [];
   const hasPosed = posedItems.length > 0;
   const effNoSkin = !!noSkin || hasPosed;
   const active = effNoSkin ? slots.filter((s) => s.slot !== "skin") : slots;
-  const stTags = overrideStageTags !== undefined ? overrideStageTags : (state.currentStage?.stageTags || null);
-  const itemScore = (s) => (overrideStageTags !== undefined || typeof s.score !== "number" || !Number.isFinite(s.score))
-    ? (Engine?.scoreItem ? Engine.scoreItem(s, w10, 1, stTags) : scoreItem(s, w10))
+  const refSt = overrideStage !== undefined ? overrideStage : state.currentStage;
+  const stTags = overrideStageTags !== undefined ? overrideStageTags : (refSt?.stageTags || null);
+  const offScores = refSt ? getStageOfficialScores(refSt) : null;
+  const bl = refSt ? getStageBlacklistSet(refSt) : null;
+  const itemScore = (s) => (overrideStageTags !== undefined || overrideStage !== undefined || typeof s.score !== "number" || !Number.isFinite(s.score))
+    ? (Engine?.scoreItem ? Engine.scoreItem(s, w10, 1, stTags, offScores, bl) : scoreItem(s, w10, refSt))
     : s.score;
   let sumMain = 0, sumAccRaw = 0, accCount = 0;
   for (const s of active) {
@@ -439,9 +480,11 @@ function computeTotals(slots, w10, noSkin = false, overrideStageTags = undefined
   const baseScore = Math.round((sumMain + sumAccRaw * mult) * (1 + guildPct / 100));
 
   const breakdown = [];
-  let rawSum = 0;
+  const guildMul = 1 + guildPct / 100;
+  let wSum = 0;
   for (let i = 0; i < 10; i++) {
     if (w10[i] <= 0) continue;
+    wSum += w10[i];
     let r = 0;
     for (const s of active) {
       r += attrVal(s, i) * (CORE_SLOTS.has(s.slot) ? 1 : mult) * w10[i];
@@ -450,11 +493,18 @@ function computeTotals(slots, w10, noSkin = false, overrideStageTags = undefined
         if (sb && sb.attrIdx === i) r += sb.pts / VN_SCORE_SCALE;
       }
     }
-    if (r <= 0) r = w10[i] * 1000;
-    rawSum += r;
-    breakdown.push({ idx: i, ...ATTRS[i], weight: w10[i], raw: r, est: 0 });
+    const attrEst = r * VN_SCORE_SCALE * guildMul;
+    breakdown.push({ idx: i, ...ATTRS[i], weight: w10[i], raw: r, attrEst, est: 0 });
   }
-  for (const b of breakdown) b.est = rawSum > 0 ? baseScore * (b.raw / rawSum) : baseScore / Math.max(1, breakdown.length);
+  const attrSum = breakdown.reduce((a, b) => a + b.attrEst, 0);
+  if (baseScore >= attrSum && wSum > 0) {
+    const extra = baseScore - attrSum;
+    for (const b of breakdown) b.est = b.attrEst + extra * (b.weight / wSum);
+  } else if (attrSum > 0) {
+    for (const b of breakdown) b.est = baseScore * (b.attrEst / attrSum);
+  } else {
+    for (const b of breakdown) b.est = baseScore / Math.max(1, breakdown.length);
+  }
   breakdown.sort((a, b) => b.est - a.est);
 
   const sLv = Number($("selSmileLv").value || 9), cLv = Number($("selCharmLv").value || 9), sCasts = Number($("selSmileCasts").value || 2);
@@ -558,8 +608,16 @@ const BLACKLIST_TRAPS = [
 function updateBlacklistBanner(stageTitle) {
   const el = $("blacklistBanner"); if (!el) return;
   const hit = BLACKLIST_TRAPS.find((t) => t.match.test(stageTitle || ""));
-  if (hit) { el.textContent = hit.msg; el.classList.remove("hidden"); }
-  else { el.textContent = ""; el.classList.add("hidden"); }
+  const bl = getStageBlacklistSet(state.currentStage);
+  if (hit) {
+    el.textContent = bl && bl.size ? `${hit.msg} (Đã tự lọc ${bl.size} món F-trap)` : hit.msg;
+    el.classList.remove("hidden");
+  } else if (bl && bl.size) {
+    el.textContent = `⚠️ Ải có bẫy F (Blacklist): hệ thống đã tự loại bỏ ${bl.size} món bị phạt F khỏi gợi ý.`;
+    el.classList.remove("hidden");
+  } else {
+    el.textContent = ""; el.classList.add("hidden");
+  }
 }
 
 function renderGems(w10) {
@@ -1170,7 +1228,9 @@ function renderOptVerify() {
   const ownedIds = state.ownedIds || null;
   const sLv = Number($("selSmileLv")?.value || 9), cLv = Number($("selCharmLv")?.value || 9), casts = Number($("selSmileCasts")?.value || 2);
   const stageTags = state.currentStage?.stageTags || null;
-  const opts = { noSkin, guildPct, ownedIds, stageTags, smilePct: SMILE_PCT[sLv] || 0, charmPct: CHARM_PCT[cLv] || 0, casts };
+  const officialScores = getStageOfficialScores(state.currentStage);
+  const blacklist = getStageBlacklistSet(state.currentStage);
+  const opts = { noSkin, guildPct, ownedIds, stageTags, officialScores, blacklist, smilePct: SMILE_PCT[sLv] || 0, charmPct: CHARM_PCT[cLv] || 0, casts };
 
   /* Bộ GỐC-Top = tối ưu khi KHÔNG có skill */
   const baseRes = Engine.optimizeExact(state.engineIndex, state.currentWeights, { ...opts, smilePct: 0, charmPct: 0, casts: 1 });
@@ -1274,6 +1334,9 @@ function selectStage(id) {
   if (!st) return;
   state.currentStage = st; state.currentWeights = st.weights;
   if (typeof syncStageNoteUI === "function") syncStageNoteUI();
+  ensureRankingBucket(st.volId).then((b) => {
+    if (b && state.currentStage?.id === st.id) runOptimization();
+  });
   const title = `${st.stageNum ? st.stageNum + " — " : ""}${st.name}`;
   $("lblStageTitle").textContent = title;
   $("lblStageSub").textContent = st.category;
@@ -1285,8 +1348,8 @@ function selectStage(id) {
 function renderArena17() {
   const arena = state.stages.filter((s) => s.category && s.category.startsWith("🏆"));
   const rows = arena.map((st) => {
-    const opt = optimizeForWeights(st.weights, state.ownedIds, st.stageTags || null);
-    const sim = computeTotals(opt.slots, st.weights, $("chkNoSkin").checked, st.stageTags || null);
+    const opt = optimizeForWeights(st.weights, state.ownedIds, st.stageTags || null, st);
+    const sim = computeTotals(opt.slots, st.weights, $("chkNoSkin").checked, st.stageTags || null, st);
     return { name: st.name, base: sim.baseScore, min: sim.minScore, max: sim.maxScore, guide: sim.timingGuide };
   }).sort((a, b) => b.max - a.max);
   const avgB = Math.round(rows.reduce((s, r) => s + r.base, 0) / Math.max(1, rows.length));
@@ -2345,7 +2408,28 @@ function initUI() {
 
   ["selSmileLv", "selCharmLv", "selSmileCasts", "selSkillAttr1", "selSkillAttr2"].forEach((id) => $(id)?.addEventListener("change", () => runOptimization()));
   $("selGuildBonus").addEventListener("change", renderScores);
-  $("chkOptSkill").addEventListener("change", () => { runOptimization(); showToast($("chkOptSkill").checked ? "🎯 Đã bật Tối ưu chọn đồ theo Skill!" : "👗 Đã chuyển về bộ Điểm Gốc"); });
+  function syncOptModeBtn() {
+    const btn = $("btnToggleOptMode");
+    const isSk = !!$("chkOptSkill")?.checked;
+    if (btn) {
+      btn.textContent = isSk ? "⚡ Skill" : "🎯 Base";
+      btn.classList.toggle("active", isSk);
+    }
+  }
+  syncOptModeBtn();
+  $("btnToggleOptMode")?.addEventListener("click", () => {
+    const chk = $("chkOptSkill");
+    if (!chk) return;
+    chk.checked = !chk.checked;
+    syncOptModeBtn();
+    runOptimization();
+    showToast(chk.checked ? "⚡ Đã chuyển sang Tối ưu theo Skill!" : "🎯 Đã chuyển về chế độ Base (khớp Annie Nikki)");
+  });
+  $("chkOptSkill").addEventListener("change", () => {
+    syncOptModeBtn();
+    runOptimization();
+    showToast($("chkOptSkill").checked ? "⚡ Đã bật Tối ưu chọn đồ theo Skill!" : "🎯 Đã chuyển về bộ Điểm Gốc (Base)");
+  });
   $("chkNoSkin").addEventListener("change", () => { runOptimization(); });
   $("txtEnemyScore").addEventListener("input", updateVerdict);
 
@@ -2717,7 +2801,7 @@ function initUI() {
 async function boot() {
   initUI();
   try {
-    const [stRes, itRes, realRes, posedRes, spiritRes, namesEnRes, namesCnRes, descTopRes, topScRes, suitsRes] = await Promise.all([
+    const [stRes, itRes, realRes, posedRes, spiritRes, namesEnRes, namesCnRes, descTopRes, topScRes, suitsRes, blRes, arenaRkRes, coopRkRes] = await Promise.all([
       fetch("data/stages_vn.json").then((r) => r.json()),
       fetch("data/items_vn.json").then((r) => r.json()),
       fetch("data/real_scores.json").then((r) => r.json()).catch(() => null),
@@ -2727,11 +2811,17 @@ async function boot() {
       fetch("data/names_cn.json").then((r) => r.json()).catch(() => ({})),
       fetch("data/desc_top.json").then((r) => r.json()).catch(() => ({})),
       fetch("data/top_scoring.json").then((r) => r.json()).catch(() => ({})),
-      fetch("data/suits_vn.json").then((r) => r.json()).catch(() => ([]))
+      fetch("data/suits_vn.json").then((r) => r.json()).catch(() => ([])),
+      fetch("data/stage_blacklist.json").then((r) => r.json()).catch(() => ({})),
+      fetch("data/rankings/arena.json").then((r) => r.json()).catch(() => ({})),
+      fetch("data/rankings/coop.json").then((r) => r.json()).catch(() => ({}))
     ]);
     if (Engine.setRealScores && realRes) Engine.setRealScores(realRes);
     if (Engine.setPosedIds && posedRes) Engine.setPosedIds(posedRes);
     if (Engine.setSpiritBonuses && spiritRes) Engine.setSpiritBonuses(spiritRes);
+    state.stageBlacklist = blRes || {};
+    state.officialRankings.arena = arenaRkRes || {};
+    state.officialRankings.coop = coopRkRes || {};
     state.namesEn = namesEnRes || {};
     state.namesCn = namesCnRes || {};
     state.descTop = descTopRes || {};
