@@ -217,6 +217,16 @@
                 <button class="btn-stage-skill" id="btnGoSkills">Kỹ năng ▸</button>
               </div>
               <div class="stage-tip-line" id="lblStageTipShort"></div>
+              <div class="stage-tools-bar" id="stageToolsBar">
+                <button class="st-tool-btn" id="btnSavePreset" type="button" title="Lưu bộ đồ hiện tại">💾 Lưu bộ</button>
+                <button class="st-tool-btn" id="btnTogglePresets" type="button" title="Xem các bộ đã lưu">📂 Đã lưu (<span id="cntPresets">0</span>)</button>
+                <button class="st-tool-btn" id="btnToggleStageNote" type="button" title="Ghi chú riêng cho ải này">📝 Ghi chú</button>
+                <button class="st-tool-btn danger hidden" id="btnClearBanned" type="button" title="Gỡ cấm tất cả món">🚫 Cấm (<span id="cntBanned">0</span>) ✕</button>
+              </div>
+              <div class="stage-sub-drawer hidden" id="savedPresetsBox"></div>
+              <div class="stage-sub-drawer hidden" id="stageNoteBox">
+                <textarea id="txtStageNote" class="clean-input stage-note-ta" rows="2" placeholder="Ghi chú cho ải này (VD: Khiên lúc 12s, Mi Gió vào Quý Phái)..."></textarea>
+              </div>
             </div>
 
             <!-- CỘT PHẢI: TỦ ĐỒ GIỐNG HỆT GAME NSTT -->
@@ -600,6 +610,28 @@
                 </div>
                 <button id="btnExportWardrobe" class="btn-soft sm-btn" title="Xuất tủ đồ JSON">💾 Xuất</button>
               </div>
+              <div class="gw-filter-bar" id="gwFilterBar">
+                <select id="selBrowseStar" class="clean-select sm" title="Lọc theo số sao">
+                  <option value="0">★ Tất cả sao</option>
+                  <option value="6">♥♥♥♥♥♥ 6 sao</option>
+                  <option value="5">♥♥♥♥♥ 5 sao</option>
+                  <option value="4">♥♥♥♥ 4 sao</option>
+                  <option value="3">♥♥♥ 3 sao</option>
+                  <option value="2">♥♥ 2 sao</option>
+                  <option value="1">♥ 1 sao</option>
+                </select>
+                <select id="selBrowseSort" class="clean-select sm" title="Sắp xếp Tủ Đồ">
+                  <option value="id">⇅ Mã ID</option>
+                  <option value="score">⇅ Điểm ải hiện tại ↓</option>
+                  <option value="star">⇅ Sao cao → thấp</option>
+                  <option value="name">⇅ Tên A → Z</option>
+                </select>
+                <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseFav" /><span>⭐ Yêu thích</span></label>
+                <label class="gw-pill-chk"><input type="checkbox" id="chkBrowsePosed" /><span>🎭 Dáng ĐB</span></label>
+                <label class="gw-pill-chk"><input type="checkbox" id="chkBrowseHasDesc" /><span>📖 Có mô tả</span></label>
+                <button id="btnToggleWardrobeStats" class="btn-soft sm-btn" type="button" title="Thống kê tủ đồ theo sao">📊 Thống kê</button>
+              </div>
+              <div id="gwStatsPanel" class="gw-stats-panel hidden"></div>
               <select id="selBrowseCat" class="hidden"><option value="hair" selected>hair</option></select>
               <input type="checkbox" id="chkBrowseOwned" class="hidden" />
             </div>
@@ -696,6 +728,8 @@
                     <button id="btnGwdToggleOwn" class="btn-soft full">✓ Đã nhận</button>
                     <div style="display:flex;gap:6px">
                       <button id="btnGwdEquip" class="btn-primary" style="flex:1">👗 Mặc</button>
+                      <button id="btnGwdFav" class="btn-soft" title="Yêu thích">☆</button>
+                      <button id="btnGwdBan" class="btn-soft" title="Cấm món này khi tối ưu">🚫</button>
                       <button id="btnGwdCompare" class="btn-soft" title="So sánh">⚖️</button>
                       <button id="btnGwdCopy" class="btn-soft" title="Copy tên">📋</button>
                     </div>
@@ -784,6 +818,17 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL ĐỔI NHANH TOP 5 MÓN THAY THẾ ═══ -->
+  <div id="quickSwapModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:460px">
+      <div class="modal-head">
+        <h3 id="qsTitle">🔄 Đổi nhanh món thay thế</h3>
+        <button class="btn-icon-sm" id="btnCloseQuickSwap" title="Đóng">✕</button>
+      </div>
+      <div class="modal-body" id="qsList" style="max-height:68vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
     </div>
   </div>
 
@@ -876,6 +921,55 @@
             <span class="sw-track"></span>
             <span>Hiện điểm từng món trên danh sách</span>
           </label>
+          <div class="set-row">
+            <span>Màu nhấn tùy chọn (Accent)</span>
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="color" id="inpAccentColor" value="#e45d96" class="color-dot-input" title="Chọn màu nhấn giao diện" />
+              <button class="btn-soft sm-btn" id="btnResetAccent">↺ Mặc định</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span>Bo góc giao diện</span>
+            <div class="font-size-btns" id="radiusModeBtns">
+              <button class="btn-soft sm-btn" data-rad="sharp">Vuông</button>
+              <button class="btn-soft sm-btn active" data-rad="soft">Vừa</button>
+              <button class="btn-soft sm-btn" data-rad="pill">Tròn</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span>Mật độ hiển thị</span>
+            <div class="font-size-btns" id="densityModeBtns">
+              <button class="btn-soft sm-btn" data-dens="compact">Gọn</button>
+              <button class="btn-soft sm-btn active" data-dens="normal">Vừa</button>
+              <button class="btn-soft sm-btn" data-dens="cozy">Thoáng</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span>Cột lưới Tủ Đồ</span>
+            <div class="font-size-btns" id="gridColsBtns">
+              <button class="btn-soft sm-btn active" data-cols="auto">Tự động</button>
+              <button class="btn-soft sm-btn" data-cols="2">2</button>
+              <button class="btn-soft sm-btn" data-cols="3">3</button>
+              <button class="btn-soft sm-btn" data-cols="4">4</button>
+              <button class="btn-soft sm-btn" data-cols="5">5</button>
+            </div>
+          </div>
+          <label class="clean-switch" style="margin-top:4px">
+            <input type="checkbox" id="chkShowAltNames" checked />
+            <span class="sw-track"></span>
+            <span>Hiện tên Anh · Trung trên thẻ Tủ Đồ</span>
+          </label>
+          <div class="set-row" style="margin-top:8px">
+            <span>Sao lưu toàn bộ (Tủ đồ + Cài đặt + Preset)</span>
+            <div style="display:flex;gap:6px">
+              <button class="btn-soft sm-btn" id="btnFullBackup">💾 Sao lưu</button>
+              <label class="btn-soft sm-btn" for="fileFullRestore" style="cursor:pointer">📂 Khôi phục<input type="file" id="fileFullRestore" accept=".json" hidden /></label>
+            </div>
+          </div>
+          <div class="set-row" style="margin-top:6px">
+            <span>⌨️ Phím tắt: <b>/</b> Tìm · <b>1–6</b> Tab · <b>T</b> Giao diện · <b>Esc</b> Đóng</span>
+            <button class="btn-soft sm-btn" id="btnResetAllTheme">↺ Reset giao diện</button>
+          </div>
         </div>
 
         <!-- 4. Màu Nền & Ảnh Nền Toàn Trang -->

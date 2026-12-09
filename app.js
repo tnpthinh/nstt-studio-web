@@ -333,7 +333,14 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds, overrideStageTags = 
   const noSkin = $("chkNoSkin") ? $("chkNoSkin").checked : false;
   const optForSkill = $("chkOptSkill") ? $("chkOptSkill").checked : true;
   const guildPct = Number($("selGuildBonus")?.value || 0);
-  const ownedIds = ownedSet || null;
+  let ownedIds = ownedSet || null;
+  if (state.bannedIds?.size > 0) {
+    if (ownedIds) {
+      ownedIds = new Set([...ownedIds].filter((id) => !state.bannedIds.has(Number(id))));
+    } else {
+      ownedIds = new Set(state.items.filter((x) => !state.bannedIds.has(Number(x.id))).map((x) => x.id));
+    }
+  }
 
   const stageTags = overrideStageTags !== undefined ? overrideStageTags : (state.currentStage?.stageTags || null);
   /* 1) Bộ "điểm gốc top" (skills tắt) — chỉ để so sánh */
@@ -909,7 +916,7 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
     <div class="row-right">
       ${showPts ? `<div class="score-col"><span class="score-tag">${fmt(it.score)}</span>${deltaHtml}</div>` : ''}
       <button class="w-copy-btn" title="Copy tên món">📋</button>
-      ${isEq ? '<button class="btn-unequip-row" title="Gỡ khỏi người">Gỡ</button>' : '<button class="btn-swap">Mặc</button>'}
+      ${isEq ? '<button class="w-mini-btn w-qswap-btn" title="Đổi nhanh Top 5 món thay thế">🔄</button><button class="w-mini-btn w-ban-btn" title="Cấm món này khi tối ưu">🚫</button><button class="btn-unequip-row" title="Gỡ khỏi người">Gỡ</button>' : '<button class="btn-swap">Mặc</button>'}
     </div>
   `;
   row.addEventListener("click", (e) => {
@@ -918,6 +925,8 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
       copyText(it.name, "tên món");
       return;
     }
+    if (e.target.classList.contains("w-qswap-btn")) { e.stopPropagation(); openQuickSwapModal(it); return; }
+    if (e.target.classList.contains("w-ban-btn")) { e.stopPropagation(); toggleBanItem(it); return; }
     if (e.target.classList.contains("btn-swap")) { e.stopPropagation(); equipItem(it); return; }
     if (e.target.classList.contains("btn-unequip-row")) { e.stopPropagation(); unequipSlot(it.slot); return; }
     showPreview(it);
@@ -1205,6 +1214,7 @@ function selectStage(id) {
   const st = state.stages.find((s) => s.id === id);
   if (!st) return;
   state.currentStage = st; state.currentWeights = st.weights;
+  if (typeof syncStageNoteUI === "function") syncStageNoteUI();
   const title = `${st.stageNum ? st.stageNum + " — " : ""}${st.name}`;
   $("lblStageTitle").textContent = title;
   $("lblStageSub").textContent = st.category;
@@ -1469,17 +1479,34 @@ function renderBrowseGallery() {
     }
   }
 
+  const starFilter = Number($("selBrowseStar")?.value || 0);
+  const sortMode = $("selBrowseSort")?.value || "id";
+  const onlyFav = !!$("chkBrowseFav")?.checked;
+  const onlyPosed = !!$("chkBrowsePosed")?.checked;
+  const onlyDesc = !!$("chkBrowseHasDesc")?.checked;
   const allMatched = [];
   for (const it of state.items) {
-    if (!qNorm && it.cat !== cat) continue;
-    if (!qNorm && state.browseSubSlot !== "all" && it.slot !== state.browseSubSlot) continue;
+    if (!qNorm && !onlyFav && it.cat !== cat) continue;
+    if (!qNorm && !onlyFav && state.browseSubSlot !== "all" && it.slot !== state.browseSubSlot) continue;
     const isOwn = !state.ownedIds || state.ownedIds.has(it.id);
     if (isOwn && !showOwned) continue;
     if (!isOwn && !showUnowned) continue;
+    if (starFilter > 0 && Number(it.rarity || 0) !== starFilter) continue;
+    if (onlyFav && !state.favIds?.has(Number(it.id))) continue;
+    if (onlyPosed && !(Engine?.isPosed && Engine.isPosed(it.id))) continue;
+    if (onlyDesc && !state.descTop?.[String(it.id)]) continue;
     if (qNorm && !normalizeVi(it.nameVn || it.name).includes(qNorm) && !normalizeVi(it.nameEn || "").includes(qNorm) && !String(it.nameCn || "").toLowerCase().includes(qNorm) && !String(it.id).includes(qNorm)) continue;
     allMatched.push({ it, isOwn });
   }
-  const filterKey = `${cat}|${state.browseSubSlot}|${showOwned}|${showUnowned}|${qNorm}`;
+  if (sortMode === "star") {
+    allMatched.sort((a, b) => (b.it.rarity || 0) - (a.it.rarity || 0) || a.it.id - b.it.id);
+  } else if (sortMode === "name") {
+    allMatched.sort((a, b) => String(a.it.name).localeCompare(String(b.it.name), "vi"));
+  } else if (sortMode === "score" && state.currentWeights?.some((w) => w > 0)) {
+    allMatched.forEach((x) => { x._sc = scoreItem(x.it, state.currentWeights); });
+    allMatched.sort((a, b) => (b._sc || 0) - (a._sc || 0));
+  }
+  const filterKey = `${cat}|${state.browseSubSlot}|${showOwned}|${showUnowned}|${qNorm}|${starFilter}|${sortMode}|${onlyFav}|${onlyPosed}|${onlyDesc}`;
   if (state._browseFilterKey !== filterKey) {
     state._browseFilterKey = filterKey;
     state.browseLimit = 120;
@@ -1663,6 +1690,26 @@ function showWardrobeDetail(it) {
     showToast(nowOwn ? `✓ Đã thêm "${it.name}" vào Tủ Đồ!` : `○ Đã bỏ "${it.name}" khỏi Tủ Đồ`);
   };
   $("btnGwdEquip").onclick = () => { equipItem(it); switchView("dressing"); };
+  const favBtn = $("btnGwdFav");
+  if (favBtn) {
+    const syncFav = () => {
+      const isF = !!state.favIds?.has(Number(it.id));
+      favBtn.textContent = isF ? "★" : "☆";
+      favBtn.style.color = isF ? "#d97706" : "";
+    };
+    syncFav();
+    favBtn.onclick = () => { toggleFavItem(it); syncFav(); };
+  }
+  const banBtn = $("btnGwdBan");
+  if (banBtn) {
+    const syncBan = () => {
+      const isB = !!state.bannedIds?.has(Number(it.id));
+      banBtn.textContent = isB ? "✓ Gỡ cấm" : "🚫";
+      banBtn.title = isB ? "Đang cấm — bấm để gỡ" : "Cấm món này khi tối ưu";
+    };
+    syncBan();
+    banBtn.onclick = () => { toggleBanItem(it); syncBan(); };
+  }
   if ($("btnGwdCompare")) $("btnGwdCompare").onclick = () => sendToCompare(it);
   $("btnGwdCopy").onclick = () => copyText(it.name, "tên món");
 
@@ -2470,3 +2517,337 @@ async function boot() {
   } catch (err) { console.error(err); showToast("⚠️ Lỗi nạp dữ liệu JSON!"); }
 }
 boot();
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PRO FEATURES & EXTENDED THEME STUDIO (10 tính năng mới + Tùy chỉnh sâu UI)
+   ══════════════════════════════════════════════════════════════════════════ */
+const LS_FAVS = "nstt_fav_ids_v1";
+const LS_BANNED = "nstt_banned_ids_v1";
+const LS_PRESETS = "nstt_saved_presets_v1";
+const LS_NOTES = "nstt_stage_notes_v1";
+const LS_UI_PRO = "nstt_ui_pro_v1";
+
+function loadJsonLS(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+}
+function saveJsonLS(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+state.favIds = new Set((loadJsonLS(LS_FAVS, []) || []).map(Number));
+state.bannedIds = new Set((loadJsonLS(LS_BANNED, []) || []).map(Number));
+state.savedPresets = loadJsonLS(LS_PRESETS, []);
+state.stageNotes = loadJsonLS(LS_NOTES, {});
+
+function toggleFavItem(it) {
+  if (!it) return;
+  const id = Number(it.id);
+  if (state.favIds.has(id)) {
+    state.favIds.delete(id);
+    showToast(`☆ Đã bỏ "${it.name}" khỏi Yêu thích`);
+  } else {
+    state.favIds.add(id);
+    showToast(`★ Đã thêm "${it.name}" vào Yêu thích!`);
+  }
+  saveJsonLS(LS_FAVS, [...state.favIds]);
+  if ($("view-wardrobe")?.classList.contains("active")) renderBrowseGallery();
+}
+
+function updateBannedUI() {
+  const btn = $("btnClearBanned");
+  const cnt = $("cntBanned");
+  if (cnt) cnt.textContent = String(state.bannedIds.size);
+  if (btn) btn.classList.toggle("hidden", state.bannedIds.size === 0);
+}
+
+function toggleBanItem(it) {
+  if (!it) return;
+  const id = Number(it.id);
+  if (state.bannedIds.has(id)) {
+    state.bannedIds.delete(id);
+    showToast(`✓ Đã gỡ cấm "${it.name}"`);
+  } else {
+    state.bannedIds.add(id);
+    showToast(`🚫 Đã cấm "${it.name}" khỏi bộ tối ưu!`);
+  }
+  saveJsonLS(LS_BANNED, [...state.bannedIds]);
+  updateBannedUI();
+  if (state.currentWeights?.some((w) => w > 0)) runOptimization();
+}
+
+function openQuickSwapModal(curItem) {
+  const modal = $("quickSwapModal");
+  const list = $("qsList");
+  if (!modal || !list || !curItem) return;
+  const w10 = state.currentWeights || [];
+  if ($("qsTitle")) $("qsTitle").textContent = `🔄 Đổi nhanh [${curItem.slotVn}]`;
+  const pool = (state.itemsBySlot?.get(curItem.slot) || [])
+    .filter((x) => x.id !== curItem.id && (!state.ownedIds || state.ownedIds.has(x.id)) && !state.bannedIds.has(Number(x.id)));
+  const scored = pool.map((x) => ({ it: x, sc: scoreItem(x, w10) }))
+    .sort((a, b) => b.sc - a.sc).slice(0, 8);
+  if (!scored.length) {
+    list.innerHTML = `<div class="muted" style="padding:12px;text-align:center">Không còn món thay thế khả dụng trong ô này.</div>`;
+  } else {
+    list.innerHTML = scored.map(({ it, sc }) => {
+      const delta = calcNetScoreDelta(it, false);
+      const dTxt = delta >= 0 ? `<span class="delta-pos">+${fmt(delta)}</span>` : `<span class="delta-neg">${fmt(delta)}</span>`;
+      const pTag = Engine?.isPosed?.(it.id) ? `<span class="pose-tag">🎭 Dáng ĐB</span>` : "";
+      return `<div class="qs-row" data-id="${it.id}">
+        <img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" alt="" />
+        <div class="qs-row-info">
+          <b>${esc(it.name)} ${pTag}</b>
+          <small>#${it.id} · ${"♥".repeat(Math.min(6, it.rarity || 3))} · ${fmt(sc)}đ</small>
+        </div>
+        <div>${dTxt}</div>
+      </div>`;
+    }).join("");
+    list.querySelectorAll(".qs-row").forEach((el) => {
+      el.addEventListener("click", () => {
+        const picked = state.itemsById?.get(Number(el.dataset.id));
+        if (picked) { equipItem(picked); modal.classList.add("hidden"); }
+      });
+    });
+  }
+  modal.classList.remove("hidden");
+}
+
+function renderSavedPresets() {
+  const box = $("savedPresetsBox");
+  if ($("cntPresets")) $("cntPresets").textContent = String(state.savedPresets.length);
+  if (!box) return;
+  if (!state.savedPresets.length) {
+    box.innerHTML = `<div class="muted" style="font-size:12px;text-align:center;padding:4px">Chưa có bộ nào được lưu. Bấm <b>💾 Lưu bộ</b> để lưu lại bộ hiện tại!</div>`;
+    return;
+  }
+  box.innerHTML = state.savedPresets.map((p, i) => `
+    <div class="preset-item">
+      <div><b>${esc(p.name)}</b> <small class="muted">(${p.ids.length} món · ${fmt(p.score || 0)}đ)</small></div>
+      <div class="preset-item-actions">
+        <button class="st-tool-btn" data-pload="${i}">👗 Mặc</button>
+        <button class="st-tool-btn danger" data-pdel="${i}">✕</button>
+      </div>
+    </div>
+  `).join("");
+  box.querySelectorAll("[data-pload]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const p = state.savedPresets[Number(b.dataset.pload)];
+      if (!p) return;
+      const items = p.ids.map((id) => state.itemsById?.get(Number(id))).filter(Boolean);
+      if (items.length) equipFullSuit(items, p.name);
+    });
+  });
+  box.querySelectorAll("[data-pdel]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.savedPresets.splice(Number(b.dataset.pdel), 1);
+      saveJsonLS(LS_PRESETS, state.savedPresets);
+      renderSavedPresets();
+    });
+  });
+}
+
+function syncStageNoteUI() {
+  const ta = $("txtStageNote");
+  if (!ta) return;
+  const key = state.currentStage ? String(state.currentStage.id) : "custom";
+  ta.value = state.stageNotes[key] || "";
+  const btn = $("btnToggleStageNote");
+  if (btn) btn.textContent = ta.value.trim() ? "📝 Ghi chú ●" : "📝 Ghi chú";
+}
+
+function renderWardrobeStarStats() {
+  const panel = $("gwStatsPanel");
+  if (!panel || !state.items.length) return;
+  const byStar = { 6: [0, 0], 5: [0, 0], 4: [0, 0], 3: [0, 0], 2: [0, 0], 1: [0, 0] };
+  for (const it of state.items) {
+    const r = Math.min(6, Math.max(1, Number(it.rarity || 3)));
+    byStar[r][1]++;
+    if (!state.ownedIds || state.ownedIds.has(it.id)) byStar[r][0]++;
+  }
+  panel.innerHTML = [6, 5, 4, 3, 2, 1].map((s) => {
+    const [own, tot] = byStar[s];
+    const pct = tot ? Math.round((own / tot) * 100) : 0;
+    return `<div class="gws-card">
+      <div class="gws-top"><span>${"♥".repeat(s)} ${s}★</span><span>${fmt(own)}/${fmt(tot)} (${pct}%)</span></div>
+      <div class="gws-bar"><div class="gws-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("");
+}
+
+function applyUiProSettings(cfg) {
+  const body = document.body;
+  body.classList.remove("rad-sharp", "rad-soft", "rad-pill", "dens-compact", "dens-normal", "dens-cozy", "cols-2", "cols-3", "cols-4", "cols-5", "hide-alt-names");
+  if (cfg.rad && cfg.rad !== "soft") body.classList.add("rad-" + cfg.rad);
+  if (cfg.dens && cfg.dens !== "normal") body.classList.add("dens-" + cfg.dens);
+  if (cfg.cols && cfg.cols !== "auto") body.classList.add("cols-" + cfg.cols);
+  if (cfg.showAltNames === false) body.classList.add("hide-alt-names");
+  if (cfg.accent) {
+    document.documentElement.style.setProperty("--accent", cfg.accent);
+    document.documentElement.style.setProperty("--accent-deep", cfg.accent);
+  } else {
+    document.documentElement.style.removeProperty("--accent");
+    document.documentElement.style.removeProperty("--accent-deep");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  // 1. Load & apply extended UI settings
+  const uiPro = loadJsonLS(LS_UI_PRO, { accent: "", rad: "soft", dens: "normal", cols: "auto", showAltNames: true });
+  applyUiProSettings(uiPro);
+
+  const syncBtns = (wrapId, attr, val) => {
+    document.querySelectorAll(`#${wrapId} button`).forEach((b) => b.classList.toggle("active", b.dataset[attr] === val));
+  };
+  if ($("inpAccentColor") && uiPro.accent) $("inpAccentColor").value = uiPro.accent;
+  syncBtns("radiusModeBtns", "rad", uiPro.rad || "soft");
+  syncBtns("densityModeBtns", "dens", uiPro.dens || "normal");
+  syncBtns("gridColsBtns", "cols", uiPro.cols || "auto");
+  if ($("chkShowAltNames")) $("chkShowAltNames").checked = uiPro.showAltNames !== false;
+
+  $("inpAccentColor")?.addEventListener("input", (e) => {
+    uiPro.accent = e.target.value; saveJsonLS(LS_UI_PRO, uiPro); applyUiProSettings(uiPro);
+  });
+  $("btnResetAccent")?.addEventListener("click", () => {
+    uiPro.accent = ""; saveJsonLS(LS_UI_PRO, uiPro); applyUiProSettings(uiPro);
+    if ($("inpAccentColor")) $("inpAccentColor").value = "#e45d96";
+  });
+  $("radiusModeBtns")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-rad]"); if (!b) return;
+    uiPro.rad = b.dataset.rad; saveJsonLS(LS_UI_PRO, uiPro); applyUiProSettings(uiPro); syncBtns("radiusModeBtns", "rad", uiPro.rad);
+  });
+  $("densityModeBtns")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-dens]"); if (!b) return;
+    uiPro.dens = b.dataset.dens; saveJsonLS(LS_UI_PRO, uiPro); applyUiProSettings(uiPro); syncBtns("densityModeBtns", "dens", uiPro.dens);
+  });
+  $("gridColsBtns")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-cols]"); if (!b) return;
+    uiPro.cols = b.dataset.cols; saveJsonLS(LS_UI_PRO, uiPro); applyUiProSettings(uiPro); syncBtns("gridColsBtns", "cols", uiPro.cols);
+  });
+  $("chkShowAltNames")?.addEventListener("change", (e) => {
+    uiPro.showAltNames = e.target.checked; saveJsonLS(LS_UI_PRO, uiPro); applyUiProSettings(uiPro);
+  });
+  $("btnResetAllTheme")?.addEventListener("click", () => {
+    Object.assign(uiPro, { accent: "", rad: "soft", dens: "normal", cols: "auto", showAltNames: true });
+    saveJsonLS(LS_UI_PRO, uiPro); applyUiProSettings(uiPro);
+    syncBtns("radiusModeBtns", "rad", "soft"); syncBtns("densityModeBtns", "dens", "normal"); syncBtns("gridColsBtns", "cols", "auto");
+    if ($("inpAccentColor")) $("inpAccentColor").value = "#e45d96";
+    if ($("chkShowAltNames")) $("chkShowAltNames").checked = true;
+    showToast("↺ Đã khôi phục giao diện mặc định!");
+  });
+
+  // 2. Full Backup & Restore (all settings + wardrobe + presets + favs + banned + notes)
+  $("btnFullBackup")?.addEventListener("click", () => {
+    const payload = {
+      version: 1, exportedAt: new Date().toISOString(),
+      server: state.server,
+      ownedIds: state.ownedIds ? [...state.ownedIds] : null,
+      favIds: [...state.favIds],
+      bannedIds: [...state.bannedIds],
+      savedPresets: state.savedPresets,
+      stageNotes: state.stageNotes,
+      uiPro
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `nstt-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    showToast("💾 Đã xuất file sao lưu toàn bộ!");
+  });
+  $("fileFullRestore")?.addEventListener("change", async (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (Array.isArray(data.ownedIds)) { state.ownedIds = new Set(data.ownedIds.map(Number)); saveOwned(); updateWardrobeBadges(); }
+      if (Array.isArray(data.favIds)) { state.favIds = new Set(data.favIds.map(Number)); saveJsonLS(LS_FAVS, [...state.favIds]); }
+      if (Array.isArray(data.bannedIds)) { state.bannedIds = new Set(data.bannedIds.map(Number)); saveJsonLS(LS_BANNED, [...state.bannedIds]); updateBannedUI(); }
+      if (Array.isArray(data.savedPresets)) { state.savedPresets = data.savedPresets; saveJsonLS(LS_PRESETS, state.savedPresets); renderSavedPresets(); }
+      if (data.stageNotes && typeof data.stageNotes === "object") { state.stageNotes = data.stageNotes; saveJsonLS(LS_NOTES, state.stageNotes); syncStageNoteUI(); }
+      if (data.uiPro) { Object.assign(uiPro, data.uiPro); saveJsonLS(LS_UI_PRO, uiPro); applyUiProSettings(uiPro); }
+      showToast("📂 Đã khôi phục toàn bộ dữ liệu thành công!");
+    } catch { showToast("⚠️ File backup không hợp lệ!"); }
+    e.target.value = "";
+  });
+
+  // 3. Presets, Stage Notes, Banned Clear, Quick Swap close
+  updateBannedUI();
+  renderSavedPresets();
+  syncStageNoteUI();
+
+  $("btnSavePreset")?.addEventListener("click", () => {
+    if (!state.outfit?.length) { showToast("Chưa có món đồ nào để lưu!"); return; }
+    const defName = state.currentStage ? state.currentStage.name : "Bộ phối đồ";
+    const name = prompt("Đặt tên cho bộ đồ này:", defName);
+    if (!name || !name.trim()) return;
+    state.savedPresets.unshift({ name: name.trim(), ids: state.outfit.map((x) => x.id), score: state.lastSim?.maxScore || 0 });
+    if (state.savedPresets.length > 30) state.savedPresets.pop();
+    saveJsonLS(LS_PRESETS, state.savedPresets);
+    renderSavedPresets();
+    $("savedPresetsBox")?.classList.remove("hidden");
+    showToast(`💾 Đã lưu bộ "${name.trim()}"!`);
+  });
+  $("btnTogglePresets")?.addEventListener("click", () => {
+    renderSavedPresets();
+    $("savedPresetsBox")?.classList.toggle("hidden");
+  });
+  $("btnToggleStageNote")?.addEventListener("click", () => {
+    syncStageNoteUI();
+    $("stageNoteBox")?.classList.toggle("hidden");
+  });
+  $("txtStageNote")?.addEventListener("input", (e) => {
+    const key = state.currentStage ? String(state.currentStage.id) : "custom";
+    state.stageNotes[key] = e.target.value;
+    saveJsonLS(LS_NOTES, state.stageNotes);
+    const btn = $("btnToggleStageNote");
+    if (btn) btn.textContent = e.target.value.trim() ? "📝 Ghi chú ●" : "📝 Ghi chú";
+  });
+  $("btnClearBanned")?.addEventListener("click", () => {
+    state.bannedIds.clear();
+    saveJsonLS(LS_BANNED, []);
+    updateBannedUI();
+    if (state.currentWeights?.some((w) => w > 0)) runOptimization();
+    showToast("✓ Đã gỡ cấm tất cả món!");
+  });
+  $("btnCloseQuickSwap")?.addEventListener("click", () => $("quickSwapModal")?.classList.add("hidden"));
+  $("quickSwapModal")?.addEventListener("click", (e) => { if (e.target === $("quickSwapModal")) $("quickSwapModal").classList.add("hidden"); });
+
+  // 4. Tủ Đồ Advanced Filters, Smart Sort & Star Analytics
+  ["selBrowseStar", "selBrowseSort", "chkBrowseFav", "chkBrowsePosed", "chkBrowseHasDesc"].forEach((id) => {
+    $(id)?.addEventListener("change", () => renderBrowseGallery());
+  });
+  $("btnToggleWardrobeStats")?.addEventListener("click", () => {
+    const p = $("gwStatsPanel");
+    if (!p) return;
+    if (p.classList.contains("hidden")) { renderWardrobeStarStats(); p.classList.remove("hidden"); }
+    else p.classList.add("hidden");
+  });
+
+  // 5. Keyboard Shortcuts (/, Ctrl+K, 1-6, T, Esc)
+  const TAB_KEYS = { "1": "home", "2": "dressing", "3": "arena17", "4": "wardrobe", "5": "compare", "6": "events" };
+  document.addEventListener("keydown", (e) => {
+    const tag = (document.activeElement?.tagName || "").toLowerCase();
+    const typing = tag === "input" || tag === "textarea" || tag === "select";
+    if (e.key === "Escape") {
+      $("quickSwapModal")?.classList.add("hidden");
+      $("settingsModal")?.classList.add("hidden");
+      $("itemDetailModal")?.classList.add("hidden");
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      const target = $("view-wardrobe")?.classList.contains("active") ? $("txtBrowseSearch") : $("txtGlobalSearch");
+      target?.focus(); target?.select?.();
+      return;
+    }
+    if (typing) return;
+    if (e.key === "/") {
+      e.preventDefault();
+      const target = $("view-wardrobe")?.classList.contains("active") ? $("txtBrowseSearch") : $("txtGlobalSearch");
+      target?.focus();
+    } else if (e.key.toLowerCase() === "t") {
+      $("settingsModal")?.classList.toggle("hidden");
+    } else if (TAB_KEYS[e.key]) {
+      switchView(TAB_KEYS[e.key]);
+    }
+  });
+});
