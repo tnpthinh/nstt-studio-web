@@ -2250,7 +2250,12 @@ function initUI() {
     }
   };
   if (localStorage.getItem("nstt_page_bg_color")) applyPageColor(localStorage.getItem("nstt_page_bg_color"));
-  $("inpPageBgColor")?.addEventListener("input", (e) => applyPageColor(e.target.value));
+  let bgRaf = 0;
+  $("inpPageBgColor")?.addEventListener("input", (e) => {
+    const val = e.target.value;
+    if (bgRaf) return;
+    bgRaf = requestAnimationFrame(() => { bgRaf = 0; applyPageColor(val); });
+  });
   $("btnResetPageBg")?.addEventListener("click", () => { applyPageColor(""); showToast("🎨 Đã khôi phục màu nền mặc định!"); });
 
   const applyPageWallpaper = (dataUrl) => {
@@ -2704,8 +2709,19 @@ document.addEventListener("DOMContentLoaded", () => {
   syncBtns("gridColsBtns", "cols", uiPro.cols || "auto");
   if ($("chkShowAltNames")) $("chkShowAltNames").checked = uiPro.showAltNames !== false;
 
+  let accRaf = 0;
   $("inpAccentColor")?.addEventListener("input", (e) => {
-    uiPro.accent = e.target.value; saveJsonLS(LS_UI_PRO, uiPro); applyUiProSettings(uiPro);
+    const val = e.target.value;
+    uiPro.accent = val;
+    if (accRaf) return;
+    accRaf = requestAnimationFrame(() => {
+      accRaf = 0;
+      document.documentElement.style.setProperty("--accent", val);
+      document.documentElement.style.setProperty("--accent-deep", val);
+    });
+  });
+  $("inpAccentColor")?.addEventListener("change", (e) => {
+    uiPro.accent = e.target.value; saveJsonLS(LS_UI_PRO, uiPro);
   });
   $("btnResetAccent")?.addEventListener("click", () => {
     uiPro.accent = ""; saveJsonLS(LS_UI_PRO, uiPro); applyUiProSettings(uiPro);
