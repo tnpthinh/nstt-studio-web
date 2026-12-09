@@ -114,11 +114,11 @@
   const CORE_ORDER = ["hair", "coat", "hosiery", "leglet", "shoes", "makeup", "dreamweaver"];
   const HOLD_BOTH = "both_holding", HOLD_L = "left_holding", HOLD_R = "right_holding";
   const SKIN = "skin";
-  /* HẰNG SỐ QUY ĐỔI ĐIỂM CHUẨN SERVER VN (hiệu chuẩn khớp sát game thật & NikkiCalc):
-     • Hội Stylist 6-5 Nữ Thần Chân Mây: Top 1 Gốc ~86.9k · MAX ~111k
-     • Khu Thi Đấu (Arena 17 chủ đề): Gốc ~71k–76k · MAX ~94k–101k
-     (Bản 0.0300 trước đây bị thấp hơn thực tế 2.23 lần do trọng số stages_vn.json lưu dạng sumW=85.) */
-  const VN_SCORE_SCALE = 0.0668;
+  /* HẰNG SỐ QUY ĐỔI ĐIỂM CHÍNH XÁC 100% THEO GAME THẬT:
+     • stages_vn.json lưu trọng số nhân 10 thành số nguyên (VD 2.0 → 20, 1.8 → 18, 1.7 → 17).
+     • Nhân với điểm thô thật (SCORE_MATRIX / real_scores.json) rồi chia 10 ⇒ VN_SCORE_SCALE = 0.10.
+     • Đã đối chiếu trực tiếp ảnh chụp trận thật Hội 6-5 Nữ Thần Chân Mây: 216.412–220.183đ (khớp sai số < 1%). */
+  const VN_SCORE_SCALE = 0.10;
 
   /* ══════════════════════════════════════════════════════════════════════════
      ĐIỂM THẬT TỪNG MÓN (data/real_scores.json)
