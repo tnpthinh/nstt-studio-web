@@ -74,20 +74,19 @@
           <!-- Hero Đồng Hồ Thời Gian Thực + Reset Server 05:00 -->
           <div class="home-hero">
             <div class="hh-left">
-              <div class="hh-eyebrow" id="homeGreeting">✨ Chào mừng Nhà Thiết Kế · Ngôi Sao Thời Trang VN</div>
               <div class="hh-clock" id="homeLiveClock">--:--:--</div>
-              <div class="hh-date" id="homeLiveDate">Đang cập nhật thời gian thực...</div>
+              <div class="hh-date" id="homeLiveDate">—</div>
               <div class="hh-actions">
                 <button class="btn-primary" id="btnHomeGoDressing">👗 Phối Đồ</button>
-                <button class="btn-soft" id="btnHomeGoSkills">⚔️ Kỹ Năng &amp; So Địch</button>
-                <button class="btn-soft" id="btnHomeGoEvents">⏳ Quản Lý Sự Kiện</button>
+                <button class="btn-soft" id="btnHomeGoSkills">⚔️ Kỹ Năng</button>
+                <button class="btn-soft" id="btnHomeGoEvents">⏳ Sự Kiện</button>
               </div>
             </div>
             <div class="hh-right">
               <div class="reset-panel">
                 <div class="rp-top">
-                  <span class="rp-lbl">🌅 RESET SERVER 05:00</span>
-                  <span class="rp-tag">Giờ VN (UTC+7)</span>
+                  <span class="rp-lbl">Reset 05:00</span>
+                  <span class="rp-tag">VN</span>
                 </div>
                 <div class="rp-time" id="homeResetClock">--:--:--</div>
                 <div class="rp-bar-track"><div class="rp-bar-fill" id="homeDayProgress" style="width:50%"></div></div>
@@ -386,7 +385,7 @@
               </div>
             </div>
             <div class="skill-target-grid" id="skillTargetCards">
-              <div class="muted">Chọn ải để xem 2 thuộc tính đích…</div>
+              <div class="muted">—</div>
             </div>
 
             <!-- ══════════ BẢNG KẾT QUẢ TRẬN — kiểu màn hình chấm điểm trong game ══════════ -->
@@ -406,7 +405,7 @@
             <!-- ══════════ PHẦN 2 · ĐIỂM KHI TUNG KỸ NĂNG ══════════ -->
             <div class="score-part-label">PHẦN 2 · CỘNG DỒN KỸ NĂNG — 💋 Mi Gió áp <b>TRƯỚC</b> → 😊 Mỉm Cười áp <b>LÊN</b> giá trị đã tăng</div>
             <div class="skill-part-table" id="skillPartTable">
-              <div class="muted">Chọn ải để xem bảng cộng dồn điểm kỹ năng…</div>
+              <div class="muted">—</div>
             </div>
 
             <!-- 3 Kịch Bản Của Mốc 💋→😊: Sàn / TB / MAX -->
@@ -455,9 +454,9 @@
               <label class="clean-switch" style="margin:8px 0">
                 <input type="checkbox" id="chkNoSkin" />
                 <span class="sw-track"></span>
-                <span>Bật chế độ Dáng đặc biệt (Chỉ gỡ ô Da)</span>
+                <span>Dáng đặc biệt (Bỏ Da)</span>
               </label>
-              <p class="muted" id="lblPoseAdvice">Dáng ĐB tự bỏ ô Da.</p>
+              <p class="muted hidden" id="lblPoseAdvice"></p>
               <div class="pk-row">
                 <span class="muted" id="valAccMeta">Phụ kiện: —</span>
                 <button id="btnOptAcc" class="btn-primary">🔥 Tối ưu PK</button>
@@ -475,7 +474,7 @@
                 <label class="gw-pill-chk"><input type="checkbox" id="chkMyShield" /><span>🛡️ Khiên chặn</span></label>
               </div>
             </div>
-            <div id="enemySkillResult" class="bars-wrap"><div class="muted">Chọn ải để mô phỏng…</div></div>
+            <div id="enemySkillResult" class="bars-wrap"><div class="muted">—</div></div>
           </div>
 
           <!-- Nhóm D: SO SÁNH BỘ GỐC vs BỘ SKILL -->
@@ -485,7 +484,7 @@
               <button id="btnVerifyOpt" class="btn-soft sm-btn">🧪 Kiểm tra lại</button>
             </div>
             <div id="optVerifyBox" class="bars-wrap">
-              <div class="muted">Chọn ải để xem…</div>
+              <div class="muted">—</div>
             </div>
             <span class="muted" id="lblVerifyState" style="display:block;margin-top:6px;font-size:11.5px"></span>
           </div>
@@ -570,9 +569,9 @@
             <div class="card-head-row">
               <div>
                 <div class="eyebrow">⏳ ĐẾM NGƯỢC SỰ KIỆN &amp; KIM CƯƠNG</div>
-                <h2 class="sec-title">Lịch Sự Kiện &amp; Kế Hoạch Tích KC</h2>
+                <h2 class="sec-title">⏳ Sự Kiện &amp; KC</h2>
               </div>
-              <div class="reset-chip">🌅 Reset Server VN (05:00): <strong id="cdServerResetBig">--:--:--</strong></div>
+              <div class="reset-chip">Reset: <strong id="cdServerResetBig">--:--:--</strong></div>
             </div>
 
             <div class="diary-grid">
@@ -592,7 +591,7 @@
               </div>
 
               <div class="custom-box">
-                <label>🎯 Thêm sự kiện đếm ngược mới</label>
+                <label>🎯 Thêm sự kiện</label>
                 <input id="txtEventName" type="text" class="clean-input" placeholder="Tên sự kiện..." style="margin-bottom:8px" />
                 <div class="custom-row" style="margin-bottom:8px">
                   <input id="txtEventEnd" type="datetime-local" class="clean-input" />
@@ -630,7 +629,7 @@
               <div id="dailyChecklist" class="daily-list"></div>
             </div>
             <div class="clean-card">
-              <h3 class="sub-title">⭐ Bộ Đồ Đã Lưu Trong Sổ</h3>
+              <h3 class="sub-title">⭐ Bộ Đã Lưu</h3>
               <div id="savedOutfitsList" class="saved-list"></div>
             </div>
           </div>
@@ -864,7 +863,7 @@
             </div>
 
             <div id="cmpResultWrap" class="cmp-result-wrap">
-              <div class="muted" style="text-align:center;padding:24px 12px">Chọn <b>Món A</b> và <b>Món B</b> để so sánh.</div>
+              <div class="muted" style="text-align:center;padding:20px 12px">Chọn 2 món.</div>
             </div>
           </div>
         </section>

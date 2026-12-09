@@ -1620,7 +1620,7 @@ function renderBrowseGallery() {
           ${cardTagsHtml}
           <div class="gw-card-foot">
             <span>${it.slotVn}</span>
-            <span class="gw-own-pill ${isOwn ? "yes" : "no"}">${isOwn ? "✓ Đã nhận" : "○ Chưa nhận"}</span>
+            <span class="gw-own-pill ${isOwn ? "yes" : "no"}">${isOwn ? "✓" : "○"}</span>
           </div>
         </div>
       </div>
@@ -3426,14 +3426,8 @@ function onScoresRendered(sim) {
   if (!wornSlots.has("dreamweaver")) missingCore.push("Hồn");
 
   const pills = [];
-  if (pbVal > 0) pills.push(`<span class="oh-pill pb">🏅 Kỷ lục: ${fmt(pbVal)}</span>`);
-  if (missingCore.length) {
-    pills.push(`<span class="oh-pill warn">⚠️ Thiếu: ${missingCore.join(", ")}</span>`);
-  } else {
-    pills.push(`<span class="oh-pill">✓ Đủ ô chính</span>`);
-  }
-  pills.push(`<span class="oh-pill">PK: ${sim.accCount}</span>`);
-  if (sim.hasPosed) pills.push(`<span class="oh-pill">🎭 Dáng ĐB</span>`);
+  if (pbVal > 0) pills.push(`<span class="oh-pill pb">🏅 ${fmt(pbVal)}</span>`);
+  if (missingCore.length) pills.push(`<span class="oh-pill warn">⚠️ Thiếu: ${missingCore.join(", ")}</span>`);
   hb.innerHTML = pills.join("");
 }
 
@@ -3799,11 +3793,11 @@ function buildWebHubUrl(src, qText, item) {
 }
 
 const WEB_HUB_SOURCES = [
-  { id: "annie_vn", title: "🇻🇳 Annie Nikki VN", sub: "Tên VN · Mô tả · Công thức chế · 2.136 Bộ · Ảnh HD" },
-  { id: "annie_cn", title: "🇨🇳 Annie Nikki CN", sub: "Bản Trung gốc · Sự kiện ra mắt · Cách nhận CN" },
-  { id: "wiki_en",  title: "🇺🇸 Love Nikki Wiki", sub: "Tên EN · Cốt truyện · Điều kiện vượt ải đặc biệt" },
-  { id: "nikkicalc", title: "📊 Nikki Calc", sub: "Đối chiếu điểm ròng phụ kiện & kỹ năng Global" },
-  { id: "bwiki_cn", title: "📖 BiliBili Wiki CN", sub: "Từ điển 奇迹暖暖 đầy đủ nhất bản gốc Trung Quốc" }
+  { id: "annie_vn", title: "🇻🇳 Annie VN", sub: "Mô tả · Cách chế · Bộ" },
+  { id: "annie_cn", title: "🇨🇳 Annie CN", sub: "Bản gốc · Sự kiện CN" },
+  { id: "wiki_en",  title: "🇺🇸 Wiki EN", sub: "Tên EN · Mẹo ải" },
+  { id: "nikkicalc", title: "📊 Nikki Calc", sub: "Đối chiếu điểm" },
+  { id: "bwiki_cn", title: "📖 BiliBili CN", sub: "Từ điển CN" }
 ];
 
 function renderWebHubCards() {

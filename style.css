@@ -2707,3 +2707,7 @@ body.dark .gw-card-pic { background: #1c131d !important; border-color: #382639; 
   color: var(--muted, #846175); cursor: pointer;
 }
 .dlt-btn.active { background: var(--accent, #e45d96); color: #fff; border-color: var(--accent, #e45d96); }
+
+
+/* ═══ ULTRA-CLEAN COPY: HIDE REDUNDANT TIP & SUBTITLE LINES ═══ */
+.stage-tip-line, .hb-sub, #lblVerifyState, #lblCmpStageHint { display: none !important; }
