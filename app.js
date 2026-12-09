@@ -1621,9 +1621,11 @@ function renderBrowseGallery() {
   const onlyDesc = !!$("chkBrowseHasDesc")?.checked;
 
   if (state.suitsMode && !state.activeSuitFilter) {
+    $("suitRadarBar")?.classList.remove("hidden");
     renderSuitsGallery(grid, qNorm);
     return;
   }
+  $("suitRadarBar")?.classList.add("hidden");
 
   const folderSet = (folderFilter && state.folders?.[folderFilter]) ? new Set(state.folders[folderFilter].map(Number)) : null;
   const suitSet = state.activeSuitFilter ? new Set(state.activeSuitFilter.ids.map(Number)) : null;
@@ -2479,9 +2481,18 @@ function initUI() {
       else if (val > 0) w[i * 2 + 1] = val;
     }
     if (w.every((x) => x === 0)) { showToast("⚠️ Hãy kéo ít nhất 1 thanh thuộc tính khác 0!"); return; }
-    state.currentStage = null;
-    state.currentWeights = w; $("lblStageTitle").textContent = "Ải Tự Nhập"; $("lblStageSub").textContent = "🎚️ Tùy chỉnh";
-    switchView("dressing"); runOptimization(); showToast("✨ Đã tính bộ đồ tự nhập!");
+    const stageTags = {};
+    const t1 = $("selCustomTag1")?.value || "", v1 = Number($("numCustomTag1")?.value || 0);
+    const t2 = $("selCustomTag2")?.value || "", v2 = Number($("numCustomTag2")?.value || 0);
+    if (t1 && v1 > 0) stageTags[t1] = v1;
+    if (t2 && v2 > 0) stageTags[t2] = v2;
+    const hasTags = Object.keys(stageTags).length > 0;
+    const nm = ($("txtCustomStageName")?.value || "").trim() || "Ải Tự Nhập";
+    state.currentStage = { id: "__custom__", volId: "custom", name: nm, category: "🎚️ Tùy chỉnh", stageTags: hasTags ? stageTags : null, weights: w };
+    state.currentWeights = w;
+    $("lblStageTitle").textContent = nm;
+    $("lblStageSub").textContent = hasTags ? "🎚️ Tùy chỉnh + Tag" : "🎚️ Tùy chỉnh";
+    switchView("dressing"); runOptimization(); showToast(`✨ Đã tính "${nm}"${hasTags ? " (kèm thưởng Tag!)" : ""}!`);
   });
 
   // Language Picker (Tiếng Việt / English / 中文)
@@ -3270,22 +3281,41 @@ function syncFoldersDropdown() {
 
 function renderSuitsGallery(grid, qNorm) {
   const suits = state.suitsList || [];
+  // Populate faction filter once
+  const facSel = $("selSuitFaction");
+  if (facSel && facSel.options.length <= 1 && suits.length) {
+    const facs = [...new Set(suits.map((s) => s[2]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
+    facs.forEach((f) => { const o = document.createElement("option"); o.value = f; o.textContent = f; facSel.appendChild(o); });
+  }
+  const facFilter = facSel?.value || "";
+  const radarMode = state.suitRadarFilter || "all";
   const matched = [];
   for (const s of suits) {
     const [id, name, faction, img, ids] = s;
+    if (facFilter && faction !== facFilter) continue;
     if (qNorm && !normalizeVi(name).includes(qNorm) && !normalizeVi(faction).includes(qNorm) && !String(id).includes(qNorm)) continue;
-    matched.push(s);
+    const ownCnt = ids.filter((x) => !state.ownedIds || state.ownedIds.has(Number(x))).length;
+    const tot = ids.length || 1;
+    const pct = Math.round((ownCnt / tot) * 100);
+    const miss = tot - ownCnt;
+    if (radarMode === "near" && !(pct >= 70 && pct < 100)) continue;
+    if (radarMode === "almost" && !(miss >= 1 && miss <= 2)) continue;
+    if (radarMode === "done" && pct < 100) continue;
+    if (radarMode === "zero" && ownCnt > 0) continue;
+    matched.push({ s, ownCnt, pct, miss });
+  }
+  if (radarMode === "near" || radarMode === "almost") {
+    matched.sort((a, b) => b.pct - a.pct || a.miss - b.miss);
   }
   const limit = state.browseLimit || 120;
   const list = matched.slice(0, limit);
   grid.innerHTML = "";
   const frag = document.createDocumentFragment();
-  list.forEach(([id, name, faction, img, ids]) => {
-    const ownCnt = ids.filter((x) => !state.ownedIds || state.ownedIds.has(Number(x))).length;
-    const pct = ids.length ? Math.round((ownCnt / ids.length) * 100) : 0;
+  list.forEach(({ s: [id, name, faction, img, ids], ownCnt, pct }) => {
     const card = document.createElement("div");
     card.className = "suit-card";
     card.innerHTML = `
+      <button type="button" class="suit-craft-btn" title="Thêm các món còn thiếu của bộ này vào Sổ Chế Tạo">🪡</button>
       <img src="${esc(img)}" loading="lazy" alt="" onerror="this.style.visibility='hidden'" />
       <div class="suit-card-info">
         <div class="suit-card-name">${esc(name)}</div>
@@ -3293,12 +3323,22 @@ function renderSuitsGallery(grid, qNorm) {
         <div class="gws-bar"><div class="gws-fill" style="width:${pct}%"></div></div>
       </div>
     `;
+    card.querySelector(".suit-craft-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const missingIds = ids.map(Number).filter((x) => !state.ownedIds || !state.ownedIds.has(x));
+      const toAdd = missingIds.length ? missingIds : ids.map(Number);
+      addIdsToCraftQueue(toAdd, `bộ "${name}"`);
+    });
     card.addEventListener("click", () => {
       state.activeSuitFilter = { id, name, ids };
       renderBrowseGallery();
     });
     frag.appendChild(card);
   });
+  if (!list.length) {
+    grid.innerHTML = `<div class="muted" style="grid-column:1/-1;text-align:center;padding:24px">Không có bộ trang phục nào khớp bộ lọc hiện tại.</div>`;
+    return;
+  }
   if (matched.length > list.length) {
     const more = document.createElement("div");
     more.className = "gw-load-more";
@@ -4551,6 +4591,319 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } else if (e.key === "Escape") {
       $("baseSkillDiffModal")?.classList.add("hidden");
+    }
+  });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v28 WAVE 2: CRAFT SHOPPING LIST · SUIT RADAR · CUSTOM EVENT TAGS · GLOBAL HUNTER
+   ══════════════════════════════════════════════════════════════════════════ */
+const LS_CRAFT_QUEUE = "nstt_craft_queue_v1";
+const LS_CRAFT_DONE = "nstt_craft_done_v1";
+const LS_CUSTOM_STAGES = "nstt_custom_stages_v1";
+
+state.craftQueue = loadJsonLS(LS_CRAFT_QUEUE, []);
+state.craftDone = new Set((loadJsonLS(LS_CRAFT_DONE, []) || []).map(Number));
+state.savedCustomStages = loadJsonLS(LS_CUSTOM_STAGES, []);
+state.suitRadarFilter = "all";
+state.globalHunterMode = "all";
+
+function updateCraftBadge() {
+  if ($("cntCraftQueue")) $("cntCraftQueue").textContent = String(state.craftQueue.length);
+}
+
+function addIdsToCraftQueue(ids, label = "") {
+  const cur = new Set(state.craftQueue.map(Number));
+  let added = 0;
+  for (const id of ids) {
+    const n = Number(id);
+    if (n > 0 && !cur.has(n)) { cur.add(n); state.craftQueue.push(n); added++; }
+  }
+  saveJsonLS(LS_CRAFT_QUEUE, state.craftQueue);
+  updateCraftBadge();
+  showToast(added > 0 ? `🪡 Đã thêm ${added} món ${label} vào Sổ Chế Tạo!` : `Món ${label} đã có sẵn trong Sổ Chế Tạo!`);
+}
+
+async function renderCraftPlanner() {
+  const body = $("craftPlannerBody");
+  if (!body) return;
+  if (!state.craftQueue.length) {
+    body.innerHTML = `<div class="muted" style="text-align:center;padding:28px">Chưa có món nào trong Sổ Chế Tạo.<br>Mở <b>Tủ Đồ</b> → bấm nút <b>🪡</b> trên món đồ hoặc góc phải thẻ <b>👑 Bộ đồ</b> để gom toàn bộ nguyên liệu cần farm!</div>`;
+    return;
+  }
+  body.innerHTML = `<div class="muted" style="text-align:center;padding:20px">⏳ Đang tải công thức chế tạo / tiến hóa / nhuộm từ 32 gói dữ liệu...</div>`;
+  const details = await Promise.all(state.craftQueue.map((id) => loadItemDetailShard(id)));
+  const agg = new Map(); // matId -> { id, name, qty, type, sources: Set }
+  const noRecipe = [];
+
+  state.craftQueue.forEach((tid, idx) => {
+    const d = details[idx];
+    const tItem = state.itemsById?.get(Number(tid));
+    const tName = tItem?.name || `#${tid}`;
+    let found = false;
+    const pushMats = (arr, kind) => {
+      if (!Array.isArray(arr) || !arr.length) return;
+      found = true;
+      for (const m of arr) {
+        const mid = Number(m[0]), qty = Number(m[1] || 1), mName = m[2] || state.itemsById?.get(mid)?.name || `#${mid}`;
+        const prev = agg.get(mid);
+        if (prev) { prev.qty += qty; prev.forItems.add(tName); }
+        else agg.set(mid, { id: mid, name: mName, qty, kind, forItems: new Set([tName]) });
+      }
+    };
+    if (d) { pushMats(d.rc, "Chế"); pushMats(d.up, "Tiến hóa"); pushMats(d.cu, "Nhuộm"); }
+    if (!found) noRecipe.push({ id: tid, name: tName, ob: d?.ob || [] });
+  });
+
+  // Load drop info for aggregated materials
+  const matIds = [...agg.keys()];
+  const matDetails = await Promise.all(matIds.map((id) => loadItemDetailShard(id)));
+  matIds.forEach((mid, i) => {
+    const md = matDetails[i];
+    const rec = agg.get(mid);
+    rec.ob = md?.ob || [];
+    rec.dr = md?.dr || [];
+    rec.owned = !!(state.ownedIds && state.ownedIds.has(mid));
+  });
+
+  const matsSorted = [...agg.values()].sort((a, b) => {
+    const da = state.craftDone.has(a.id) ? 1 : 0, db = state.craftDone.has(b.id) ? 1 : 0;
+    if (da !== db) return da - db;
+    return b.qty - a.qty;
+  });
+  const doneCnt = matsSorted.filter((m) => state.craftDone.has(m.id)).length;
+  const pct = matsSorted.length ? Math.round((doneCnt / matsSorted.length) * 100) : 0;
+
+  body.innerHTML = `
+    <div class="idm-lbl">🎯 Mục tiêu chế tạo (${state.craftQueue.length} món)</div>
+    <div class="craft-targets-row">
+      ${state.craftQueue.map((id) => {
+        const it = state.itemsById?.get(Number(id));
+        return `<span class="craft-target-pill">
+          <img src="${iconUrl(id)}" onerror="__nsttImgErr(this,${id},0)" />
+          <span>${esc(it?.name || "#" + id)}</span>
+          <button type="button" data-rmcraft="${id}" title="Bỏ món này">✕</button>
+        </span>`;
+      }).join("")}
+    </div>
+    ${matsSorted.length ? `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div class="idm-lbl" style="margin:0">📦 Nguyên liệu gộp (${doneCnt}/${matsSorted.length} đã đánh dấu · ${pct}%)</div>
+        <button type="button" class="btn-soft sm-btn" id="btnCopyCraftList">📋 Copy danh sách</button>
+      </div>
+      <div>
+        ${matsSorted.map((m) => {
+          const isDone = state.craftDone.has(m.id);
+          const srcTxt = m.ob.length ? m.ob.slice(0, 2).join(" · ") : (m.dr.length ? "Rơi ải: " + m.dr.join(", ") : "Tra nguồn trong Tủ Đồ");
+          return `<div class="craft-mat-row${isDone ? " done" : ""}">
+            <input type="checkbox" data-donecraft="${m.id}" ${isDone ? "checked" : ""} />
+            <img src="${iconUrl(m.id)}" onerror="__nsttImgErr(this,${m.id},0)" />
+            <div class="craft-mat-info">
+              <div class="craft-mat-name">${esc(m.name)} <span class="muted" style="font-weight:500">#${m.id}</span>${m.owned ? ' <span style="color:var(--emerald);font-size:11px">✓ Có trong tủ</span>' : ""}</div>
+              <div class="craft-mat-sub">${esc(srcTxt)} · Dùng cho: ${esc([...m.forItems].slice(0, 3).join(", "))}</div>
+            </div>
+            <span class="craft-qty-badge">×${m.qty}</span>
+          </div>`;
+        }).join("")}
+      </div>
+    ` : ""}
+    ${noRecipe.length ? `
+      <div class="idm-lbl" style="margin-top:12px">ℹ️ Món không cần chế tạo (nhận trực tiếp / sự kiện: ${noRecipe.length})</div>
+      <div class="muted" style="font-size:12px;line-height:1.6">
+        ${noRecipe.map((x) => `• <b>${esc(x.name)}</b>: ${esc(x.ob.join(", ") || "Sự kiện / Cửa hàng")}`).join("<br>")}
+      </div>
+    ` : ""}
+  `;
+
+  body.querySelectorAll("button[data-rmcraft]").forEach((b) => b.addEventListener("click", () => {
+    const rid = Number(b.dataset.rmcraft);
+    state.craftQueue = state.craftQueue.filter((x) => Number(x) !== rid);
+    saveJsonLS(LS_CRAFT_QUEUE, state.craftQueue);
+    updateCraftBadge();
+    renderCraftPlanner();
+  }));
+  body.querySelectorAll("input[data-donecraft]").forEach((chk) => chk.addEventListener("change", () => {
+    const mid = Number(chk.dataset.donecraft);
+    if (chk.checked) state.craftDone.add(mid); else state.craftDone.delete(mid);
+    saveJsonLS(LS_CRAFT_DONE, [...state.craftDone]);
+    renderCraftPlanner();
+  }));
+  $("btnCopyCraftList")?.addEventListener("click", () => {
+    const lines = matsSorted.map((m) => `${state.craftDone.has(m.id) ? "[x]" : "[ ]"} ${m.name} ×${m.qty} (${m.ob[0] || ""})`);
+    copyText(lines.join("\n"), "danh sách nguyên liệu");
+  });
+}
+
+/* ── Global Top-Scoring Hunter ── */
+function renderGlobalHunter() {
+  const box = $("ghList");
+  if (!box || !state.topScoring) return;
+  const mode = state.globalHunterMode || "all";
+  const onlyMissing = !!$("chkGhOnlyMissing")?.checked && !!state.ownedIds;
+  const rows = [];
+  for (const [idStr, ts] of Object.entries(state.topScoring)) {
+    const id = Number(idStr);
+    if (onlyMissing && state.ownedIds.has(id)) continue;
+    const it = state.itemsById?.get(id);
+    if (!it) continue;
+    const [tot, t1, a, c, g, s, ex] = ts;
+    let score = 0;
+    if (mode === "all") score = t1 * 3 + tot;
+    else if (mode === "arena") score = a * 10 + t1;
+    else if (mode === "coop") score = c * 10 + t1;
+    else if (mode === "assoc") score = g * 5 + t1;
+    else if (mode === "story") score = s * 3 + t1;
+    if (mode !== "all" && ((mode === "arena" && !a) || (mode === "coop" && !c) || (mode === "assoc" && !g) || (mode === "story" && !s))) continue;
+    rows.push({ it, tot, t1, a, c, g, s, ex, score });
+  }
+  rows.sort((x, y) => y.score - x.score || y.t1 - x.t1 || y.tot - x.tot);
+  const top = rows.slice(0, 40);
+  if (!top.length) {
+    box.innerHTML = `<div class="muted" style="text-align:center;padding:24px">${onlyMissing ? "🎉 Tuyệt đỉnh! Bạn đã sở hữu toàn bộ món Top ở mục này!" : "Chưa có dữ liệu Top-Scoring."}</div>`;
+    return;
+  }
+  box.innerHTML = top.map((r, i) => `
+    <div class="gh-row">
+      <div class="gh-rank">#${i + 1}</div>
+      <img src="${iconUrl(r.it.id)}" onerror="__nsttImgErr(this,${r.it.id},0)" data-ghview="${r.it.id}" title="Xem chi tiết món" />
+      <div class="gh-main">
+        <div class="gh-name">${esc(r.it.name)} <span class="muted" style="font-weight:500">${esc(r.it.slotVn)} · #${r.it.id}</span></div>
+        <div class="gh-pills">
+          <span class="ts-pill gold">🥇 Top #1: ${r.t1}</span>
+          <span class="ts-pill">Top 3: ${r.tot}</span>
+          ${r.a ? `<span class="ts-pill">KTĐ: ${r.a}</span>` : ""}
+          ${r.c ? `<span class="ts-pill">ĐH: ${r.c}</span>` : ""}
+          ${r.g ? `<span class="ts-pill">Hội: ${r.g}</span>` : ""}
+          ${r.s ? `<span class="ts-pill">Truyện: ${r.s}</span>` : ""}
+        </div>
+        ${r.ex?.length ? `<div class="gh-sub">VD: ${esc(r.ex.join(" · "))}</div>` : ""}
+      </div>
+      <button type="button" class="btn-soft sm-btn" data-ghcraft="${r.it.id}" title="Thêm vào Sổ Chế Tạo">🪡</button>
+      <button type="button" class="btn-soft sm-btn" data-ghview="${r.it.id}" title="Xem nguồn nhận & công thức">ℹ️</button>
+    </div>
+  `).join("");
+
+  box.querySelectorAll("[data-ghview]").forEach((el) => el.addEventListener("click", () => {
+    const it = state.itemsById?.get(Number(el.dataset.ghview));
+    if (it) { $("globalHunterModal")?.classList.add("hidden"); openItemDetailModal(it); }
+  }));
+  box.querySelectorAll("[data-ghcraft]").forEach((el) => el.addEventListener("click", () => {
+    const it = state.itemsById?.get(Number(el.dataset.ghcraft));
+    if (it) addIdsToCraftQueue([it.id], it.name);
+  }));
+}
+
+/* ── Custom Stage Tag Selectors + Saved Custom Event Stages ── */
+function populateCustomTagSelects() {
+  if (!Engine?.STAGE_TAG_MAP) return;
+  const entries = Object.entries(Engine.STAGE_TAG_MAP).sort((a, b) => a[1].vn.localeCompare(b[1].vn, "vi"));
+  ["selCustomTag1", "selCustomTag2"].forEach((sid, idx) => {
+    const sel = $(sid);
+    if (!sel || sel.options.length > 1) return;
+    sel.innerHTML = `<option value="">— Tag ${idx + 1} (không có) —</option>` +
+      entries.map(([tid, obj]) => `<option value="${tid}">${esc(obj.vn)}</option>`).join("");
+  });
+}
+
+function renderSavedCustomStages() {
+  const wrap = $("savedCustomStagesWrap");
+  if (!wrap) return;
+  if (!state.savedCustomStages.length) { wrap.innerHTML = ""; return; }
+  wrap.innerHTML = state.savedCustomStages.map((cs, i) => `
+    <span class="saved-custom-chip" data-csidx="${i}" title="Bấm để nạp ải này">
+      <span>🎪 ${esc(cs.name)}</span>
+      <button type="button" data-rmcs="${i}" title="Xóa">✕</button>
+    </span>
+  `).join("");
+  wrap.querySelectorAll(".saved-custom-chip").forEach((el) => el.addEventListener("click", (e) => {
+    if (e.target.dataset.rmcs !== undefined) {
+      e.stopPropagation();
+      state.savedCustomStages.splice(Number(e.target.dataset.rmcs), 1);
+      saveJsonLS(LS_CUSTOM_STAGES, state.savedCustomStages);
+      renderSavedCustomStages();
+      return;
+    }
+    const cs = state.savedCustomStages[Number(el.dataset.csidx)];
+    if (!cs) return;
+    (cs.sliders || []).forEach((v, i) => {
+      if ($(`cwSlide${i}`)) $(`cwSlide${i}`).value = String(v);
+      if ($(`cwNum${i}`)) $(`cwNum${i}`).value = String(v);
+    });
+    if ($("txtCustomStageName")) $("txtCustomStageName").value = cs.name || "";
+    if ($("selCustomTag1")) $("selCustomTag1").value = cs.t1 || "";
+    if ($("numCustomTag1")) $("numCustomTag1").value = String(cs.v1 || 10000);
+    if ($("selCustomTag2")) $("selCustomTag2").value = cs.t2 || "";
+    if ($("numCustomTag2")) $("numCustomTag2").value = String(cs.v2 || 10000);
+    $("btnCalcCustom")?.click();
+  }));
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  updateCraftBadge();
+  populateCustomTagSelects();
+  renderSavedCustomStages();
+
+  $("btnOpenCraftPlanner")?.addEventListener("click", () => {
+    $("craftPlannerModal")?.classList.remove("hidden");
+    renderCraftPlanner();
+  });
+  $("btnCloseCraftPlanner")?.addEventListener("click", () => $("craftPlannerModal")?.classList.add("hidden"));
+  $("craftPlannerModal")?.addEventListener("click", (e) => { if (e.target === $("craftPlannerModal")) $("craftPlannerModal").classList.add("hidden"); });
+  $("btnClearCraftQueue")?.addEventListener("click", () => {
+    state.craftQueue = []; state.craftDone.clear();
+    saveJsonLS(LS_CRAFT_QUEUE, []); saveJsonLS(LS_CRAFT_DONE, []);
+    updateCraftBadge(); renderCraftPlanner();
+    showToast("🗑️ Đã xóa Sổ Chế Tạo!");
+  });
+  $("btnGwdAddCraft")?.addEventListener("click", () => {
+    if (activeDetailItem) addIdsToCraftQueue([activeDetailItem.id], activeDetailItem.name);
+  });
+
+  $("btnOpenGlobalHunter")?.addEventListener("click", () => {
+    $("globalHunterModal")?.classList.remove("hidden");
+    renderGlobalHunter();
+  });
+  $("btnCloseGlobalHunter")?.addEventListener("click", () => $("globalHunterModal")?.classList.add("hidden"));
+  $("globalHunterModal")?.addEventListener("click", (e) => { if (e.target === $("globalHunterModal")) $("globalHunterModal").classList.add("hidden"); });
+  $("ghFilterRow")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-gh]");
+    if (!b) return;
+    state.globalHunterMode = b.dataset.gh;
+    document.querySelectorAll("#ghFilterRow button[data-gh]").forEach((x) => x.classList.toggle("active", x === b));
+    renderGlobalHunter();
+  });
+  $("chkGhOnlyMissing")?.addEventListener("change", renderGlobalHunter);
+
+  $("suitRadarBar")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-sf]");
+    if (!b) return;
+    state.suitRadarFilter = b.dataset.sf;
+    document.querySelectorAll("#suitRadarBar button[data-sf]").forEach((x) => x.classList.toggle("active", x === b));
+    renderBrowseGallery();
+  });
+  $("selSuitFaction")?.addEventListener("change", renderBrowseGallery);
+
+  $("btnSaveCustomStage")?.addEventListener("click", () => {
+    const sliders = Array.from({ length: 5 }, (_, i) => Number($(`cwNum${i}`)?.value || 0));
+    if (sliders.every((x) => x === 0)) { showToast("⚠️ Kéo ít nhất 1 thanh thuộc tính trước khi lưu!"); return; }
+    const name = ($("txtCustomStageName")?.value || "").trim() || `Ải SK #${state.savedCustomStages.length + 1}`;
+    const rec = {
+      name, sliders,
+      t1: $("selCustomTag1")?.value || "", v1: Number($("numCustomTag1")?.value || 10000),
+      t2: $("selCustomTag2")?.value || "", v2: Number($("numCustomTag2")?.value || 10000)
+    };
+    state.savedCustomStages.unshift(rec);
+    if (state.savedCustomStages.length > 20) state.savedCustomStages.length = 20;
+    saveJsonLS(LS_CUSTOM_STAGES, state.savedCustomStages);
+    renderSavedCustomStages();
+    showToast(`💾 Đã lưu ải sự kiện "${name}"!`);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      $("craftPlannerModal")?.classList.add("hidden");
+      $("globalHunterModal")?.classList.add("hidden");
     }
   });
 });

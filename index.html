@@ -546,9 +546,25 @@
                 <input id="cwNum4" type="number" min="-100" max="100" value="-10" class="clean-input nc-num" />
               </div>
             </div>
-            <div style="margin-top:16px">
-              <button id="btnCalcCustom" class="btn-primary">✨ Tính điểm</button>
+            <div class="nc-tags-box" style="margin-top:14px">
+              <div class="idm-lbl" style="margin-bottom:6px">🏷️ Thưởng Tag ải (tùy chọn — dùng cho ải Sự Kiện / Cốt Truyện)</div>
+              <div class="custom-tag-grid">
+                <div class="custom-tag-row">
+                  <select id="selCustomTag1" class="clean-select sm"><option value="">— Tag 1 (không có) —</option></select>
+                  <input id="numCustomTag1" type="number" min="0" max="60000" step="500" value="10000" class="clean-input sm" style="width:95px" title="Điểm thưởng Tag 1 (VD: 10000)" />
+                </div>
+                <div class="custom-tag-row">
+                  <select id="selCustomTag2" class="clean-select sm"><option value="">— Tag 2 (không có) —</option></select>
+                  <input id="numCustomTag2" type="number" min="0" max="60000" step="500" value="10000" class="clean-input sm" style="width:95px" title="Điểm thưởng Tag 2 (VD: 10000)" />
+                </div>
+              </div>
             </div>
+            <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <input id="txtCustomStageName" class="clean-input sm" style="flex:1;min-width:170px;max-width:260px" placeholder="Tên ải sự kiện (tùy chọn)..." />
+              <button id="btnCalcCustom" class="btn-primary">✨ Tính điểm</button>
+              <button id="btnSaveCustomStage" type="button" class="btn-soft">💾 Lưu ải SK</button>
+            </div>
+            <div id="savedCustomStagesWrap" class="saved-custom-wrap"></div>
           </div>
         </section>
 
@@ -683,6 +699,8 @@
                   <label class="gw-chk"><input type="checkbox" id="chkShowOwned" checked /><span>Đã có</span></label>
                 </div>
                 <button id="btnToggleSuitsMode" class="btn-soft sm-btn" type="button" title="Xem theo Bộ Trang Phục">👑 Bộ đồ</button>
+                <button id="btnOpenCraftPlanner" class="btn-soft sm-btn" type="button" title="Sổ Chế Tạo — gộp nguyên liệu cần farm">🪡 Chế (<span id="cntCraftQueue">0</span>)</button>
+                <button id="btnOpenGlobalHunter" class="btn-soft sm-btn" type="button" title="Top món chưa có đáng săn nhất toàn server">🏹 Săn Top</button>
                 <button id="btnToggleGwFilters" class="btn-soft sm-btn" type="button" title="Mở bộ lọc nâng cao">⚙️ Bộ lọc ▾</button>
                 <button id="btnExportWardrobe" class="btn-soft sm-btn" title="Xuất tủ đồ JSON">💾</button>
               </div>
@@ -732,6 +750,14 @@
                 </div>
               </div>
               <div id="gwStatsPanel" class="gw-stats-panel hidden"></div>
+              <div id="suitRadarBar" class="suit-radar-bar hidden">
+                <button type="button" class="st-tool-btn active" data-sf="all">Tất cả</button>
+                <button type="button" class="st-tool-btn" data-sf="near">🔥 Gần xong (≥70%)</button>
+                <button type="button" class="st-tool-btn" data-sf="almost">🎯 Thiếu 1–2 món</button>
+                <button type="button" class="st-tool-btn" data-sf="done">✅ Đã xong</button>
+                <button type="button" class="st-tool-btn" data-sf="zero">○ Chưa có</button>
+                <select id="selSuitFaction" class="clean-select sm" style="max-width:160px;margin-left:auto"><option value="">🌐 Tất cả quốc gia</option></select>
+              </div>
               <select id="selBrowseCat" class="hidden"><option value="hair" selected>hair</option></select>
               <input type="checkbox" id="chkBrowseOwned" class="hidden" />
             </div>
@@ -848,6 +874,7 @@
                     <button id="btnGwdToggleOwn" class="btn-soft full">✓ Đã nhận</button>
                     <div style="display:flex;gap:6px">
                       <button id="btnGwdEquip" class="btn-primary" style="flex:1">👗 Mặc</button>
+                      <button id="btnGwdAddCraft" class="btn-soft" title="Thêm vào Sổ Chế Tạo">🪡</button>
                       <button id="btnGwdFav" class="btn-soft" title="Yêu thích">☆</button>
                       <button id="btnGwdBan" class="btn-soft" title="Cấm món này khi tối ưu">🚫</button>
                       <button id="btnGwdCompare" class="btn-soft" title="So sánh">⚖️</button>
@@ -990,6 +1017,41 @@
         <button class="btn-icon-sm" id="btnCloseUpgradeRadar" title="Đóng">✕</button>
       </div>
       <div class="modal-body" id="upgradeRadarList" style="max-height:68vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL SỔ CHẾ TẠO & GỘP NGUYÊN LIỆU ═══ -->
+  <div id="craftPlannerModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:720px;width:95vw">
+      <div class="modal-head">
+        <h3>🪡 Sổ Chế Tạo &amp; Gộp Nguyên Liệu</h3>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="btn-soft sm-btn" id="btnClearCraftQueue" type="button">🗑️ Xóa hết</button>
+          <button class="btn-icon-sm" id="btnCloseCraftPlanner" title="Đóng">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="craftPlannerBody" style="max-height:74vh;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL SĂN ĐỒ TOP TOÀN SERVER (GLOBAL HUNTER) ═══ -->
+  <div id="globalHunterModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:740px;width:95vw">
+      <div class="modal-head">
+        <h3>🏹 Săn Đồ Top-Scoring Toàn Server</h3>
+        <button class="btn-icon-sm" id="btnCloseGlobalHunter" title="Đóng">✕</button>
+      </div>
+      <div class="modal-body" style="max-height:74vh;overflow-y:auto">
+        <div class="gh-filter-row" id="ghFilterRow">
+          <button type="button" class="st-tool-btn active" data-gh="all">🌐 Tổng hợp</button>
+          <button type="button" class="st-tool-btn" data-gh="arena">🏆 KTĐ (17)</button>
+          <button type="button" class="st-tool-btn" data-gh="coop">⚔️ Đấu Hội</button>
+          <button type="button" class="st-tool-btn" data-gh="assoc">🏛️ Hội</button>
+          <button type="button" class="st-tool-btn" data-gh="story">📖 Truyện</button>
+          <label class="gw-pill-chk" style="margin-left:auto"><input type="checkbox" id="chkGhOnlyMissing" checked /><span>Chỉ món chưa có</span></label>
+        </div>
+        <div id="ghList" class="gh-list"></div>
+      </div>
     </div>
   </div>
 
@@ -1247,7 +1309,7 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="engine.js?v=27"></script>
-  <script src="app.js?v=27"></script>
+  <script src="engine.js?v=28"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>
