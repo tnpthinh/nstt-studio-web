@@ -235,11 +235,14 @@
     return { slot: s.replace(/^accessory_/, "") || "hair_ornament", grp: "ĐẶC BIỆT & CẢNH", vn: "Trang Sức", w: 0.20 };
   }
 
-  /* ── PHẠT PHỤ KIỆN CHUẨN GAME NSTT / NIKKICALC ──
+  /* ── PHẠT PHỤ KIỆN CHUẨN APK GAME NSTT / NIKKICALC (bảng phi tuyến 17 mức thật) ──
      • ≤ 3 phụ kiện: 100% (1.00)
-     • 4 → 16 phụ kiện: giảm tuyến tính về sàn 40% (0.40)
-     • ≥ 16 phụ kiện: giữ nguyên sàn 40% (0.40) → mặc đủ 22–23 phụ kiện (tổng ~30–31 món) luôn cho điểm cao nhất! */
-  function accPenaltyMult(n) { return n <= 3 ? 1.0 : (n >= 16 ? 0.4 : Math.max(0.4, 1.0 - (n - 3) * (0.6 / 13.0))); }
+     • 4 → 16 phụ kiện: bảng chuẩn APK ACCRATIO (0.95 → 0.40)
+     • ≥ 16 phụ kiện: giữ nguyên sàn 40% (0.40)
+     • QUAN TRỌNG (đối chiếu model.js & nikkicalc.com): phạt phụ kiện CHỈ nhân vào điểm thuộc tính,
+       KHÔNG phạt điểm thưởng Tag ải của phụ kiện! */
+  const ACC_RATIO = [1, 1, 1, 1, 0.95, 0.90, 0.825, 0.75, 0.70, 0.65, 0.60, 0.55, 0.51, 0.47, 0.45, 0.425, 0.40];
+  function accPenaltyMult(n) { return n < ACC_RATIO.length ? ACC_RATIO[n] : 0.40; }
 
   function buildItem(row) {
     const meta = getSlotMeta(row[2], row[3]);
@@ -408,17 +411,20 @@
     const accMult = accPenaltyMult(accCount);
     const guildMul = 1 + Number(o.guildPct || 0) / 100;
 
-    /* QUAN TRỌNG: scoreItem() KHÔNG nhân phạt phụ kiện (giống app.js dùng s.score).
-       Hệ số phạt chỉ được nhân MỘT LẦN vào tổng của nhóm phụ kiện bên dưới.
-       (Bản trước nhân 2 lần → mọi con số đều sai.) */
-    const perCore = []; const perAcc = [];
+    /* QUAN TRỌNG: theo chuẩn APK game thật (model.js & nikkicalc.com),
+       phạt phụ kiện CHỈ áp lên điểm thuộc tính của phụ kiện, KHÔNG phạt thưởng Tag ải! */
+    let coreSum = 0, accAttrSum = 0, accTagSum = 0;
+    const stTags = o.stageTags || null;
     for (const s of active) {
-      const sc = scoreItem(s, w10, 1, o.stageTags || null, o.officialScores || null, o.blacklist || null);
-      (s.isCore ? perCore : perAcc).push(sc);
+      const sc = scoreItem(s, w10, 1, stTags, o.officialScores || null, o.blacklist || null);
+      if (s.isCore) coreSum += sc;
+      else {
+        const tb = stTags ? Math.min(sc, getStageTagBonus(s, stTags)) : 0;
+        accAttrSum += (sc - tb);
+        accTagSum += tb;
+      }
     }
-    const coreSum = perCore.reduce((a, b) => a + b, 0);
-    const accSum = perAcc.reduce((a, b) => a + b, 0);
-    const baseScore = Math.round((coreSum + accSum * accMult) * guildMul);
+    const baseScore = Math.round((coreSum + accAttrSum * accMult + accTagSum) * guildMul);
 
     /* R_i: đóng góp thô từng thuộc tính — dùng để chia bậc thang & tìm thuộc tính #1/#2 */
     const R = new Array(10).fill(0);
@@ -601,7 +607,8 @@
           if (o.officialScores) basePts = capBelowOfficialFloor(basePts, it.slot, o.officialScores, index);
           dot = basePts / VN_SCORE_SCALE;
         }
-        if (dot > 0) arr.push({ item: it, dot, gr, posed: isPosed(it.id) });
+        const tagDot = (!it.isCore && o.stageTags) ? Math.min(dot, getStageTagBonus(it, o.stageTags) / VN_SCORE_SCALE) : 0;
+        if (dot > 0) arr.push({ item: it, dot, tagDot, gr, posed: isPosed(it.id) });
       }
       if (arr.length) prep.set(slot, arr);
     }
@@ -633,11 +640,12 @@
             if (holdMode === "both" && (slot === HOLD_L || slot === HOLD_R)) continue;
             if (!useSkin && slot === SKIN) continue;
             let bi = null, bv = -Infinity;
+            const isCoreSlot = CORE_SLOTS.has(slot);
             for (const e of arr) {
               if (useSkin && e.posed) continue; /* Mặc Da (useSkin=true) thì KHÔNG được chọn Dáng đặc biệt! */
-              let v = e.dot;
-              if (fw1) v += fw1 * e.gr[k1];
-              if (fw2) v += fw2 * e.gr[k2];
+              let v = isCoreSlot ? e.dot : ((e.dot - e.tagDot) * 0.40 + e.tagDot);
+              if (fw1) v += (isCoreSlot ? fw1 : fw1 * 0.40) * e.gr[k1];
+              if (fw2) v += (isCoreSlot ? fw2 : fw2 * 0.40) * e.gr[k2];
               if (v > bv) { bv = v; bi = e; }
             }
             if (!bi) continue;

@@ -253,8 +253,9 @@ function getSlotMeta(sub, tp) {
   return { slot: s.replace(/^accessory_/, "") || "hair_ornament", cat: "accessory", grp: "ĐẶC BIỆT & CẢNH", vn: "Trang Sức", w: 0.20 };
 }
 
-/* Phạt phụ kiện chuẩn game NSTT / NikkiCalc: ≤3 món = 100%, 4→16 giảm dần, ≥16 giữ nguyên sàn 40% (mặc đủ 30–31 món!). */
-function accPenaltyMult(n) { return n <= 3 ? 1.0 : (n >= 16 ? 0.4 : Math.max(0.4, 1.0 - (n - 3) * (0.6 / 13.0))); }
+/* Phạt phụ kiện chuẩn APK game NSTT / NikkiCalc (bảng phi tuyến 17 mức thật, sàn 40% từ 16 PK). */
+const ACC_RATIO = [1, 1, 1, 1, 0.95, 0.90, 0.825, 0.75, 0.70, 0.65, 0.60, 0.55, 0.51, 0.47, 0.45, 0.425, 0.40];
+function accPenaltyMult(n) { return n < ACC_RATIO.length ? ACC_RATIO[n] : 0.40; }
 
 function mapCategoryName(vName, srv = state.server) {
   const v = (vName || "").trim();
@@ -470,14 +471,20 @@ function computeTotals(slots, w10, noSkin = false, overrideStageTags = undefined
   const itemScore = (s) => (overrideStageTags !== undefined || overrideStage !== undefined || typeof s.score !== "number" || !Number.isFinite(s.score))
     ? (Engine?.scoreItem ? Engine.scoreItem(s, w10, 1, stTags, offScores, bl) : scoreItem(s, w10, refSt))
     : s.score;
-  let sumMain = 0, sumAccRaw = 0, accCount = 0;
+  let sumMain = 0, sumAccAttr = 0, sumAccTag = 0, accCount = 0;
   for (const s of active) {
-    if (CORE_SLOTS.has(s.slot)) sumMain += itemScore(s);
-    else { sumAccRaw += itemScore(s); accCount++; }
+    const sc = itemScore(s);
+    if (CORE_SLOTS.has(s.slot)) sumMain += sc;
+    else {
+      const tb = (stTags && Engine?.getStageTagBonus) ? Math.min(sc, Engine.getStageTagBonus(s, stTags)) : 0;
+      sumAccAttr += (sc - tb);
+      sumAccTag += tb;
+      accCount++;
+    }
   }
   const mult = accPenaltyMult(accCount);
   const guildPct = Number($("selGuildBonus").value || 0);
-  const baseScore = Math.round((sumMain + sumAccRaw * mult) * (1 + guildPct / 100));
+  const baseScore = Math.round((sumMain + sumAccAttr * mult + sumAccTag) * (1 + guildPct / 100));
 
   const breakdown = [];
   const guildMul = 1 + guildPct / 100;
@@ -2444,10 +2451,19 @@ function initUI() {
 
   $("btnOptAcc").addEventListener("click", () => {
     const core = state.outfit.filter((s) => CORE_SLOTS.has(s.slot));
-    const accs = state.outfit.filter((s) => !CORE_SLOTS.has(s.slot)).sort((a, b) => b.score - a.score);
-    const sumMain = core.reduce((s, x) => s + x.score, 0), orig = Math.round(sumMain + accs.reduce((s, x) => s + x.score, 0) * accPenaltyMult(accs.length));
-    let bestK = accs.length, bestTot = orig, run = 0;
-    for (let k = 1; k <= accs.length; k++) { run += accs[k - 1].score; const tot = Math.round(sumMain + run * accPenaltyMult(k)); if (tot > bestTot) { bestTot = tot; bestK = k; } }
+    const stTags = state.currentStage?.stageTags || null;
+    const accTagOf = (x) => (stTags && Engine?.getStageTagBonus) ? Math.min(x.score, Engine.getStageTagBonus(x, stTags)) : 0;
+    const accs = state.outfit.filter((s) => !CORE_SLOTS.has(s.slot))
+      .sort((a, b) => ((b.score - accTagOf(b)) * 0.4 + accTagOf(b)) - ((a.score - accTagOf(a)) * 0.4 + accTagOf(a)));
+    const sumMain = core.reduce((s, x) => s + x.score, 0);
+    const evalK = (k) => {
+      let aAttr = 0, aTag = 0;
+      for (let i = 0; i < k; i++) { const tb = accTagOf(accs[i]); aAttr += accs[i].score - tb; aTag += tb; }
+      return Math.round(sumMain + aAttr * accPenaltyMult(k) + aTag);
+    };
+    const orig = evalK(accs.length);
+    let bestK = accs.length, bestTot = orig;
+    for (let k = 1; k <= accs.length; k++) { const tot = evalK(k); if (tot > bestTot) { bestTot = tot; bestK = k; } }
     if (bestK < accs.length && bestTot > orig) { state.outfit = [...core, ...accs.slice(0, bestK)]; renderScores(); renderWornStrip(); renderWardrobeDrawer(); showToast(`🔥 Bỏ ${accs.length - bestK} PK yếu → +${fmt(bestTot - orig)}đ!`); }
     else showToast(`✅ Số phụ kiện (${accs.length} món) đã tối ưu nhất!`);
   });
