@@ -2399,3 +2399,41 @@ body.cols-5 .gw-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !importa
 .enemy-sim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .enemy-sim-box { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line, #e8d2dc); background: var(--panel2, #fff); font-size: 12px; }
 .enemy-sim-box b { display: block; font-size: 15px; margin-top: 2px; }
+
+
+/* ═══ PRO PACK v3: PINNED STAGES, HEALTH BAR, CUSTOM PRESETS, STAMINA & FORECAST ═══ */
+.pinned-stages-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  margin-bottom: 10px;
+}
+.pin-stage-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600;
+  background: var(--panel2, #fff); border: 1px solid var(--line, #e8d2dc); color: var(--ink, #3f2334);
+  cursor: pointer;
+}
+.pin-stage-pill:hover { border-color: var(--accent, #e45d96); color: var(--accent-deep, #c43c78); }
+.pin-stage-pill .pin-x { font-size: 10px; opacity: 0.6; padding-left: 2px; }
+.pin-stage-pill .pin-x:hover { opacity: 1; color: #dc2626; }
+.outfit-health-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  margin-top: 4px; font-size: 11px;
+}
+.oh-pill {
+  padding: 2px 7px; border-radius: 99px; font-weight: 700;
+  background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+}
+.oh-pill.warn { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.oh-pill.pb { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.custom-presets-row {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+}
+.dia-forecast-row {
+  display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px;
+  border-top: 1px dashed var(--line, #e8d2dc);
+}
+.stam-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12.5px;
+}
+.stam-row label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.stam-res { font-weight: 700; color: var(--accent-deep, #c43c78); }

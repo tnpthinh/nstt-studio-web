@@ -139,9 +139,11 @@
             </select>
             <select id="selChapter" class="game-select" style="max-width:210px"></select>
             <select id="selStage" class="game-select" style="flex:1"></select>
+            <button id="btnPinStage" class="btn-soft" title="Ghim ải này">📌</button>
             <button id="btnSaveOutfitDiary" class="btn-soft" title="Lưu bộ đồ này vào Sổ">⭐ Lưu</button>
             <button id="btnCopyReport" class="btn-primary">📋 Copy</button>
           </div>
+          <div class="pinned-stages-bar hidden" id="pinnedStagesBar"></div>
 
           <!-- Bố cục 2 cột chuẩn Game NSTT: Trái = Sân Khấu Nikki | Phải = Tủ Đồ 10 Mục -->
           <div class="game-room">
@@ -217,16 +219,23 @@
                 <button class="btn-stage-skill" id="btnGoSkills">Kỹ năng ▸</button>
               </div>
               <div class="stage-tip-line" id="lblStageTipShort"></div>
+              <div class="outfit-health-bar" id="outfitHealthBar"></div>
               <div class="stage-tools-bar" id="stageToolsBar">
                 <button class="st-tool-btn" id="btnSavePreset" type="button" title="Lưu bộ đồ hiện tại">💾 Lưu bộ</button>
                 <button class="st-tool-btn" id="btnTogglePresets" type="button" title="Xem các bộ đã lưu">📂 Đã lưu (<span id="cntPresets">0</span>)</button>
                 <button class="st-tool-btn" id="btnToggleStageNote" type="button" title="Ghi chú riêng cho ải này">📝 Ghi chú</button>
+                <button class="st-tool-btn" id="btnUpgradeRadar" type="button" title="Top 10 món chưa có tăng điểm nhiều nhất">🎯 Săn đồ</button>
+                <button class="st-tool-btn" id="btnRandomOutfit" type="button" title="Phối đồ ngẫu nhiên">🎲 Ngẫu nhiên</button>
+                <button class="st-tool-btn" id="btnExportCardPng" type="button" title="Xuất thẻ ảnh PNG bộ đồ">📸 Ảnh PNG</button>
+                <button class="st-tool-btn" id="btnCopyDiscord" type="button" title="Copy bảng Markdown Discord/Zalo">📤 Discord</button>
+                <button class="st-tool-btn" id="btnToggleHistory" type="button" title="Lịch sử & Kỷ lục điểm">📜 Lịch sử</button>
                 <button class="st-tool-btn danger hidden" id="btnClearBanned" type="button" title="Gỡ cấm tất cả món">🚫 Cấm (<span id="cntBanned">0</span>) ✕</button>
               </div>
               <div class="stage-sub-drawer hidden" id="savedPresetsBox"></div>
               <div class="stage-sub-drawer hidden" id="stageNoteBox">
                 <textarea id="txtStageNote" class="clean-input stage-note-ta" rows="2" placeholder="Ghi chú ải..."></textarea>
               </div>
+              <div class="stage-sub-drawer hidden" id="stageHistoryBox"></div>
             </div>
 
             <!-- CỘT PHẢI: TỦ ĐỒ GIỐNG HỆT GAME NSTT -->
@@ -481,6 +490,15 @@
         <section class="view" id="view-custom">
           <div class="clean-card">
             <h2 class="sec-title" style="margin-bottom:12px">🎚️ Tự Nhập Trọng Số 5 Cặp</h2>
+            <div class="custom-presets-row" id="customPresetsRow">
+              <button type="button" class="st-tool-btn" data-cp="40,35,30,20,15">👑 Quý Phái</button>
+              <button type="button" class="st-tool-btn" data-cp="25,40,-20,-35,-25">☁️ Vân Đoan</button>
+              <button type="button" class="st-tool-btn" data-cp="35,-30,-40,-25,15">🎀 Lilith</button>
+              <button type="button" class="st-tool-btn" data-cp="35,25,35,40,-15">🔥 Gợi Cảm</button>
+              <button type="button" class="st-tool-btn" data-cp="-40,-35,-25,-25,-30">🏃 Năng Động</button>
+              <button type="button" class="st-tool-btn" id="btnCustomRandom">🎲 Ngẫu nhiên</button>
+              <button type="button" class="st-tool-btn" id="btnCustomFlip">⇄ Đảo ngược</button>
+            </div>
             <div class="nc-sliders-wrap">
               <div class="nc-slider-row">
                 <span class="nc-pole left">Quý Phái</span>
@@ -562,6 +580,10 @@
                   <label class="w-owned-chk"><input type="checkbox" id="chkShare15" checked /><span>Share &amp; KBC (+15 KC/ngày)</span></label>
                 </div>
                 <div class="dia-rate" id="lblDiaPerDay">+80 KC / ngày · 560 KC / tuần</div>
+                <div class="dia-forecast-row" id="diaForecastRow">
+                  <input id="txtDiaTarget" type="number" class="clean-input num" value="10000" min="0" placeholder="Mục tiêu KC" style="width:110px" />
+                  <span id="lblDiaForecast" class="muted" style="font-size:12px">—</span>
+                </div>
               </div>
 
               <div class="custom-box">
@@ -576,6 +598,19 @@
             </div>
 
             <div id="eventGoalsList" class="goals-list"></div>
+          </div>
+
+          <!-- ĐỒNG HỒ HỒI THỂ LỰC & GIỜ VÀNG -->
+          <div class="clean-card" id="staminaCalcCard" style="margin-top:14px">
+            <div class="card-head-row" style="margin-bottom:8px">
+              <h3 class="sub-title" style="margin:0">⏱️ Hồi Thể Lực &amp; Giờ Vàng</h3>
+              <span class="reset-chip" id="lblBonusStamClock">🎁 Giờ vàng: --:--</span>
+            </div>
+            <div class="stam-row">
+              <label>Hiện có <input id="txtStamCur" type="number" class="clean-input num" value="25" min="0" max="999" style="width:74px" /></label>
+              <label>Tối đa <input id="txtStamMax" type="number" class="clean-input num" value="120" min="10" max="999" style="width:74px" /></label>
+              <div class="stam-res" id="lblStamFull">Đầy sau: —</div>
+            </div>
           </div>
 
           <div class="two-col-grid">
@@ -865,6 +900,17 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL RADAR SĂN ĐỒ (TOP 10 MÓN CHƯA CÓ TĂNG ĐIỂM MẠNH NHẤT) ═══ -->
+  <div id="upgradeRadarModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:500px">
+      <div class="modal-head">
+        <h3>🎯 Top 10 món nên săn cho ải này</h3>
+        <button class="btn-icon-sm" id="btnCloseUpgradeRadar" title="Đóng">✕</button>
+      </div>
+      <div class="modal-body" id="upgradeRadarList" style="max-height:68vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
     </div>
   </div>
 

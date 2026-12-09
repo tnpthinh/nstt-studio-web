@@ -587,6 +587,7 @@ function renderGems(w10) {
 function renderScores() {
   const sim = computeTotals(state.outfit, state.currentWeights, $("chkNoSkin").checked);
   state.lastSim = sim;
+  if (typeof onScoresRendered === "function") onScoresRendered(sim);
 
   animateScore($("valBaseScore"), sim.baseScore);
   animateScore($("valMaxScore"), sim.maxScore);
@@ -3165,5 +3166,420 @@ document.addEventListener("DOMContentLoaded", () => {
     await deferredPrompt.userChoice;
     deferredPrompt = null;
     $("btnInstallPwa")?.classList.add("hidden");
+  });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PRO PACK v3: 10 TÍNH NĂNG MỚI (PIN ẢI · RADAR SĂN ĐỒ · NGẪU NHIÊN · PNG ·
+   DISCORD · LỊCH SỬ & KỶ LỤC · HEALTH BAR · MẪU ẢI · THỂ LỰC · DỰ BÁO KC)
+   ══════════════════════════════════════════════════════════════════════════ */
+const LS_PINNED_STAGES = "nstt_pinned_stages_v1";
+const LS_STAGE_HISTORY = "nstt_stage_history_v1";
+const LS_STAGE_PB = "nstt_stage_pb_v1";
+
+state.pinnedStages = loadJsonLS(LS_PINNED_STAGES, []);
+state.stageHistory = loadJsonLS(LS_STAGE_HISTORY, []);
+state.stagePB = loadJsonLS(LS_STAGE_PB, {});
+
+function renderPinnedStagesBar() {
+  const bar = $("pinnedStagesBar");
+  if (!bar) return;
+  if (!state.pinnedStages.length) {
+    bar.classList.add("hidden");
+    bar.innerHTML = "";
+    return;
+  }
+  bar.classList.remove("hidden");
+  bar.innerHTML = `<span class="muted" style="font-size:11px;font-weight:700">📌 Ghim:</span>` +
+    state.pinnedStages.map((p) => `
+      <span class="pin-stage-pill" data-pid="${esc(p.id)}">
+        <span>${esc(p.label)}</span>
+        <span class="pin-x" data-unpin="${esc(p.id)}" title="Bỏ ghim">✕</span>
+      </span>
+    `).join("");
+  bar.querySelectorAll(".pin-stage-pill").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      if (e.target.dataset.unpin) {
+        e.stopPropagation();
+        state.pinnedStages = state.pinnedStages.filter((x) => x.id !== e.target.dataset.unpin);
+        saveJsonLS(LS_PINNED_STAGES, state.pinnedStages);
+        renderPinnedStagesBar();
+        return;
+      }
+      selectStage(el.dataset.pid);
+    });
+  });
+}
+
+function renderStageHistoryBox() {
+  const box = $("stageHistoryBox");
+  if (!box) return;
+  if (!state.stageHistory.length) {
+    box.innerHTML = `<div class="muted" style="font-size:12px;text-align:center;padding:4px">Chưa có lịch sử điểm.</div>`;
+    return;
+  }
+  box.innerHTML = state.stageHistory.slice(0, 15).map((h) => `
+    <div class="preset-item">
+      <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+        <b>${esc(h.name)}</b> <small class="muted">· Base ${fmt(h.base)} · MAX ${fmt(h.max)}</small>
+      </div>
+      <button class="st-tool-btn" data-hjump="${esc(h.id)}">Mở</button>
+    </div>
+  `).join("");
+  box.querySelectorAll("[data-hjump]").forEach((b) => {
+    b.addEventListener("click", () => { selectStage(b.dataset.hjump); });
+  });
+}
+
+function onScoresRendered(sim) {
+  if (!sim) return;
+  // 1. Update Enemy Skill Sim if visible
+  if (typeof renderEnemySkillSim === "function") renderEnemySkillSim();
+
+  // 2. Record Personal Best & Stage History
+  const st = state.currentStage;
+  let pbVal = 0;
+  if (st && sim.maxScore > 0) {
+    const sid = String(st.id);
+    const prevPB = Number(state.stagePB[sid] || 0);
+    if (sim.maxScore > prevPB) {
+      state.stagePB[sid] = sim.maxScore;
+      saveJsonLS(LS_STAGE_PB, state.stagePB);
+    }
+    pbVal = state.stagePB[sid] || sim.maxScore;
+    const label = `${st.stageNum ? st.stageNum + " " : ""}${st.name}`.trim();
+    state.stageHistory = state.stageHistory.filter((x) => x.id !== sid);
+    state.stageHistory.unshift({ id: sid, name: label, base: sim.baseScore, max: sim.maxScore, ts: Date.now() });
+    if (state.stageHistory.length > 20) state.stageHistory.length = 20;
+    saveJsonLS(LS_STAGE_HISTORY, state.stageHistory);
+    if (!$("stageHistoryBox")?.classList.contains("hidden")) renderStageHistoryBox();
+  }
+
+  // 3. Render Outfit Health Micro-Bar
+  const hb = $("outfitHealthBar");
+  if (!hb) return;
+  const wornSlots = new Set(state.outfit.map((x) => x.slot));
+  const missingCore = [];
+  if (!wornSlots.has("hair")) missingCore.push("Tóc");
+  if (!wornSlots.has("dress") && (!wornSlots.has("top") || !wornSlots.has("bottom"))) missingCore.push("Đầm/Áo+Quần");
+  if (!wornSlots.has("shoes")) missingCore.push("Giày");
+  if (!wornSlots.has("makeup")) missingCore.push("Mặt");
+  if (!wornSlots.has("dreamweaver")) missingCore.push("Hồn");
+
+  const pills = [];
+  if (pbVal > 0) pills.push(`<span class="oh-pill pb">🏅 Kỷ lục: ${fmt(pbVal)}</span>`);
+  if (missingCore.length) {
+    pills.push(`<span class="oh-pill warn">⚠️ Thiếu: ${missingCore.join(", ")}</span>`);
+  } else {
+    pills.push(`<span class="oh-pill">✓ Đủ ô chính</span>`);
+  }
+  pills.push(`<span class="oh-pill">PK: ${sim.accCount}</span>`);
+  if (sim.hasPosed) pills.push(`<span class="oh-pill">🎭 Dáng ĐB</span>`);
+  hb.innerHTML = pills.join("");
+}
+
+function openUpgradeRadarModal() {
+  const modal = $("upgradeRadarModal");
+  const list = $("upgradeRadarList");
+  if (!modal || !list) return;
+  if (!state.ownedIds) {
+    list.innerHTML = `<div class="muted" style="padding:14px;text-align:center">Bạn đang ở chế độ <b>Full Top 1</b> (tất cả đồ). Hãy nạp tủ đồ (<code>clothes_date</code> / <code>.wbak</code>) để xem gợi ý món chưa có nên săn!</div>`;
+    modal.classList.remove("hidden");
+    return;
+  }
+  const w10 = state.currentWeights || [];
+  if (!w10.some((w) => w > 0)) {
+    list.innerHTML = `<div class="muted" style="padding:14px;text-align:center">Hãy chọn 1 ải trước!</div>`;
+    modal.classList.remove("hidden");
+    return;
+  }
+  // For each slot, take top-3 unowned items by raw score, then evaluate exact net delta
+  const candidates = [];
+  for (const [slot, arr] of state.itemsBySlot.entries()) {
+    const unowned = arr.filter((x) => !state.ownedIds.has(x.id) && !state.bannedIds.has(Number(x.id)));
+    if (!unowned.length) continue;
+    const topUnowned = unowned.map((it) => ({ it, sc: scoreItem(it, w10) }))
+      .sort((a, b) => b.sc - a.sc).slice(0, 2);
+    for (const { it, sc } of topUnowned) {
+      const gain = calcNetScoreDelta(it, false);
+      if (gain > 0) candidates.push({ it, sc, gain });
+    }
+  }
+  candidates.sort((a, b) => b.gain - a.gain);
+  const top10 = candidates.slice(0, 10);
+  if (!top10.length) {
+    list.innerHTML = `<div class="muted" style="padding:14px;text-align:center">🎉 Bạn đã sở hữu gần như toàn bộ đồ mạnh nhất cho ải này!</div>`;
+  } else {
+    list.innerHTML = top10.map(({ it, sc, gain }, i) => `
+      <div class="qs-row" data-rid="${it.id}">
+        <img src="${iconUrl(it.id)}" onerror="__nsttImgErr(this,${it.id},0)" alt="" />
+        <div class="qs-row-info">
+          <b>#${i + 1} ${esc(it.name)}</b>
+          <small>${esc(it.slotVn)} · #${it.id} · ${"♥".repeat(Math.min(6, it.rarity || 3))} · ${fmt(sc)}đ</small>
+        </div>
+        <div><span class="delta-pos">+${fmt(gain)}đ</span></div>
+      </div>
+    `).join("");
+    list.querySelectorAll(".qs-row").forEach((el) => {
+      el.addEventListener("click", () => {
+        const picked = state.itemsById?.get(Number(el.dataset.rid));
+        if (picked) { modal.classList.add("hidden"); openItemDetailModal(picked); }
+      });
+    });
+  }
+  modal.classList.remove("hidden");
+}
+
+function generateRandomOutfit() {
+  if (!state.itemsBySlot?.size) return;
+  const pickRand = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
+  const avail = (slot) => (state.itemsBySlot.get(slot) || []).filter((x) => (!state.ownedIds || state.ownedIds.has(x.id)) && !state.bannedIds.has(Number(x.id)));
+
+  const outfit = [];
+  const useDress = Math.random() < 0.65;
+  const coreList = useDress ? ["hair", "dress", "coat", "hosiery", "shoes", "makeup", "dreamweaver"] : ["hair", "top", "bottom", "coat", "hosiery", "shoes", "makeup", "dreamweaver"];
+  let hasPose = false;
+  for (const sl of coreList) {
+    const it = pickRand(avail(sl));
+    if (it) {
+      if (Engine?.isPosed?.(it.id)) hasPose = true;
+      outfit.push({ ...it, score: scoreItem(it, state.currentWeights), isOwned: !state.ownedIds || state.ownedIds.has(it.id) });
+    }
+  }
+  if (!hasPose) {
+    const sk = pickRand(avail("skin"));
+    if (sk) outfit.push({ ...sk, score: scoreItem(sk, state.currentWeights), isOwned: !state.ownedIds || state.ownedIds.has(sk.id) });
+  }
+  // Add 6 random accessories
+  const accSlots = [...state.itemsBySlot.keys()].filter((s) => !CORE_SLOTS.has(s) && s !== "skin" && s !== "both_holding");
+  for (let i = accSlots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [accSlots[i], accSlots[j]] = [accSlots[j], accSlots[i]]; }
+  for (const sl of accSlots.slice(0, 6)) {
+    const it = pickRand(avail(sl));
+    if (it && !(hasPose && Engine?.isPosed?.(it.id))) {
+      outfit.push({ ...it, score: scoreItem(it, state.currentWeights), isOwned: !state.ownedIds || state.ownedIds.has(it.id) });
+    }
+  }
+  state.outfit = outfit;
+  renderScores(); renderWornStrip(); renderWardrobeDrawer();
+  showToast(`🎲 Đã phối ngẫu nhiên ${outfit.length} món!`);
+}
+
+function exportOutfitCardPng() {
+  if (!state.outfit?.length || !state.lastSim) { showToast("Chưa có bộ đồ để xuất ảnh!"); return; }
+  const W = 900, H = 520;
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, "#fff5f9");
+  grad.addColorStop(1, "#fce7f1");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Header bar
+  ctx.fillStyle = "#e45d96";
+  ctx.fillRect(0, 0, W, 68);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 24px 'Be Vietnam Pro', sans-serif";
+  const stTitle = state.currentStage ? `${state.currentStage.stageNum || ""} ${state.currentStage.name}`.trim() : "Bộ Phối Đồ Tùy Chọn";
+  ctx.fillText(`NSTT Studio · ${stTitle}`, 24, 42);
+
+  // Score boxes
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(24, 88, 410, 82);
+  ctx.fillRect(466, 88, 410, 82);
+  ctx.strokeStyle = "#f0c8da"; ctx.lineWidth = 2;
+  ctx.strokeRect(24, 88, 410, 82); ctx.strokeRect(466, 88, 410, 82);
+
+  ctx.fillStyle = "#846175"; ctx.font = "600 14px sans-serif";
+  ctx.fillText("ĐIỂM GỐC (BASE)", 42, 114);
+  ctx.fillText("ĐIỂM TỐI ĐA (MAX SKILL)", 484, 114);
+  ctx.fillStyle = "#059669"; ctx.font = "bold 30px sans-serif";
+  ctx.fillText(fmt(state.lastSim.baseScore) + " đ", 42, 152);
+  ctx.fillStyle = "#c6862a";
+  ctx.fillText(fmt(state.lastSim.maxScore) + " đ", 484, 152);
+
+  // 5 attribute breakdown pills
+  const bd = state.lastSim.breakdown || [];
+  let ax = 24;
+  ctx.font = "bold 13px sans-serif";
+  for (const b of bd.slice(0, 5)) {
+    const lbl = `${b.vn} ${b.weight}%`;
+    const tw = ctx.measureText(lbl).width + 20;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(ax, 186, tw, 28);
+    ctx.strokeStyle = "#e45d96"; ctx.lineWidth = 1; ctx.strokeRect(ax, 186, tw, 28);
+    ctx.fillStyle = "#3f2334"; ctx.fillText(lbl, ax + 10, 205);
+    ax += tw + 8;
+  }
+
+  // Top 14 equipped items in 2 columns
+  ctx.fillStyle = "#3f2334"; ctx.font = "bold 15px sans-serif";
+  ctx.fillText(`Trang phục đang mặc (${state.outfit.length} món):`, 24, 242);
+  const topItems = state.outfit.slice().sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 14);
+  ctx.font = "13px sans-serif";
+  topItems.forEach((it, idx) => {
+    const col = idx < 7 ? 0 : 1;
+    const row = idx % 7;
+    const x = col === 0 ? 24 : 466;
+    const y = 268 + row * 31;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y - 18, 410, 25);
+    ctx.fillStyle = "#c43c78"; ctx.font = "bold 12px sans-serif";
+    ctx.fillText(`[${it.slotVn}]`, x + 8, y);
+    ctx.fillStyle = "#3f2334"; ctx.font = "13px sans-serif";
+    ctx.fillText(String(it.name || "").slice(0, 26), x + 105, y);
+    ctx.fillStyle = "#059669"; ctx.font = "bold 12px sans-serif";
+    ctx.fillText(fmt(it.score || 0), x + 345, y);
+  });
+
+  ctx.fillStyle = "#846175"; ctx.font = "12px sans-serif";
+  ctx.fillText("tnpthinh.github.io/nstt-studio-web", 24, H - 14);
+
+  const a = document.createElement("a");
+  a.download = `nstt-outfit-${state.currentStage?.id || "custom"}.png`;
+  a.href = cv.toDataURL("image/png");
+  a.click();
+  showToast("📸 Đã tải thẻ ảnh bộ đồ PNG!");
+}
+
+function copyDiscordMarkdown() {
+  if (!state.outfit?.length || !state.lastSim) { showToast("Chưa có bộ đồ để copy!"); return; }
+  const stTitle = state.currentStage ? `${state.currentStage.stageNum || ""} ${state.currentStage.name}`.trim() : "Tự nhập";
+  const lines = [
+    `**👗 ${stTitle}**`,
+    `> Base: **${fmt(state.lastSim.baseScore)}đ** · MAX: **${fmt(state.lastSim.maxScore)}đ** (${state.outfit.length} món)`,
+    ""
+  ];
+  for (const it of state.outfit) {
+    lines.push(`• **${it.slotVn}**: ${it.name} \`#${it.id}\` (${fmt(it.score || 0)}đ)`);
+  }
+  copyText(lines.join("\n"), "bảng Discord/Zalo");
+}
+
+function updateStaminaAndForecast() {
+  // 1. Stamina regen (1 per 5 min) + next bonus window (12:00-14:00 & 19:00-21:00)
+  const cur = Math.max(0, Number($("txtStamCur")?.value || 0));
+  const max = Math.max(1, Number($("txtStamMax")?.value || 120));
+  const stamEl = $("lblStamFull");
+  if (stamEl) {
+    if (cur >= max) {
+      stamEl.textContent = "✅ Đã đầy thể lực!";
+    } else {
+      const mins = (max - cur) * 5;
+      const h = Math.floor(mins / 60), m = mins % 60;
+      const fullTime = new Date(Date.now() + mins * 60000);
+      const hh = String(fullTime.getHours()).padStart(2, "0");
+      const mm = String(fullTime.getMinutes()).padStart(2, "0");
+      stamEl.textContent = `Đầy sau ${h}g ${m}p (lúc ${hh}:${mm})`;
+    }
+  }
+  const bonusEl = $("lblBonusStamClock");
+  if (bonusEl) {
+    const now = new Date();
+    const minNow = now.getHours() * 60 + now.getMinutes();
+    if (minNow >= 720 && minNow < 840) bonusEl.textContent = "🎁 ĐANG GIỜ VÀNG TRƯA (+30 TL)!";
+    else if (minNow >= 1140 && minNow < 1260) bonusEl.textContent = "🎁 ĐANG GIỜ VÀNG TỐI (+60 TL)!";
+    else {
+      let nextMin = minNow < 720 ? 720 : (minNow < 1140 ? 1140 : 1440 + 720);
+      const diff = nextMin - minNow;
+      const lbl = nextMin === 1140 ? "19:00 (+60)" : "12:00 (+30)";
+      bonusEl.textContent = `🎁 ${lbl} sau ${Math.floor(diff / 60)}g ${diff % 60}p`;
+    }
+  }
+
+  // 2. Diamond Target Forecast
+  const fcEl = $("lblDiaForecast");
+  if (fcEl) {
+    const myDia = Math.max(0, Number($("txtMyDiamonds")?.value || 0));
+    const target = Math.max(0, Number($("txtDiaTarget")?.value || 0));
+    const perDay = ($("chkDaily65")?.checked ? 65 : 0) + ($("chkMonthly60")?.checked ? 60 : 0) + ($("chkShare15")?.checked ? 15 : 0);
+    if (myDia >= target) {
+      fcEl.textContent = "✅ Đã đủ kim cương!";
+    } else if (perDay <= 0) {
+      fcEl.textContent = "Chọn nguồn KC/ngày để tính.";
+    } else {
+      const days = Math.ceil((target - myDia) / perDay);
+      const dt = new Date(Date.now() + days * 86400000);
+      fcEl.textContent = `Còn thiếu ${fmt(target - myDia)} KC → đủ sau ${days} ngày (${dt.getDate()}/${dt.getMonth() + 1})`;
+    }
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  renderPinnedStagesBar();
+  renderStageHistoryBox();
+  updateStaminaAndForecast();
+  setInterval(updateStaminaAndForecast, 30000);
+
+  // Pin current stage
+  $("btnPinStage")?.addEventListener("click", () => {
+    const st = state.currentStage;
+    if (!st) { showToast("Hãy chọn 1 ải để ghim!"); return; }
+    const sid = String(st.id);
+    if (state.pinnedStages.some((x) => x.id === sid)) {
+      state.pinnedStages = state.pinnedStages.filter((x) => x.id !== sid);
+      showToast(`Đã bỏ ghim "${st.name}"`);
+    } else {
+      const label = `${st.stageNum ? st.stageNum + " " : ""}${st.name}`.trim().slice(0, 24);
+      state.pinnedStages.unshift({ id: sid, label });
+      if (state.pinnedStages.length > 10) state.pinnedStages.pop();
+      showToast(`📌 Đã ghim "${st.name}"!`);
+    }
+    saveJsonLS(LS_PINNED_STAGES, state.pinnedStages);
+    renderPinnedStagesBar();
+  });
+
+  // Upgrade Radar, Random Outfit, PNG Export, Discord Copy, History Toggle
+  $("btnUpgradeRadar")?.addEventListener("click", openUpgradeRadarModal);
+  $("btnCloseUpgradeRadar")?.addEventListener("click", () => $("upgradeRadarModal")?.classList.add("hidden"));
+  $("upgradeRadarModal")?.addEventListener("click", (e) => { if (e.target === $("upgradeRadarModal")) $("upgradeRadarModal").classList.add("hidden"); });
+  $("btnRandomOutfit")?.addEventListener("click", generateRandomOutfit);
+  $("btnExportCardPng")?.addEventListener("click", exportOutfitCardPng);
+  $("btnCopyDiscord")?.addEventListener("click", copyDiscordMarkdown);
+  $("btnToggleHistory")?.addEventListener("click", () => {
+    renderStageHistoryBox();
+    $("stageHistoryBox")?.classList.toggle("hidden");
+  });
+
+  // Custom Stage Archetype Presets + Random + Flip
+  const setCustomSliders = (vals) => {
+    vals.forEach((v, i) => {
+      const sl = $(`cwSlide${i}`), nm = $(`cwNum${i}`);
+      if (sl) sl.value = String(v);
+      if (nm) nm.value = String(v);
+    });
+  };
+  $("customPresetsRow")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-cp]");
+    if (!b) return;
+    const vals = b.dataset.cp.split(",").map(Number);
+    setCustomSliders(vals);
+    showToast(`🎚️ Đã nạp mẫu ${b.textContent.trim()}`);
+  });
+  $("btnCustomRandom")?.addEventListener("click", () => {
+    const vals = Array.from({ length: 5 }, () => {
+      const mag = [15, 20, 25, 30, 35, 40][Math.floor(Math.random() * 6)];
+      return Math.random() < 0.5 ? mag : -mag;
+    });
+    setCustomSliders(vals);
+    showToast("🎲 Đã tạo trọng số ngẫu nhiên!");
+  });
+  $("btnCustomFlip")?.addEventListener("click", () => {
+    const vals = Array.from({ length: 5 }, (_, i) => -Number($(`cwNum${i}`)?.value || 0));
+    setCustomSliders(vals);
+    showToast("⇄ Đã đảo ngược 5 cặp thuộc tính!");
+  });
+
+  // Stamina & Diamond Forecast inputs
+  ["txtStamCur", "txtStamMax", "txtDiaTarget", "txtMyDiamonds", "chkDaily65", "chkMonthly60", "chkShare15"].forEach((id) => {
+    $(id)?.addEventListener("input", updateStaminaAndForecast);
+    $(id)?.addEventListener("change", updateStaminaAndForecast);
+  });
+
+  // Esc also closes Upgrade Radar modal
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") $("upgradeRadarModal")?.classList.add("hidden");
   });
 });
