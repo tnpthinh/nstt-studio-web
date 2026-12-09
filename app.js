@@ -63,6 +63,21 @@ const SLOT_META = {
   soul_soul:                     { slot: "dreamweaver",   cat: "spirit",    grp: "MẶT & HỒN",        vn: "Hồn Đom Đóm", w: 0.199 }
 };
 
+/* Thứ tự 33 ô trang phục CHUẨN HỆT TRONG GAME NSTT:
+   Tóc → Đầm → Khoác → Áo → Quần → PK Chân → Vớ → Giày → Phụ Kiện (Đầu·Tai·Cổ·Tay·Cầm·Lưng·Đặc Biệt) → Mặt → Hồn */
+const GAME_SLOT_LIST = [
+  "hair", "dress", "coat", "top", "bottom", "leglet", "hosiery", "shoes",
+  "hair_ornament", "veil", "hairpin", "ear", "earring",
+  "scarf", "necklace", "right_hand", "left_hand", "gloves",
+  "right_holding", "left_holding", "both_holding", "waist",
+  "face", "brooch", "tattoo", "wing", "tail", "foreground", "background", "head_ornament", "ground", "skin",
+  "makeup", "dreamweaver"
+];
+const GAME_SLOT_RANK = new Map(GAME_SLOT_LIST.map((s, i) => [s, i]));
+function sortInGameOrder(list) {
+  return list.slice().sort((a, b) => (GAME_SLOT_RANK.get(a.slot) ?? 99) - (GAME_SLOT_RANK.get(b.slot) ?? 99));
+}
+
 /* Engine = bộ não tính điểm & tối ưu chính xác (engine.js nạp trước app.js) */
 const Engine = globalThis.NSTTEngine;
 
@@ -865,7 +880,7 @@ function renderWornStrip() {
   const strip = $("wornStrip"); if (!strip) return;
   strip.innerHTML = "";
   const noSkin = $("chkNoSkin")?.checked;
-  const worn = state.outfit.filter((x) => !(noSkin && x.slot === "skin"));
+  const worn = sortInGameOrder(state.outfit.filter((x) => !(noSkin && x.slot === "skin")));
   if (!worn.length) {
     strip.innerHTML = `<span class="muted" style="font-size:11.5px;padding:0 6px">Chưa mặc món nào.</span>`;
     return;
@@ -1115,13 +1130,13 @@ function renderWardrobeDrawer() {
     return;
   }
 
-  // Grouped by authentic NSTT dressing categories!
-  const filtered = state.outfit.filter((it) => {
+  // Grouped by authentic NSTT dressing categories in exact in-game slot order!
+  const filtered = sortInGameOrder(state.outfit.filter((it) => {
     if (noSkin && it.slot === "skin") return false;
     const itCat = it.cat || getSlotMeta(it.subtypeId, it.typeId).cat;
     if (state.activeCatRibbon !== "all" && itCat !== state.activeCatRibbon) return false;
     return true;
-  });
+  }));
   if (!filtered.length) {
     box.innerHTML = `<div class="muted" style="padding:18px;text-align:center">Mục này chưa mặc món nào — bấm tab 🔍 Tìm hoặc ✨ Bộ để mặc đồ!</div>`;
     return;
@@ -3604,7 +3619,7 @@ function copyDiscordMarkdown() {
     `> Base: **${fmt(state.lastSim.baseScore)}đ** · MAX: **${fmt(state.lastSim.maxScore)}đ** (${state.outfit.length} món)`,
     ""
   ];
-  for (const it of state.outfit) {
+  for (const it of sortInGameOrder(state.outfit)) {
     lines.push(`• **${it.slotVn}**: ${it.name} \`#${it.id}\` (${fmt(it.score || 0)}đ)`);
   }
   copyText(lines.join("\n"), "bảng Discord/Zalo");
