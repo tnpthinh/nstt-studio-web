@@ -169,8 +169,8 @@ const I18N = {
     attrs: ["Quý Phái","Đơn Giản","Thanh Lịch","Năng Động","Trưởng Thành","Dễ Thương","Gợi Cảm","Trong Sáng","Giữ Ấm","Mát Mẻ"],
     nav: { home:"Trang Chủ", dressing:"Phối Đồ", skills:"Kỹ Năng", custom:"Tự Nhập", arena17:"Bảng Điểm", events:"Sự Kiện", wardrobe:"Tủ Đồ", compare:"So Sánh" },
     cats: { all:"Tất cả", hair:"Tóc", dress:"Đầm", coat:"Khoác", top:"Áo", bottom:"Quần", hosiery:"Vớ", shoes:"Giày", accessory:"T.sức", makeup:"Mặt", spirit:"Hồn" },
-    tabs: { outfit:"Đang mặc", alts:"Thay thế", suits:"✨ Bộ", search:"🔍 Tìm" },
-    btns: { bg:"🖼️ Đổi nền", opt:"✨ Tối ưu", clear:"🧹 Tháo", skills:"Kỹ năng & Da ▸", base:"Điểm Gốc", searchStage:"Tìm 3.044 ải VN...", searchItem:"Nhập tên quần áo hoặc tên bộ..." }
+    tabs: { outfit:"Mặc", alts:"Đổi", suits:"Bộ", search:"Tìm" },
+    btns: { bg:"Nền", opt:"Tối ưu", clear:"Xóa", skills:"Kỹ năng ▸", base:"Gốc", searchStage:"Tìm ải...", searchItem:"Tìm đồ..." }
   },
   en: {
     attrs: ["Gorgeous","Simple","Elegant","Lively","Mature","Cute","Sexy","Pure","Warm","Cool"],
@@ -775,9 +775,9 @@ function showPreview(item) {
   const deltaStr = netDelta > 0 ? `+${fmt(netDelta)}đ` : (netDelta < 0 ? `-${fmt(Math.abs(netDelta))}đ` : "±0đ");
   const isPoseItem = Engine?.isPosed ? Engine.isPosed(item.id) : false;
   const spiritB = (item.slot === "dreamweaver" && Engine?.getSpiritBonus) ? Engine.getSpiritBonus(item) : null;
-  $("lblPreviewSlot").textContent = item.slotVn + (isPoseItem ? " · 🎭 Dáng ĐB (Bỏ Da)" : "");
+  $("lblPreviewSlot").textContent = item.slotVn + (isPoseItem ? " · 🎭 Dáng ĐB" : "");
   $("lblPreviewName").textContent = item.name;
-  $("lblPreviewMeta").textContent = `${"♥".repeat(Math.min(6, item.rarity || 0))} · Mã #${item.id} · ${fmt(item.score)}đ (${isWornNow ? "Ròng" : "So đang mặc"}: ${deltaStr})`;
+  $("lblPreviewMeta").textContent = `${"♥".repeat(Math.min(6, item.rarity || 0))} · #${item.id} · ${fmt(item.score)}đ (${deltaStr})`;
 
   const aw = $("wrapPreviewAttrs"); aw.innerHTML = "";
   const w10 = state.currentWeights || [];
@@ -785,12 +785,7 @@ function showPreview(item) {
     const sbActive = (w10[spiritB.attrIdx] || 0) > 0;
     const spb = document.createElement("span");
     spb.className = "attr-mini " + (sbActive ? "spirit-bonus-pill" : "attr-neg");
-    spb.title = sbActive
-      ? `Kỹ năng Hồn Đom Đóm: cộng thẳng +${fmt(spiritB.pts)}đ vào ${spiritB.vn} (đã tính vào tổng điểm & Skill!)`
-      : `Kỹ năng Hồn Đom Đóm (+${fmt(spiritB.pts)} ${spiritB.vn}) — ải này không chấm ${spiritB.vn} nên không cộng thêm`;
-    spb.innerHTML = sbActive
-      ? `✨ Hồn +${fmt(spiritB.pts)} ${spiritB.vn}`
-      : `✨ Hồn ${spiritB.vn} (-0 · không khớp ải)`;
+    spb.innerHTML = sbActive ? `✨ +${fmt(spiritB.pts)} ${spiritB.vn}` : `✨ ${spiritB.vn} (-0)`;
     aw.appendChild(spb);
   }
   const accMult = (!CORE_SLOTS.has(item.slot) && state.lastSim) ? state.lastSim.accMult : 1.0;
@@ -805,20 +800,17 @@ function showPreview(item) {
     const sp = document.createElement("span");
     if (stageWeight > 0) {
       sp.className = "attr-mini attr-pos"; sp.style.color = a.textColor || a.color;
-      sp.title = `Điểm thô: ${Math.round(rawVal)}đ | Trọng số ải: ${stageWeight}% | Hệ số PK: ${accMult.toFixed(2)}× | Đóng góp: +${fmt(contrib)}đ`;
-      sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span> <small class="delta-pos" style="font-weight:700">(+${fmt(contrib)})</small>`;
+      sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span> <small class="delta-pos" style="font-weight:700">+${fmt(contrib)}</small>`;
     } else if (oppWeight > 0) {
       sp.className = "attr-mini attr-neg";
-      sp.title = `Ngược chiều ải: ải yêu cầu ${ATTRS[oppIdx].vn} (${oppWeight}%), món này là ${a.vn} → không cộng điểm (0đ)`;
-      sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span> <small class="delta-neg" style="font-weight:700">(-0 · ngược)</small>`;
+      sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span> <small class="delta-neg" style="font-weight:700">-0</small>`;
     } else {
       sp.className = "attr-mini"; sp.style.color = a.textColor || a.color;
-      sp.title = `Điểm thô: ${Math.round(rawVal)}đ | Thuộc tính không tính ở ải này`;
       sp.innerHTML = `${a.vn} <span class="grade-badge ${gradeBadgeClass(subG)}">${subG}</span>`;
     }
     aw.appendChild(sp);
   });
-  $("tabBtnAlts").textContent = `🔄 Top 20 [${item.slotVn}]`;
+  $("tabBtnAlts").textContent = `Đổi [${item.slotVn}]`;
 }
 
 function normalizeVi(str) {
@@ -1613,7 +1605,7 @@ function showWardrobeDetail(it) {
 
   const ownBtn = $("btnGwdToggleOwn");
   const syncOwnBtn = (ownedNow) => {
-    ownBtn.textContent = ownedNow ? "✓ Đang sở hữu (Bấm để bỏ Đã nhận)" : "○ Chưa nhận (Bấm để đánh dấu Đã nhận)";
+    ownBtn.textContent = ownedNow ? "✓ Đã nhận" : "○ Chưa nhận";
     ownBtn.className = ownedNow ? "btn-soft full" : "btn-primary full";
   };
   syncOwnBtn(isOwn);
