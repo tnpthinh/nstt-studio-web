@@ -2896,6 +2896,7 @@ async function boot() {
       if ($("selServer")) $("selServer").value = "vn";
       populateStages();
     }
+    if (typeof applyShareHashIfPresent === "function") setTimeout(applyShareHashIfPresent, 120);
   } catch (err) { console.error(err); showToast("⚠️ Lỗi nạp dữ liệu JSON!"); }
 }
 boot();
@@ -4904,6 +4905,258 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Escape") {
       $("craftPlannerModal")?.classList.add("hidden");
       $("globalHunterModal")?.classList.add("hidden");
+    }
+  });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v29 WAVE 3: 5-ROUND BATTLE TIMELINE · SHAREABLE OUTFIT URL · SHORTCUTS · FULL BACKUP
+   ══════════════════════════════════════════════════════════════════════════ */
+const battleSimState = {
+  order: [], // array of breakdown indices [0..4]
+  charmIdx: 0,
+  smile1Idx: 0,
+  smile2Idx: 2,
+  critIdx: 1,
+  shieldIdx: -1
+};
+
+function syncBattleSimFromLastSim(resetOrder = false) {
+  const sim = state.lastSim;
+  if (!sim || !sim.breakdown?.length) return;
+  const n = sim.breakdown.length;
+  if (resetOrder || battleSimState.order.length !== n) {
+    battleSimState.order = Array.from({ length: n }, (_, i) => i);
+    battleSimState.charmIdx = 0;
+    battleSimState.smile1Idx = 0;
+    battleSimState.smile2Idx = n >= 3 ? 2 : -1;
+    battleSimState.critIdx = n >= 2 ? 1 : -1;
+    battleSimState.shieldIdx = -1;
+  }
+  renderBattleSim();
+}
+
+function renderBattleSim() {
+  const wrap = $("battleSimRounds"), foot = $("battleSimFooter");
+  const sim = state.lastSim;
+  if (!wrap || !foot || !sim?.breakdown?.length) return;
+  const bd = sim.breakdown;
+  if (battleSimState.order.length !== bd.length) {
+    battleSimState.order = Array.from({ length: bd.length }, (_, i) => i);
+  }
+  const sLv = Number($("selSmileLv")?.value || 9), cLv = Number($("selCharmLv")?.value || 9);
+  const sPct = SMILE_PCT[sLv] || 0, cPct = CHARM_PCT[cLv] || 0;
+  const times = ["0–3.6s", "3.6–7.2s", "7.2–10.8s", "10.8–14.4s", "14.4–18s"];
+  let total = 0;
+
+  wrap.innerHTML = battleSimState.order.map((bdIdx, r) => {
+    const b = bd[bdIdx];
+    if (!b) return "";
+    let val = b.est;
+    const hasCharm = battleSimState.charmIdx === r;
+    const hasS1 = battleSimState.smile1Idx === r;
+    const hasS2 = battleSimState.smile2Idx === r;
+    const hasCrit = battleSimState.critIdx === r;
+    const hasShield = battleSimState.shieldIdx === r;
+    if (hasCharm) val *= (1 + cPct);
+    if (hasS1 || hasS2) val *= (1 + sPct);
+    if (hasCrit && !hasShield) val *= 0.80;
+    const rndScore = Math.round(val);
+    total += rndScore;
+    const col = b.textColor || b.color;
+    return `<div class="bsim-col">
+      <div class="bsim-head"><span>Hiệp ${r + 1}</span><span>${times[r] || ""}</span></div>
+      <div class="bsim-attr" style="color:${col}">${esc(b.vn)}</div>
+      <div class="bsim-base">Gốc: ${fmt(Math.round(b.est))}</div>
+      <div class="bsim-final">${fmt(rndScore)}đ</div>
+      <div class="bsim-btns">
+        <button type="button" class="bsim-btn${hasCharm ? " on-charm" : ""}" data-bsact="charm" data-r="${r}" title="💋 Mi Gió (+${Math.round(cPct * 100)}%)">💋</button>
+        <button type="button" class="bsim-btn${hasS1 ? " on-smile" : ""}" data-bsact="s1" data-r="${r}" title="😊 Mỉm Cười 1 (+${Math.round(sPct * 100)}%)">😊1</button>
+        <button type="button" class="bsim-btn${hasS2 ? " on-smile" : ""}" data-bsact="s2" data-r="${r}" title="😊 Mỉm Cười 2 (cách lần 1 ≥ 2 hiệp vì CD 10s)">😊2</button>
+        <button type="button" class="bsim-btn${hasCrit ? " on-crit" : ""}" data-bsact="crit" data-r="${r}" title="👁️ Địch Soi Mói (-20%)">👁️</button>
+        <button type="button" class="bsim-btn${hasShield ? " on-shield" : ""}" data-bsact="shield" data-r="${r}" title="🛡️ Khiên Miễn Soi">🛡️</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  const delta = total - sim.baseScore;
+  const enemyV = Number($("txtEnemyScore")?.value || 0);
+  const verdict = enemyV > 0
+    ? (total >= enemyV ? `<b style="color:var(--emerald)">✅ THẮNG (+${fmt(total - enemyV)}đ)</b>` : `<b style="color:#ef4444">⚠️ THUA (-${fmt(enemyV - total)}đ)</b>`)
+    : `<span class="muted">Bấm biểu tượng mỗi hiệp để thử chiến thuật (CD Mỉm Cười = 2 hiệp)</span>`;
+  foot.innerHTML = `<div>🏆 Tổng trận mô phỏng: <strong style="color:var(--gold);font-size:16px">${fmt(total)}đ</strong> <span class="muted">(${delta >= 0 ? "+" : ""}${fmt(delta)} so với Gốc)</span></div><div>${verdict}</div>`;
+}
+
+/* ── Shareable Outfit URL (#nstt=stageId|base36Ids) ── */
+function shareCurrentOutfitUrl() {
+  if (!state.outfit?.length) { showToast("Chưa có bộ đồ để chia sẻ!"); return; }
+  const stId = state.currentStage?.id || "a114";
+  const idsB36 = state.outfit.map((x) => Number(x.id).toString(36)).join(",");
+  const hash = `#nstt=${encodeURIComponent(stId)}|${idsB36}`;
+  const url = `${location.origin}${location.pathname}${hash}`;
+  try { history.replaceState(null, "", hash); } catch {}
+  copyText(url, "link chia sẻ bộ đồ");
+}
+
+function applyShareHashIfPresent() {
+  const h = location.hash || "";
+  if (!h.startsWith("#nstt=")) return;
+  const raw = h.slice(6);
+  const parts = raw.split("|");
+  if (parts.length < 2) return;
+  const stId = decodeURIComponent(parts[0]);
+  const ids = parts[1].split(",").map((s) => parseInt(s, 36)).filter((n) => n > 0 && Number.isFinite(n));
+  if (!ids.length) return;
+  if (stId && stId !== "__custom__") jumpToStageById(stId);
+  const found = ids.map((id) => state.itemsById?.get(id)).filter(Boolean);
+  if (found.length) {
+    equipFullSuit(found, `Link chia sẻ (${found.length} món)`);
+    showToast(`🔗 Đã nạp bộ đồ chia sẻ (${found.length} món)!`);
+  }
+}
+
+/* ── Full Profile Backup & Restore (all nstt_* localStorage keys) ── */
+function exportFullBackup() {
+  const dump = { _app: "NSTT-Studio-Web", _version: 29, _exportedAt: new Date().toISOString(), keys: {} };
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("nstt_")) dump.keys[k] = localStorage.getItem(k);
+  }
+  const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `nstt-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast(`💾 Đã xuất bản sao lưu (${Object.keys(dump.keys).length} mục)!`);
+}
+
+function importFullBackup(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || "{}"));
+      const keys = parsed?.keys && typeof parsed.keys === "object" ? parsed.keys : null;
+      if (!keys) { showToast("⚠️ File sao lưu không hợp lệ!"); return; }
+      let count = 0;
+      for (const [k, v] of Object.entries(keys)) {
+        if (k.startsWith("nstt_") && typeof v === "string") { localStorage.setItem(k, v); count++; }
+      }
+      showToast(`✅ Đã khôi phục ${count} mục dữ liệu! Đang tải lại...`);
+      setTimeout(() => location.reload(), 700);
+    } catch {
+      showToast("⚠️ Lỗi đọc file JSON sao lưu!");
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* Hook Battle Sim refresh whenever scores re-render */
+const _prevOnScoresRenderedV29 = typeof onScoresRendered === "function" ? onScoresRendered : null;
+onScoresRendered = function (sim) {
+  if (_prevOnScoresRenderedV29) _prevOnScoresRenderedV29(sim);
+  if (typeof syncBattleSimFromLastSim === "function") syncBattleSimFromLastSim(false);
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  // Battle Sim interactions
+  $("battleSimRounds")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-bsact]");
+    if (!b) return;
+    const act = b.dataset.bsact, r = Number(b.dataset.r);
+    if (act === "charm") battleSimState.charmIdx = battleSimState.charmIdx === r ? -1 : r;
+    else if (act === "s1") {
+      battleSimState.smile1Idx = battleSimState.smile1Idx === r ? -1 : r;
+      if (battleSimState.smile1Idx >= 0 && battleSimState.smile2Idx >= 0 && Math.abs(battleSimState.smile2Idx - battleSimState.smile1Idx) < 2) {
+        battleSimState.smile2Idx = -1;
+      }
+    } else if (act === "s2") {
+      if (battleSimState.smile2Idx === r) battleSimState.smile2Idx = -1;
+      else if (battleSimState.smile1Idx >= 0 && Math.abs(r - battleSimState.smile1Idx) < 2) {
+        showToast("⏳ Mỉm Cười có CD 10 giây — lần 2 phải cách lần 1 ít nhất 2 hiệp!");
+        return;
+      } else battleSimState.smile2Idx = r;
+    } else if (act === "crit") battleSimState.critIdx = battleSimState.critIdx === r ? -1 : r;
+    else if (act === "shield") battleSimState.shieldIdx = battleSimState.shieldIdx === r ? -1 : r;
+    renderBattleSim();
+  });
+  $("btnSimShuffle")?.addEventListener("click", () => {
+    const n = state.lastSim?.breakdown?.length || 5;
+    const arr = Array.from({ length: n }, (_, i) => i);
+    for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    battleSimState.order = arr;
+    // Place Smile 1 + Charm on strongest round, Smile 2 on best valid round >= 2 away
+    const rBest = arr.indexOf(0);
+    battleSimState.charmIdx = rBest;
+    battleSimState.smile1Idx = rBest;
+    let r2 = -1, bestEst2 = -1;
+    arr.forEach((bdIdx, r) => {
+      if (Math.abs(r - rBest) >= 2 && (state.lastSim?.breakdown?.[bdIdx]?.est || 0) > bestEst2) {
+        bestEst2 = state.lastSim.breakdown[bdIdx].est; r2 = r;
+      }
+    });
+    battleSimState.smile2Idx = r2;
+    renderBattleSim();
+    showToast("🎲 Đã xáo thứ tự 5 hiệp ngẫu nhiên!");
+  });
+  $("btnSimBest")?.addEventListener("click", () => {
+    const n = state.lastSim?.breakdown?.length || 5;
+    battleSimState.order = n === 5 ? [0, 3, 1, 2, 4] : Array.from({ length: n }, (_, i) => i);
+    battleSimState.charmIdx = 0; battleSimState.smile1Idx = 0; battleSimState.smile2Idx = n >= 3 ? 2 : -1;
+    battleSimState.critIdx = n >= 5 ? 4 : -1; battleSimState.shieldIdx = battleSimState.critIdx;
+    renderBattleSim();
+    showToast("👑 Đã mô phỏng thứ tự đẹp nhất (Mi Gió+Cười #1, Cười 2 #2, Khiên chặn Soi)!");
+  });
+  $("btnSimWorst")?.addEventListener("click", () => {
+    const n = state.lastSim?.breakdown?.length || 5;
+    battleSimState.order = n === 5 ? [4, 3, 0, 1, 2] : Array.from({ length: n }, (_, i) => n - 1 - i);
+    battleSimState.charmIdx = 0; battleSimState.smile1Idx = 0; battleSimState.smile2Idx = n >= 3 ? 3 : -1;
+    battleSimState.critIdx = n >= 3 ? 2 : 0; battleSimState.shieldIdx = -1;
+    renderBattleSim();
+    showToast("💀 Đã mô phỏng thứ tự xui nhất (ăn Soi Mói vào ô mạnh nhất)!");
+  });
+
+  // Shareable URL
+  $("btnShareOutfitUrl")?.addEventListener("click", shareCurrentOutfitUrl);
+
+  // Backup & Restore
+  $("btnExportFullBackup")?.addEventListener("click", exportFullBackup);
+  $("fileImportFullBackup")?.addEventListener("change", (e) => {
+    if (e.target.files?.[0]) importFullBackup(e.target.files[0]);
+    e.target.value = "";
+  });
+
+  // Shortcuts Modal + Global Keyboard Shortcuts
+  $("btnShowShortcuts")?.addEventListener("click", () => {
+    $("settingsModal")?.classList.add("hidden");
+    $("shortcutsModal")?.classList.remove("hidden");
+  });
+  $("btnCloseShortcuts")?.addEventListener("click", () => $("shortcutsModal")?.classList.add("hidden"));
+  $("shortcutsModal")?.addEventListener("click", (e) => { if (e.target === $("shortcutsModal")) $("shortcutsModal").classList.add("hidden"); });
+
+  const TAB_KEYS = ["home", "dressing", "skills", "custom", "arena17", "events", "wardrobe", "compare", "weblinks"];
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target?.tagName || "").toLowerCase();
+    const typing = tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable;
+    if (e.key === "Escape") { $("shortcutsModal")?.classList.add("hidden"); return; }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "?") {
+      e.preventDefault();
+      $("shortcutsModal")?.classList.toggle("hidden");
+    } else if (e.key.toLowerCase() === "b") {
+      $("btnToggleOptMode")?.click();
+    } else if (e.key === "[" || e.key === "]") {
+      const sel = $("selStage");
+      if (!sel || !sel.options.length) return;
+      const next = (sel.selectedIndex + (e.key === "]" ? 1 : -1) + sel.options.length) % sel.options.length;
+      sel.selectedIndex = next;
+      selectStage(sel.value);
+      showToast(`🗺️ ${sel.options[next].textContent}`);
+    } else if (/^[1-9]$/.test(e.key)) {
+      const v = TAB_KEYS[Number(e.key) - 1];
+      if (v) switchView(v);
     }
   });
 });

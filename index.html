@@ -240,6 +240,7 @@
                   <button class="st-tool-btn" id="btnRandomOutfit" type="button" title="Phối đồ ngẫu nhiên">🎲 Ngẫu nhiên</button>
                   <button class="st-tool-btn" id="btnExportCardPng" type="button" title="Xuất thẻ ảnh PNG bộ đồ">📸 Ảnh PNG</button>
                   <button class="st-tool-btn" id="btnCopyDiscord" type="button" title="Copy bảng Markdown Discord/Zalo">📤 Discord</button>
+                  <button class="st-tool-btn" id="btnShareOutfitUrl" type="button" title="Tạo link chia sẻ bộ đồ này">🔗 Link chia sẻ</button>
                   <button class="st-tool-btn" id="btnBaseSkillDiff" type="button" title="So sánh từng món giữa Base và Tối ưu Skill">⚖️ Base↔Skill</button>
                   <button class="st-tool-btn" id="btnToggleHistory" type="button" title="Lịch sử & Kỷ lục điểm">📜 Lịch sử</button>
                   <button class="st-tool-btn hidden" id="btnClearLocks" type="button" title="Mở khóa tất cả ô đang ghim">🔒 Khóa (<span id="cntLocks">0</span>) ✕</button>
@@ -486,6 +487,20 @@
               </div>
             </div>
             <div id="enemySkillResult" class="bars-wrap"><div class="muted">—</div></div>
+          </div>
+
+          <!-- Nhóm C2: MÔ PHỎNG TRẬN ĐẤU 5 HIỆP TƯƠNG TÁC (REAL ARENA TIMELINE) -->
+          <div class="clean-card" style="margin-top:14px">
+            <div class="pk-row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
+              <h3 class="sub-title" style="margin:0">🎬 Mô phỏng 5 Hiệp (18 giây)</h3>
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                <button type="button" class="btn-soft sm-btn" id="btnSimShuffle">🎲 Xáo ngẫu nhiên</button>
+                <button type="button" class="btn-soft sm-btn" id="btnSimBest">👑 Đẹp nhất</button>
+                <button type="button" class="btn-soft sm-btn" id="btnSimWorst">💀 Xui nhất</button>
+              </div>
+            </div>
+            <div id="battleSimRounds" class="bsim-rounds"></div>
+            <div id="battleSimFooter" class="bsim-footer"></div>
           </div>
 
           <!-- Nhóm D: SO SÁNH BỘ GỐC vs BỘ SKILL -->
@@ -1020,6 +1035,24 @@
     </div>
   </div>
 
+  <!-- ═══ MODAL PHÍM TẮT PRO (?) ═══ -->
+  <div id="shortcutsModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:460px">
+      <div class="modal-head">
+        <h3>⌨️ Phím Tắt Nhanh</h3>
+        <button class="btn-icon-sm" id="btnCloseShortcuts" title="Đóng">✕</button>
+      </div>
+      <div class="modal-body sc-grid">
+        <div class="sc-row"><kbd>Ctrl + K</kbd><span>Mở tìm nhanh toàn hệ thống (Ải · Món · Bộ · Lệnh)</span></div>
+        <div class="sc-row"><kbd>B</kbd><span>Chuyển nhanh chế độ 🎯 Base ↔ ⚡ Skill</span></div>
+        <div class="sc-row"><kbd>[</kbd> / <kbd>]</kbd><span>Chuyển ải Trước / Sau trong chặng</span></div>
+        <div class="sc-row"><kbd>1</kbd> – <kbd>9</kbd><span>Chuyển nhanh 9 mục trên thanh điều hướng</span></div>
+        <div class="sc-row"><kbd>?</kbd><span>Bật / tắt bảng phím tắt này</span></div>
+        <div class="sc-row"><kbd>Esc</kbd><span>Đóng cửa sổ đang mở</span></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ═══ MODAL SỔ CHẾ TẠO & GỘP NGUYÊN LIỆU ═══ -->
   <div id="craftPlannerModal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:720px;width:95vw">
@@ -1304,12 +1337,25 @@
             </div>
           </div>
         </div>
+
+        <!-- 7. Sao lưu & Khôi phục Toàn Bộ Hồ Sơ + Phím tắt -->
+        <div class="set-sec">
+          <div class="set-lbl">☁️ Sao lưu toàn bộ &amp; Phím tắt</div>
+          <div class="set-row">
+            <span>Tủ đồ · Sổ chế · Bộ đã lưu · Ghi chú · Sự kiện · Giao diện</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn-primary sm-btn" id="btnExportFullBackup">💾 Sao lưu JSON</button>
+              <label class="btn-soft sm-btn" for="fileImportFullBackup" style="cursor:pointer">📤 Khôi phục<input type="file" id="fileImportFullBackup" accept=".json,application/json" hidden /></label>
+              <button type="button" class="btn-soft sm-btn" id="btnShowShortcuts">⌨️ Phím tắt (?)</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="engine.js?v=28"></script>
-  <script src="app.js?v=28"></script>
+  <script src="engine.js?v=29"></script>
+  <script src="app.js?v=29"></script>
 </body>
 </html>

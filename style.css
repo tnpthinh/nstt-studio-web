@@ -2926,3 +2926,25 @@ body.fx-off *, body.fx-off *::before, body.fx-off *::after {
 .gh-name { font-size: 13px; font-weight: 700; color: var(--ink); }
 .gh-sub { font-size: 11px; color: var(--muted); }
 .gh-pills { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+
+
+/* ==========================================================================
+   v29 WAVE 3: 5-ROUND BATTLE TIMELINE · SHAREABLE LINKS · SHORTCUTS
+   ========================================================================== */
+.bsim-rounds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+@media (max-width: 780px) { .bsim-rounds { grid-template-columns: 1fr; } }
+.bsim-col { padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); display: flex; flex-direction: column; gap: 6px; }
+.bsim-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); font-weight: 700; }
+.bsim-attr { font-size: 13px; font-weight: 800; }
+.bsim-base { font-size: 11.5px; color: var(--muted); }
+.bsim-final { font-size: 15px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bsim-btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.bsim-btn { border: 1px solid var(--line); background: var(--bg2); color: var(--ink); border-radius: 7px; padding: 3px 6px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.bsim-btn.on-charm { background: #FCE7F3; border-color: #EC4899; color: #BE185D; }
+.bsim-btn.on-smile { background: #FEF3C7; border-color: #F59E0B; color: #B45309; }
+.bsim-btn.on-crit  { background: #FEE2E2; border-color: #EF4444; color: #B91C1C; }
+.bsim-btn.on-shield { background: #D1FAE5; border-color: #10B981; color: #047857; }
+.bsim-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); font-size: 13px; }
+.sc-grid { display: flex; flex-direction: column; gap: 8px; }
+.sc-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink); }
+.sc-row kbd { padding: 3px 8px; border-radius: 6px; background: var(--bg2); border: 1px solid var(--line); font-family: inherit; font-weight: 800; font-size: 11.5px; color: var(--accent-deep); min-width: 34px; text-align: center; }
