@@ -325,7 +325,7 @@ function scoreItem(item, w10) {
    cặp thuộc tính × mọi số phụ kiện → tối ưu toàn cục (đã kiểm chứng 950/950
    vector bằng tools/verify-optimality.mjs).
    ══════════════════════════════════════════════════════════════════════════ */
-function optimizeForWeights(w10, ownedSet = state.ownedIds) {
+function optimizeForWeights(w10, ownedSet = state.ownedIds, overrideStageTags = undefined) {
   /* An toàn: nếu engine/chỉ mục chưa nạp (vd. gọi quá sớm) thì trả bộ rỗng */
   if (!Engine || !state.engineIndex) return { slots: [], rankings: new Map(), skillMeta: null };
   const noSkin = $("chkNoSkin") ? $("chkNoSkin").checked : false;
@@ -333,14 +333,14 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds) {
   const guildPct = Number($("selGuildBonus")?.value || 0);
   const ownedIds = ownedSet || null;
 
-  const stageTags = state.currentStage?.stageTags || null;
+  const stageTags = overrideStageTags !== undefined ? overrideStageTags : (state.currentStage?.stageTags || null);
   /* 1) Bộ "điểm gốc top" (skills tắt) — chỉ để so sánh */
   const baseRes = Engine.optimizeExact(state.engineIndex, w10, { noSkin, guildPct, ownedIds, stageTags, smilePct: 0, charmPct: 0, casts: 1 });
   const baseChosen = baseRes ? baseRes.outfit : [];
-  const baseSim = computeTotals(baseChosen, w10, noSkin);
+  const baseSim = computeTotals(baseChosen, w10, noSkin, stageTags);
   /* Xếp hạng "món thay thế" cho chế độ Điểm Gốc (skill tắt) */
   const baseRankings = Engine.buildSlotRankings(state.engineIndex, w10, {
-    noSkin, ownedIds, smilePct: 0, charmPct: 0, casts: 1,
+    noSkin, ownedIds, stageTags, smilePct: 0, charmPct: 0, casts: 1,
     k1: baseRes ? baseRes.k1 : -1, k2: baseRes ? baseRes.k2 : -1
   });
   const emptyMeta = {
@@ -367,10 +367,10 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds) {
 
   /* 3) Dọn sai số làm tròn (đổi 1 món tới khi hết cải thiện) */
   const polished = Engine.polishExact(state.engineIndex, w10, {
-    noSkin, guildPct, ownedIds, smilePct: sPct, charmPct: cPct, casts: sCasts
+    noSkin, guildPct, ownedIds, stageTags, smilePct: sPct, charmPct: cPct, casts: sCasts
   }, res);
   const bestSlots = polished.outfit;
-  const bestSim = computeTotals(bestSlots, w10, noSkin);
+  const bestSim = computeTotals(bestSlots, w10, noSkin, stageTags);
 
   /* 4) Ghi lại những món đã đổi so với bộ gốc (để UI tô sáng) */
   const baseMap = new Map(baseChosen.map((x) => [x.slot, x]));
@@ -389,21 +389,21 @@ function optimizeForWeights(w10, ownedSet = state.ownedIds) {
   };
   /* Xếp hạng món thay thế THEO SKILL (đúng thuộc tính #1/#2 mà bộ tối ưu nhắm) */
   const skillRankings = Engine.buildSlotRankings(state.engineIndex, w10, {
-    noSkin, ownedIds, smilePct: sPct, charmPct: cPct, casts: sCasts,
+    noSkin, ownedIds, stageTags, smilePct: sPct, charmPct: cPct, casts: sCasts,
     k1: polished.k1, k2: polished.k2
   });
   return { slots: bestSlots, rankings: skillRankings, skillMeta };
 }
 
-function computeTotals(slots, w10, noSkin = false) {
+function computeTotals(slots, w10, noSkin = false, overrideStageTags = undefined) {
   const posedItems = Engine?.isPosed ? slots.filter((s) => Engine.isPosed(s.id)) : [];
   const hasPosed = posedItems.length > 0;
   const effNoSkin = !!noSkin || hasPosed;
   const active = effNoSkin ? slots.filter((s) => s.slot !== "skin") : slots;
-  /* Món do Engine.optimizeExact/polishExact trả về KHÔNG có sẵn .score
-     (chỉ buildSlotRankings/equipItem mới gắn). Nếu cộng thẳng s.score thì
-     tổng = NaN → cả giao diện trắng số. Vì vậy phải tự tính lại bằng scoreItem(). */
-  const itemScore = (s) => (typeof s.score === "number" && Number.isFinite(s.score)) ? s.score : scoreItem(s, w10);
+  const stTags = overrideStageTags !== undefined ? overrideStageTags : (state.currentStage?.stageTags || null);
+  const itemScore = (s) => (overrideStageTags !== undefined || typeof s.score !== "number" || !Number.isFinite(s.score))
+    ? (Engine?.scoreItem ? Engine.scoreItem(s, w10, 1, stTags) : scoreItem(s, w10))
+    : s.score;
   let sumMain = 0, sumAccRaw = 0, accCount = 0;
   for (const s of active) {
     if (CORE_SLOTS.has(s.slot)) sumMain += itemScore(s);
@@ -1219,10 +1219,10 @@ function selectStage(id) {
 
 /* ═══ ARENA 17, EVENTS COUNTDOWN & WARDROBE ═══ */
 function renderArena17() {
-  const arena = state.stages.filter((s) => s.category === "🏆 Khu Thi Đấu");
+  const arena = state.stages.filter((s) => s.category && s.category.startsWith("🏆"));
   const rows = arena.map((st) => {
-    const opt = optimizeForWeights(st.weights, state.ownedIds);
-    const sim = computeTotals(opt.slots, st.weights, $("chkNoSkin").checked);
+    const opt = optimizeForWeights(st.weights, state.ownedIds, st.stageTags || null);
+    const sim = computeTotals(opt.slots, st.weights, $("chkNoSkin").checked, st.stageTags || null);
     return { name: st.name, base: sim.baseScore, min: sim.minScore, max: sim.maxScore, guide: sim.timingGuide };
   }).sort((a, b) => b.max - a.max);
   const avgB = Math.round(rows.reduce((s, r) => s + r.base, 0) / Math.max(1, rows.length));
@@ -2083,7 +2083,7 @@ function initUI() {
     const sumMain = core.reduce((s, x) => s + x.score, 0), orig = Math.round(sumMain + accs.reduce((s, x) => s + x.score, 0) * accPenaltyMult(accs.length));
     let bestK = accs.length, bestTot = orig, run = 0;
     for (let k = 1; k <= accs.length; k++) { run += accs[k - 1].score; const tot = Math.round(sumMain + run * accPenaltyMult(k)); if (tot > bestTot) { bestTot = tot; bestK = k; } }
-    if (bestK < accs.length && bestTot > orig) { state.outfit = [...core, ...accs.slice(0, bestK)]; renderScores(); renderWardrobeDrawer(); showToast(`🔥 Bỏ ${accs.length - bestK} PK yếu → +${fmt(bestTot - orig)}đ!`); }
+    if (bestK < accs.length && bestTot > orig) { state.outfit = [...core, ...accs.slice(0, bestK)]; renderScores(); renderWornStrip(); renderWardrobeDrawer(); showToast(`🔥 Bỏ ${accs.length - bestK} PK yếu → +${fmt(bestTot - orig)}đ!`); }
     else showToast(`✅ Số phụ kiện (${accs.length} món) đã tối ưu nhất!`);
   });
 
@@ -2095,6 +2095,7 @@ function initUI() {
       else if (val > 0) w[i * 2 + 1] = val;
     }
     if (w.every((x) => x === 0)) { showToast("⚠️ Hãy kéo ít nhất 1 thanh thuộc tính khác 0!"); return; }
+    state.currentStage = null;
     state.currentWeights = w; $("lblStageTitle").textContent = "Ải Tự Nhập"; $("lblStageSub").textContent = "🎚️ Tùy chỉnh";
     switchView("dressing"); runOptimization(); showToast("✨ Đã tính bộ đồ tự nhập!");
   });

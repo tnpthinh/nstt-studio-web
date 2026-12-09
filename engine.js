@@ -671,6 +671,10 @@
         for (let i = 0; i < 10; i++) {
           if (w10[i] > 0) { const v = attrVal(it, i); if (v) dot += v * w10[i]; }
         }
+        if (o.stageTags) {
+          const tb = getStageTagBonus(it, o.stageTags);
+          if (tb > 0) dot += tb / VN_SCORE_SCALE;
+        }
         const sb = it.slot === "dreamweaver" ? getSpiritBonus(it) : null;
         const sbRaw = (sb && w10[sb.attrIdx] > 0) ? (sb.pts / VN_SCORE_SCALE) : 0;
         dot += sbRaw;
