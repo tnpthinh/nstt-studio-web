@@ -1320,21 +1320,23 @@ body.nstt-game-layout.dark .kawaii-game-ribbon .r-cat.active {
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 0 0 1px rgba(90, 192, 142, 0.40);
 }
 
-/* Floating Frosted-White Game Tool Bar on Stage Right Edge (matching Screenshot_20261202-190305.png) */
+/* Compact Non-Overlapping Game Tool Bar (Tìm · Bộ · Nền · Xóa · Gợi ý) */
 .game-float-tools {
-  position: absolute; right: 2px; top: 50%; transform: translateY(-50%); z-index: 6;
-  display: flex; flex-direction: column; gap: 6px;
+  position: static; transform: none; z-index: 2;
+  display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px;
+  margin: 6px 0 4px;
 }
 .gft-btn {
-  width: 50px; padding: 5px 3px 4px; border-radius: 12px; cursor: pointer;
-  background: rgba(255, 255, 255, 0.84); backdrop-filter: blur(8px);
-  border: 1.5px solid rgba(226, 206, 216, 0.85);
-  box-shadow: 0 4px 12px rgba(92, 61, 71, 0.12);
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
-  color: #573c46; transition: transform 0.15s ease, border-color 0.15s;
+  min-width: 52px; padding: 4px 8px; border-radius: 10px; cursor: pointer;
+  background: #ffffff;
+  border: 1.5px solid rgba(226, 206, 216, 0.9);
+  box-shadow: 0 2px 6px rgba(92, 61, 71, 0.08);
+  display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px;
+  color: #573c46;
 }
-.gft-btn span { font-size: 9.8px; font-weight: 700; line-height: 1.1; }
-.gft-btn:hover { transform: scale(1.06); border-color: var(--accent); color: var(--accent-deep); }
+.gft-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.gft-btn span { font-size: 11px; font-weight: 700; line-height: 1.1; }
+.gft-btn:hover { border-color: var(--accent); color: var(--accent-deep); }
 body.dark .gft-btn, .nikki-stage-card.bg-starry .gft-btn {
   background: rgba(38, 28, 42, 0.82); border-color: rgba(255, 255, 255, 0.2); color: #f8e8f0;
 }
