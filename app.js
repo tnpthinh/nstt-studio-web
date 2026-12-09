@@ -1093,9 +1093,20 @@ function renderWardrobeDrawer() {
     return;
   }
   if (state.activeWTab === "alts") {
-    const sel = state.selectedItem || state.outfit[0];
-    if (!sel) return;
-    const alts = (state.rankingsBySlot.get(sel.slot) || []).filter((x) => !onlyOwned || x.isOwned).slice(0, 20);
+    const CAT_TO_DEFAULT_SLOT = {
+      hair: "hair", dress: "dress", coat: "coat", top: "top", bottom: "bottom",
+      hosiery: "hosiery", shoes: "shoes", makeup: "makeup", spirit: "dreamweaver", accessory: "hair_ornament"
+    };
+    let slotKey = (state.selectedItem || state.outfit[0])?.slot;
+    if (state.activeCatRibbon !== "all") {
+      const selCat = state.selectedItem ? (state.selectedItem.cat || getSlotMeta(state.selectedItem.subtypeId, state.selectedItem.typeId).cat) : null;
+      if (selCat !== state.activeCatRibbon) {
+        const wornInCat = state.outfit.find((x) => (x.cat || getSlotMeta(x.subtypeId, x.typeId).cat) === state.activeCatRibbon);
+        slotKey = wornInCat?.slot || CAT_TO_DEFAULT_SLOT[state.activeCatRibbon] || slotKey;
+      }
+    }
+    if (!slotKey) return;
+    const alts = (state.rankingsBySlot.get(slotKey) || []).filter((x) => !onlyOwned || x.isOwned).slice(0, 20);
     if (!alts.length) { box.innerHTML = `<div class="muted" style="padding:18px;text-align:center">Không có món thay thế phù hợp.</div>`; return; }
     alts.forEach((it, idx) => frag.appendChild(makeItemRow(it, eqIds.has(it.id), idx, true)));
     box.appendChild(frag);
@@ -1105,7 +1116,8 @@ function renderWardrobeDrawer() {
   // Grouped by authentic NSTT dressing categories!
   const filtered = state.outfit.filter((it) => {
     if (noSkin && it.slot === "skin") return false;
-    if (state.activeCatRibbon !== "all" && it.cat !== state.activeCatRibbon) return false;
+    const itCat = it.cat || getSlotMeta(it.subtypeId, it.typeId).cat;
+    if (state.activeCatRibbon !== "all" && itCat !== state.activeCatRibbon) return false;
     return true;
   });
   if (!filtered.length) {
@@ -1186,7 +1198,20 @@ function runOptimization() {
   /* GẮN .score cho từng món: engine trả món "thô" (chưa có score) → trước đây
      computeTotals cộng s.score = undefined ⇒ tổng NaN ⇒ màn hình trắng số.
      Giờ tính sẵn ở đây để mọi chỗ (chip, tooltip, report) đều có điểm. */
-  state.outfit = res.slots.map((it) => ({ ...it, score: scoreItem(it, state.currentWeights) }));
+  state.outfit = res.slots.map((it) => {
+    const ref = state.itemsById?.get(it.id);
+    const meta = ref || getSlotMeta(it.subtypeId, it.typeId);
+    return {
+      ...it,
+      cat: meta.cat,
+      grp: meta.grp || it.grp,
+      nameVn: ref?.nameVn || it.name,
+      nameEn: ref?.nameEn || "",
+      nameCn: ref?.nameCn || "",
+      isOwned: !state.ownedIds || state.ownedIds.has(it.id),
+      score: scoreItem(it, state.currentWeights)
+    };
+  });
   state.rankingsBySlot = res.rankings;
   state.skillMeta = res.skillMeta;
   renderScores();
@@ -2630,6 +2655,10 @@ async function boot() {
     }
     /* Bộ chỉ mục dùng riêng cho optimizer exact (cùng dữ liệu, cùng cách xếp ô) */
     state.engineIndex = Engine.buildIndex(itRes);
+    for (const eit of state.engineIndex.items) {
+      const ref = state.itemsById.get(eit.id);
+      if (ref) { eit.cat = ref.cat; eit.nameVn = ref.nameVn; eit.nameEn = ref.nameEn; eit.nameCn = ref.nameCn; }
+    }
     $("selServer")?.addEventListener("change", (e) => switchServer(e.target.value));
     if (state.server && state.server !== "vn") {
       await switchServer(state.server, true);
