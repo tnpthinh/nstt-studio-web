@@ -153,9 +153,10 @@ const FALLBACK_SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="htt
 
 window.__nsttImgErr = (img, id, isFull) => {
   const step = Number(img.dataset.fb || 0);
+  const suitImg = state.itemToSuitImg?.get(Number(id)) || "";
   const chain = isFull
-    ? [iconUrl(id), `https://ln.nikkis.info/img/icons/${id}.png`, `https://my.nikkis.info/img/icons/${id}.png`, FALLBACK_SVG]
-    : [fullUrl(id), `https://ln.nikkis.info/img/icons/${id}.png`, `https://my.nikkis.info/img/icons/${id}.png`, FALLBACK_SVG];
+    ? [iconUrl(id), ...(suitImg ? [suitImg] : []), FALLBACK_SVG]
+    : [fullUrl(id), ...(suitImg ? [suitImg] : []), FALLBACK_SVG];
   if (step < chain.length) {
     img.dataset.fb = String(step + 1);
     img.src = chain[step];
@@ -167,7 +168,7 @@ window.__nsttImgErr = (img, id, isFull) => {
 const I18N = {
   vi: {
     attrs: ["Quý Phái","Đơn Giản","Thanh Lịch","Năng Động","Trưởng Thành","Dễ Thương","Gợi Cảm","Trong Sáng","Giữ Ấm","Mát Mẻ"],
-    nav: { home:"Trang Chủ", dressing:"Phối Đồ", skills:"Kỹ Năng", custom:"Tự Nhập", arena17:"Bảng Điểm", events:"Sự Kiện", wardrobe:"Tủ Đồ", compare:"So Sánh" },
+    nav: { home:"Trang Chủ", dressing:"Phối Đồ", skills:"Kỹ Năng", custom:"Tự Nhập", arena17:"Bảng Điểm", events:"Sự Kiện", wardrobe:"Tủ Đồ", compare:"So Sánh", weblinks:"Kho Web" },
     cats: { all:"Tất cả", hair:"Tóc", dress:"Đầm", coat:"Khoác", top:"Áo", bottom:"Quần", hosiery:"Vớ", shoes:"Giày", accessory:"T.sức", makeup:"Mặt", spirit:"Hồn" },
     tabs: { outfit:"Mặc", alts:"Đổi", suits:"Bộ", search:"Tìm" },
     btns: { bg:"Nền", opt:"Tối ưu", clear:"Xóa", skills:"Kỹ năng ▸", base:"Gốc", searchStage:"Tìm ải...", searchItem:"Tìm đồ..." }
@@ -933,6 +934,7 @@ function makeItemRow(it, isEq, rankIdx = -1, showSwap = false) {
     </div>
   `;
   row.addEventListener("click", (e) => {
+    if (e.target.closest(".thumb")) { e.stopPropagation(); openItemDetailModal(it); return; }
     if (e.target.classList.contains("w-copy-btn")) {
       e.stopPropagation();
       copyText(it.name, "tên món");
@@ -1741,18 +1743,84 @@ function renderItemLangsAndDesc(it, els) {
     `;
   }
   if (obtainSecEl) obtainSecEl.classList.add("hidden");
+  if (els.recipeSecEl) els.recipeSecEl.classList.add("hidden");
+  if (typeof syncWebHubItem === "function") syncWebHubItem(it);
   if (!descEl) return;
 
-  const entry = state.descTop?.[String(it.id)] || null;
-  if (entry && (entry[0] || entry[1] || entry[2])) {
+  const renderDescHtml = (dv, de, dc) => {
     const rows = [];
-    if (entry[0]) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge vn">VN</span><span>${esc(entry[0])}</span></div>`);
-    if (entry[1]) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge en">EN</span><span>${esc(entry[1])}</span></div>`);
-    if (entry[2]) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge cn">CN</span><span>${esc(entry[2])}</span></div>`);
-    descEl.innerHTML = `<div class="desc-tri-wrap">${rows.join("")}</div>`;
-    return;
+    if (dv) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge vn">VN</span><span>${esc(dv)}</span></div>`);
+    if (de) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge en">EN</span><span>${esc(de)}</span></div>`);
+    if (dc) rows.push(`<div class="desc-tri-row"><span class="desc-lang-badge cn">CN</span><span>${esc(dc)}</span></div>`);
+    if (rows.length) {
+      descEl.innerHTML = `<div class="desc-tri-wrap">${rows.join("")}</div>`;
+    } else {
+      descEl.innerHTML = `<div class="muted" style="font-size:11.5px">Xem mô tả online:</div>`;
+    }
+  };
+
+  // Immediate render from descTop while shard loads
+  const topE = state.descTop?.[String(it.id)] || [];
+  renderDescHtml(topE[0], topE[1], topE[2]);
+
+  // Lazy-load full 31,710-item shard (obtain, recipes, upgrade, customize, stage_drops, version, suit)
+  if (typeof loadItemDetailShard === "function") {
+    loadItemDetailShard(it.id).then((det) => {
+      if (!det || (activeDetailItem && activeDetailItem.id !== it.id)) return;
+      renderDescHtml(det.dv || topE[0], det.de || topE[1], det.dc || topE[2]);
+
+      // Obtain + Version + Suit + Stage Drops
+      if (els.obtainEl && obtainSecEl) {
+        const badges = [];
+        if (det.rel) badges.push(`<span class="ver-badge">🗓️ Cập nhật: ${esc(det.rel)}</span>`);
+        if (det.st) badges.push(`<span class="ver-badge suit">👑 Bộ: ${esc(det.st)}</span>`);
+        const lines = [];
+        if (Array.isArray(det.ob)) det.ob.forEach((o) => lines.push(`<div class="ob-line">• ${esc(o)}</div>`));
+        if (Array.isArray(det.dr) && det.dr.length) lines.push(`<div class="ob-line">🗺️ Rơi ở ải: <b>${det.dr.map(esc).join(", ")}</b></div>`);
+        if (badges.length || lines.length) {
+          els.obtainEl.innerHTML = (badges.length ? `<div style="margin-bottom:4px">${badges.join("")}</div>` : "") + lines.join("");
+          obtainSecEl.classList.remove("hidden");
+        }
+      }
+
+      // Crafting / Evolution / Dyeing Recipes with live owned check
+      if (els.recipeEl && els.recipeSecEl) {
+        const blocks = [];
+        const addGrp = (title, arr) => {
+          if (!Array.isArray(arr) || !arr.length) return;
+          blocks.push(`<div class="recipe-grp-lbl">${title}</div>`);
+          for (const [mid, qty, mname] of arr) {
+            const mItem = state.itemsById?.get(Number(mid));
+            const label = mItem ? mItem.name : (mname || `#${mid}`);
+            const isOwn = !state.ownedIds || state.ownedIds.has(Number(mid));
+            const ownHtml = state.ownedIds ? `<span class="recipe-own ${isOwn ? "yes" : "no"}">${isOwn ? "✓ Có" : "○ Thiếu"}</span>` : "";
+            blocks.push(`<div class="recipe-row" data-mid="${mid}">
+              <img src="${iconUrl(mid)}" onerror="__nsttImgErr(this,${mid},0)" loading="lazy" alt="" />
+              <span class="recipe-row-name">${esc(label)}</span>
+              <span class="recipe-qty">×${qty}</span>
+              ${ownHtml}
+            </div>`);
+          }
+        };
+        addGrp("🛠️ Chế tác (Thiết kế)", det.rc);
+        addGrp("⬆️ Tiến hóa", det.up);
+        addGrp("🎨 Nhuộm màu", det.cu);
+        if (blocks.length) {
+          els.recipeEl.innerHTML = blocks.join("");
+          els.recipeEl.querySelectorAll(".recipe-row").forEach((r) => {
+            r.addEventListener("click", () => {
+              const target = state.itemsById?.get(Number(r.dataset.mid));
+              if (target) {
+                if (window.innerWidth < 960 || !$("itemDetailModal")?.classList.contains("hidden")) openItemDetailModal(target);
+                else showWardrobeDetail(target);
+              }
+            });
+          });
+          els.recipeSecEl.classList.remove("hidden");
+        }
+      }
+    });
   }
-  descEl.innerHTML = `<div class="muted" style="font-size:11.5px">Xem mô tả online:</div>`;
 }
 
 function showWardrobeDetail(it) {
@@ -1850,7 +1918,10 @@ function showWardrobeDetail(it) {
     langsEl: $("gwdLangs"),
     descEl: $("gwdDesc"),
     linksEl: $("gwdWebLinks"),
+    obtainEl: $("gwdObtain"),
     obtainSecEl: $("gwdObtainSec"),
+    recipeEl: $("gwdRecipe"),
+    recipeSecEl: $("gwdRecipeSec"),
     topSecEl: $("gwdTopScoreSec"),
     topEl: $("gwdTopScore"),
     foldersEl: $("gwdFolders")
@@ -1930,7 +2001,10 @@ function openItemDetailModal(it) {
     langsEl: $("idmLangs"),
     descEl: $("idmDesc"),
     linksEl: $("idmWebLinks"),
+    obtainEl: $("idmObtain"),
     obtainSecEl: $("idmObtainSec"),
+    recipeEl: $("idmRecipe"),
+    recipeSecEl: $("idmRecipeSec"),
     topSecEl: $("idmTopScoreSec"),
     topEl: $("idmTopScore")
   });
@@ -1975,6 +2049,7 @@ function saveOwned() {
       localStorage.removeItem(`nstt_wardrobe_name_${state.server}`);
     }
   } catch {}
+  if (typeof syncAllViews === "function") setTimeout(() => syncAllViews("wardrobe"), 0);
 }
 
 async function switchServer(srv, silent = false) {
@@ -2022,6 +2097,7 @@ async function switchServer(srv, silent = false) {
   if ($("view-wardrobe")?.classList.contains("active")) renderBrowseGallery();
   if ($("view-arena17")?.classList.contains("active")) renderArena17();
   tickCountdowns();
+  if (typeof syncAllViews === "function") syncAllViews("server");
   if (!silent) showToast(`🌐 Đã chuyển sang ${SERVER_CFG[next].label} (${fmt(state.stages.length)} ải)!`);
 }
 function updateWardrobeBadges() {
@@ -2635,6 +2711,14 @@ async function boot() {
     state.descTop = descTopRes || {};
     state.topScoring = topScRes || {};
     state.suitsList = Array.isArray(suitsRes) ? suitsRes : [];
+    state.itemToSuitImg = new Map();
+    for (const s of state.suitsList) {
+      const sImg = s[3];
+      if (!sImg) continue;
+      for (const iid of (s[4] || [])) {
+        if (!state.itemToSuitImg.has(Number(iid))) state.itemToSuitImg.set(Number(iid), sImg);
+      }
+    }
     state._rawStagesVn = stRes;
     state.stagesByServer.vn = parseStagesForServer(stRes, "vn");
     state.stages = state.stagesByServer.vn;
@@ -3649,5 +3733,122 @@ document.addEventListener("DOMContentLoaded", () => {
   // Esc also closes Upgrade Radar modal
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") $("upgradeRadarModal")?.classList.add("hidden");
+  });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PRO PACK v4: 32-SHARD FULL DETAILS · HD LIGHTBOX · KHO WEB · 9-TAB SYNC
+   ══════════════════════════════════════════════════════════════════════════ */
+const DETAIL_SHARD_CACHE = new Map();
+const DETAIL_SHARD_INFLIGHT = new Map();
+
+async function loadItemDetailShard(id) {
+  const sid = Number(id) % 32;
+  if (DETAIL_SHARD_CACHE.has(sid)) {
+    return DETAIL_SHARD_CACHE.get(sid)?.[String(id)] || null;
+  }
+  if (!DETAIL_SHARD_INFLIGHT.has(sid)) {
+    DETAIL_SHARD_INFLIGHT.set(
+      sid,
+      fetch(`data/details/s${sid}.json`)
+        .then((r) => (r.ok ? r.json() : {}))
+        .catch(() => ({}))
+        .then((data) => { DETAIL_SHARD_CACHE.set(sid, data); DETAIL_SHARD_INFLIGHT.delete(sid); return data; })
+    );
+  }
+  const shard = await DETAIL_SHARD_INFLIGHT.get(sid);
+  return shard?.[String(id)] || null;
+}
+
+/* ── HD Image Lightbox ── */
+function openLightbox(src, caption = "") {
+  const modal = $("imgLightboxModal");
+  const img = $("lightboxImg");
+  if (!modal || !img || !src) return;
+  img.src = src;
+  if ($("lightboxCaption")) $("lightboxCaption").textContent = caption;
+  modal.classList.remove("hidden");
+}
+
+/* ── Kho Web Hub (5 integrated sites with iframe preview + open external) ── */
+let _webHubSrc = "annie_vn";
+let _webHubItem = null;
+
+function buildWebHubUrl(src, qText, item) {
+  const id = item?.id || (/^\d{4,7}$/.test(qText) ? qText : "");
+  const q = encodeURIComponent(qText || item?.nameEn || item?.nameVn || "");
+  if (src === "annie_vn") return id ? `https://annie-nikki.homes/vi/items/${id}` : "https://annie-nikki.homes";
+  if (src === "annie_cn") return id ? `https://annie-nikki.homes/vi/items/${id}?server=cn` : "https://annie-nikki.homes/?server=cn";
+  if (src === "wiki_en") {
+    const qEn = encodeURIComponent(qText || item?.nameEn || item?.nameVn || "Love Nikki");
+    return `https://lovenikki.fandom.com/wiki/Special:Search?query=${qEn}`;
+  }
+  if (src === "nikkicalc") return "https://nikkicalc.com/";
+  if (src === "bwiki_cn") {
+    const qCn = encodeURIComponent(qText || item?.nameCn || "奇迹暖暖");
+    return `https://wiki.biligame.com/qjnn/index.php?search=${qCn}`;
+  }
+  return "https://annie-nikki.homes";
+}
+
+function updateWebHubFrame() {
+  const q = ($("txtWebHubQuery")?.value || "").trim();
+  const url = buildWebHubUrl(_webHubSrc, q, _webHubItem);
+  if ($("lblWebHubUrl")) $("lblWebHubUrl").textContent = url;
+  if ($("btnWebHubOpenExt")) $("btnWebHubOpenExt").href = url;
+  const fr = $("webHubFrame");
+  if (fr && $("view-weblinks")?.classList.contains("active")) {
+    if (fr.src !== url) fr.src = url;
+  }
+}
+
+function syncWebHubItem(it) {
+  if (!it) return;
+  _webHubItem = it;
+  if ($("txtWebHubQuery")) $("txtWebHubQuery").value = it.name || String(it.id);
+  updateWebHubFrame();
+}
+
+/* ── Global 9-Tab Synchronization Dispatcher ── */
+function syncAllViews(reason = "") {
+  if (typeof renderHomeDashboard === "function") renderHomeDashboard();
+  if (typeof renderCompareView === "function" && $("view-compare")?.classList.contains("active")) renderCompareView();
+  if (typeof renderBrowseGallery === "function" && $("view-wardrobe")?.classList.contains("active")) renderBrowseGallery();
+  if (activeDetailItem && !$("gwDetailContent")?.classList.contains("hidden")) showWardrobeDetail(activeDetailItem);
+  if (typeof renderEnemySkillSim === "function") renderEnemySkillSim();
+  if (typeof updateStaminaAndForecast === "function") updateStaminaAndForecast();
+  if (reason === "server" && state.currentWeights?.some((w) => w > 0)) runOptimization();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  // Lightbox triggers
+  $("btnCloseLightbox")?.addEventListener("click", () => $("imgLightboxModal")?.classList.add("hidden"));
+  $("imgLightboxModal")?.addEventListener("click", (e) => { if (e.target === $("imgLightboxModal")) $("imgLightboxModal").classList.add("hidden"); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("imgLightboxModal")?.classList.add("hidden"); });
+
+  ["imgHeroArtwork", "gwdImg", "idmImg"].forEach((id) => {
+    $(id)?.addEventListener("click", () => {
+      const el = $(id);
+      const cap = id === "imgHeroArtwork" ? ($("lblPreviewName")?.textContent || "") : (activeDetailItem?.name || "");
+      if (el?.src && !el.src.startsWith("data:image/svg")) openLightbox(el.src, cap);
+    });
+  });
+  $("cmpResultWrap")?.addEventListener("click", (e) => {
+    const img = e.target.closest(".cmp-art img");
+    if (img?.src && !img.src.startsWith("data:image/svg")) openLightbox(img.src, "");
+  });
+
+  // Kho Web Tab wiring
+  $("webHubTabs")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-wsrc]");
+    if (!b) return;
+    _webHubSrc = b.dataset.wsrc;
+    document.querySelectorAll("#webHubTabs button").forEach((x) => x.classList.toggle("active", x === b));
+    updateWebHubFrame();
+  });
+  $("txtWebHubQuery")?.addEventListener("keydown", (e) => { if (e.key === "Enter") updateWebHubFrame(); });
+  document.querySelectorAll('.nav-item[data-view="weblinks"]').forEach((b) => {
+    b.addEventListener("click", () => setTimeout(updateWebHubFrame, 40));
   });
 });

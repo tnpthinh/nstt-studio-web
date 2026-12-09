@@ -34,6 +34,7 @@
           <button class="nav-item" data-view="events">Sự Kiện</button>
           <button class="nav-item" data-view="wardrobe">Tủ Đồ</button>
           <button class="nav-item" data-view="compare">So Sánh</button>
+          <button class="nav-item" data-view="weblinks">Kho Web</button>
         </nav>
       </div>
 
@@ -799,8 +800,12 @@
                     <div id="gwdWebLinks" class="gwd-web-links"></div>
                   </div>
                   <div class="gwd-sec hidden" id="gwdObtainSec">
-                    <div class="idm-lbl">Nguồn</div>
+                    <div class="idm-lbl">🎁 Cách nhận &amp; Bản cập nhật</div>
                     <div id="gwdObtain" class="idm-obtain"></div>
+                  </div>
+                  <div class="gwd-sec hidden" id="gwdRecipeSec">
+                    <div class="idm-lbl">🛠️ Cách chế · Tiến hóa · Nhuộm</div>
+                    <div id="gwdRecipe" class="recipe-list"></div>
                   </div>
                   <div class="gwd-actions">
                     <button id="btnGwdToggleOwn" class="btn-soft full">✓ Đã nhận</button>
@@ -847,6 +852,33 @@
             </div>
           </div>
         </section>
+        <!-- ══════════ MỤC 8: KHO WEB TRA CỨU TÍCH HỢP (ANNIE · WIKI · NIKKICALC · BWIKI) ══════════ -->
+        <section id="view-weblinks" class="view">
+          <div class="clean-card">
+            <div class="card-head-row" style="margin-bottom:8px">
+              <h2 class="sec-title">🌐 Kho Web Tra Cứu</h2>
+              <div style="display:flex;gap:6px;align-items:center">
+                <a id="btnWebHubOpenExt" class="btn-primary sm-btn" href="https://annie-nikki.homes" target="_blank" rel="noopener" style="text-decoration:none">↗ Mở tab mới</a>
+              </div>
+            </div>
+            <div class="webhub-bar">
+              <input id="txtWebHubQuery" type="text" class="clean-input" placeholder="Tìm tên đồ / mã #id trên web..." style="flex:1;min-width:160px" />
+              <div class="webhub-tabs" id="webHubTabs">
+                <button type="button" class="st-tool-btn active" data-wsrc="annie_vn">🇻🇳 Annie VN</button>
+                <button type="button" class="st-tool-btn" data-wsrc="annie_cn">🇨🇳 Annie CN</button>
+                <button type="button" class="st-tool-btn" data-wsrc="wiki_en">🇺🇸 Wiki EN</button>
+                <button type="button" class="st-tool-btn" data-wsrc="nikkicalc">📊 Nikki Calc</button>
+                <button type="button" class="st-tool-btn" data-wsrc="bwiki_cn">📖 BiliBili CN</button>
+              </div>
+            </div>
+            <div class="webhub-url-line">
+              <span id="lblWebHubUrl" class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">https://annie-nikki.homes</span>
+            </div>
+            <div class="webhub-frame-wrap">
+              <iframe id="webHubFrame" class="webhub-frame" src="about:blank" loading="lazy" referrerpolicy="no-referrer"></iframe>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -890,8 +922,12 @@
             <div id="idmWebLinks" class="gwd-web-links"></div>
           </div>
           <div class="idm-sec hidden" id="idmObtainSec">
-            <div class="idm-lbl">Nguồn</div>
+            <div class="idm-lbl">🎁 Cách nhận &amp; Bản cập nhật</div>
             <div id="idmObtain" class="idm-obtain"></div>
+          </div>
+          <div class="idm-sec hidden" id="idmRecipeSec">
+            <div class="idm-lbl">🛠️ Cách chế · Tiến hóa · Nhuộm</div>
+            <div id="idmRecipe" class="recipe-list"></div>
           </div>
           <div class="idm-actions">
             <button id="btnIdmToggleOwn" class="btn-soft">✓ Đã nhận</button>
@@ -900,6 +936,15 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ═══ LIGHTBOX PHÓNG TO ẢNH HD ═══ -->
+  <div id="imgLightboxModal" class="modal-backdrop hidden">
+    <div class="lightbox-card">
+      <button class="btn-icon-sm lightbox-close" id="btnCloseLightbox" title="Đóng">✕</button>
+      <img id="lightboxImg" src="" alt="HD Preview" />
+      <div id="lightboxCaption" class="lightbox-cap"></div>
     </div>
   </div>
 

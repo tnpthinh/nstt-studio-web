@@ -2455,3 +2455,53 @@ body.cols-5 .gw-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !importa
 .item-mini-tag.hit {
   background: #fef3c7; color: #92400e; border-color: #f59e0b;
 }
+
+
+/* ═══ RECIPES · VERSION BADGES · HD LIGHTBOX · KHO WEB ═══ */
+.ver-badge {
+  display: inline-block; padding: 2px 7px; border-radius: 6px;
+  font-size: 11px; font-weight: 700; margin: 0 4px 4px 0;
+  background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+}
+.ver-badge.suit { background: #fdf2f8; color: #be185d; border-color: #fbcfe8; }
+.ob-line { font-size: 12px; line-height: 1.45; color: var(--ink, #3f2334); }
+.recipe-grp-lbl {
+  font-size: 11px; font-weight: 800; color: var(--accent-deep, #c43c78);
+  margin: 6px 0 3px; text-transform: uppercase;
+}
+.recipe-grp-lbl:first-child { margin-top: 0; }
+.recipe-list { display: flex; flex-direction: column; gap: 4px; }
+.recipe-row {
+  display: flex; align-items: center; gap: 8px; padding: 4px 7px;
+  border-radius: 8px; border: 1px solid var(--line, #e8d2dc);
+  background: var(--panel2, #fff); cursor: pointer; font-size: 12px;
+}
+.recipe-row:hover { border-color: var(--accent, #e45d96); }
+.recipe-row img { width: 32px; height: 32px; border-radius: 6px; object-fit: contain; background: #faf2f6; flex-shrink: 0; }
+.recipe-row-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recipe-qty { font-weight: 800; color: var(--accent-deep, #c43c78); font-size: 11.5px; }
+.recipe-own { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 99px; }
+.recipe-own.yes { background: #ecfdf5; color: #047857; }
+.recipe-own.no  { background: #fef2f2; color: #b91c1c; }
+
+.lightbox-card {
+  position: relative; max-width: 92vw; max-height: 92vh;
+  background: #ffffff; border-radius: 14px; padding: 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+body.dark .lightbox-card { background: #221723; }
+.lightbox-close { position: absolute; top: 8px; right: 8px; z-index: 2; }
+#lightboxImg { max-width: 84vw; max-height: 78vh; object-fit: contain; border-radius: 8px; }
+.lightbox-cap { font-size: 13px; font-weight: 700; color: var(--ink, #3f2334); text-align: center; }
+#imgHeroArtwork, #gwdImg, #idmImg, .cmp-art img { cursor: zoom-in; }
+
+.webhub-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+.webhub-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.webhub-tabs .st-tool-btn.active { background: var(--accent, #e45d96); color: #fff; border-color: var(--accent, #e45d96); }
+.webhub-url-line { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.webhub-frame-wrap {
+  width: 100%; height: 68vh; min-height: 440px;
+  border: 1px solid var(--line, #e8d2dc); border-radius: 10px; overflow: hidden; background: #fff;
+}
+.webhub-frame { width: 100%; height: 100%; border: none; }
