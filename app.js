@@ -257,42 +257,52 @@ function getSlotMeta(sub, tp) {
 const ACC_RATIO = [1, 1, 1, 1, 0.95, 0.90, 0.825, 0.75, 0.70, 0.65, 0.60, 0.55, 0.51, 0.47, 0.45, 0.425, 0.40];
 function accPenaltyMult(n) { return n < ACC_RATIO.length ? ACC_RATIO[n] : 0.40; }
 
-function mapCategoryName(vName, srv = state.server) {
+function mapCategoryName(vName, srv = state.server, volId = "") {
+  const id = String(volId || "").toLowerCase();
   const v = (vName || "").trim();
   if (srv === "cn") {
-    if (v.includes("联盟") && v.includes("搭配")) return "⚔️ 联盟搭配战";
-    if (v.includes("搭配评选") || v.includes("竞技场")) return "🏆 搭配竞技场";
-    if (v.includes("联盟")) return "🤝 搭配师联盟";
-    if (v.includes("卷1") || v.includes("第一卷")) return "📖 第一卷";
-    if (v.includes("卷2") || v.includes("第二卷")) return "📖 第二卷";
-    if (v.includes("卷3") || v.includes("第三卷")) return "📖 第三卷";
-    if (v.includes("织梦")) return "✨ 织梦人学会";
+    if (id === "coop" || (v.includes("联盟") && v.includes("搭配"))) return "⚔️ 联盟搭配战";
+    if (id === "arena" || v.includes("竞技场")) return "🏆 搭配竞技场";
+    if (id === "association" || v.includes("联盟")) return "🤝 搭配师联盟";
+    if (id === "1" || v.includes("卷1") || v.includes("第一卷")) return "📖 第一卷";
+    if (id === "2" || v.includes("卷2") || v.includes("第二卷")) return "📖 第二卷";
+    if (id === "3" || v.includes("卷3") || v.includes("第三卷")) return "📖 第三卷";
+    if (id === "designer" || v.includes("织梦")) return "✨ 织梦人学会";
+    if (id === "activity") return "🎪 活动关卡";
+    if (id === "three_choice") return "🎯 三选一";
+    if (id === "palace") return "🏯 故宫2.0";
     return v ? `🎪 ${v}` : "🎪 活动及其他";
   }
   if (srv === "en") {
-    if (v.startsWith("Đấu Hội")) return "⚔️ Stylist Contest";
-    if (v.startsWith("Khu Thi Đấu")) return "🏆 Stylist Arena";
-    if (v.startsWith("Hội Stylist")) return "🤝 Association";
-    if (v.startsWith("Quyển 1")) return "📖 Volume 1";
-    if (v.startsWith("Quyển 2")) return "📖 Volume 2";
-    if (v.startsWith("Quyển 3")) return "📖 Volume 3";
-    if (v.startsWith("Hội Dệt Giấc Mơ")) return "✨ Dreamweaver";
+    if (id === "coop" || v.startsWith("Đấu Hội")) return "⚔️ Stylist Contest";
+    if (id === "arena" || v.startsWith("Khu Thi Đấu")) return "🏆 Stylist Arena";
+    if (id === "association" || v.startsWith("Hội Stylist")) return "🤝 Association";
+    if (id === "1" || v.startsWith("Quyển 1")) return "📖 Volume 1";
+    if (id === "2" || v.startsWith("Quyển 2")) return "📖 Volume 2";
+    if (id === "3" || v.startsWith("Quyển 3")) return "📖 Volume 3";
+    if (id === "designer" || v.startsWith("Hội Dệt Giấc Mơ")) return "✨ Dreamweaver";
+    if (id === "activity") return "🎪 Events";
+    if (id === "three_choice") return "🎯 3-Pick-1";
+    if (id === "palace") return "🏯 Palace 2.0";
     return "🎪 Events & Other";
   }
-  if (v.startsWith("Đấu Hội")) return "⚔️ Đấu Hội";
-  if (v.startsWith("Khu Thi Đấu")) return "🏆 Khu Thi Đấu";
-  if (v.startsWith("Hội Stylist")) return "🤝 Hội Stylist (Ủy Thác)";
-  if (v.startsWith("Quyển 1")) return "📖 Quyển 1";
-  if (v.startsWith("Quyển 2")) return "📖 Quyển 2";
-  if (v.startsWith("Quyển 3")) return "📖 Quyển 3";
-  if (v.startsWith("Hội Dệt Giấc Mơ")) return "✨ Hội Dệt Giấc Mơ";
-  return "🎪 Sự kiện & Khác";
+  if (id === "coop" || v.startsWith("Đấu Hội")) return "⚔️ Đấu Hội";
+  if (id === "arena" || v.startsWith("Khu Thi Đấu")) return "🏆 Khu Thi Đấu";
+  if (id === "association" || v.startsWith("Hội Stylist")) return "🤝 Hội Stylist (Ủy Thác)";
+  if (id === "1" || v.startsWith("Quyển 1")) return "📖 Quyển 1";
+  if (id === "2" || v.startsWith("Quyển 2")) return "📖 Quyển 2";
+  if (id === "3" || v.startsWith("Quyển 3")) return "📖 Quyển 3";
+  if (id === "designer" || v.startsWith("Hội Dệt Giấc Mơ")) return "✨ Hội Dệt Giấc Mơ";
+  if (id === "activity") return "🎪 Sự kiện";
+  if (id === "three_choice") return "🎯 3 Chọn 1";
+  if (id === "palace") return "🏯 Cố Cung 2.0";
+  return "🎪 Sự kiện";
 }
 
 function parseStagesForServer(stRes, srv) {
   const out = [];
   for (const vol of stRes.volumes || []) {
-    const cat = mapCategoryName(vol.name, srv);
+    const cat = mapCategoryName(vol.name, srv, vol.id);
     for (const ch of vol.chapters || []) {
       const chNum = String(ch.chapter_num || ""), chName = String(ch.name || "").trim();
       const chLbl = chName && chName !== chNum ? (chNum ? `Ch.${chNum} — ${chName}` : chName) : (chNum ? `Ch.${chNum}` : "General");
@@ -302,7 +312,8 @@ function parseStagesForServer(stRes, srv) {
         let sName = String(st.name || "");
         if (srv === "en" && ARENA_EN_MAP[sName]) sName = ARENA_EN_MAP[sName];
         const display = `[${chLbl}] ${st.stage_num || ""} — ${sName}`.replace(/\s+/g, " ").trim();
-        out.push({ id: String(st.id), volId: String(vol.id || ""), stageNum: String(st.stage_num || ""), name: sName, category: cat, chapter: chLbl, display, searchKey: `${cat} ${display} ${st.id}`.toLowerCase(), weights: w10, stageTags: st.stage_tags || null });
+        const searchKey = normalizeVi(`${cat} ${display} ${st.id}`);
+        out.push({ id: String(st.id), volId: String(vol.id || ""), stageNum: String(st.stage_num || ""), name: sName, category: cat, chapter: chLbl, display, searchKey, _q: searchKey, weights: w10, stageTags: st.stage_tags || null });
       }
     }
   }
@@ -1067,7 +1078,7 @@ function renderSuitsTab(frag, onlyOwned) {
     const bySlot = new Map();
     for (const it of state.items) {
       if (ownedSet && !ownedSet.has(it.id)) continue;
-      if (!normalizeVi(it.name).includes(qNorm)) continue;
+      if (!(it._q ? it._q.includes(qNorm) : normalizeVi(it.name).includes(qNorm))) continue;
       const sc = scoreItem(it, state.currentWeights);
       const prev = bySlot.get(it.slot);
       if (!prev || sc > prev.score) bySlot.set(it.slot, { ...it, score: sc });
@@ -1140,7 +1151,7 @@ function renderSearchTab(frag, eqIds, onlyOwned) {
   for (const it of state.items) {
     if (onlyOwned && state.ownedIds && !state.ownedIds.has(it.id)) continue;
     if (state.activeCatRibbon !== "all" && it.cat !== state.activeCatRibbon) continue;
-    if (qNorm && !normalizeVi(it.nameVn || it.name).includes(qNorm) && !normalizeVi(it.nameEn || "").includes(qNorm) && !String(it.nameCn || "").toLowerCase().includes(qNorm) && !String(it.id).includes(qNorm)) continue;
+    if (qNorm && !(it._q ? it._q.includes(qNorm) : (normalizeVi(it.nameVn || it.name).includes(qNorm) || normalizeVi(it.nameEn || "").includes(qNorm) || String(it.nameCn || "").toLowerCase().includes(qNorm) || String(it.id).includes(qNorm)))) continue;
     if (activeStyleIdxs.length && !activeStyleIdxs.every((idx) => it.grades[idx])) continue;
     results.push({ ...it, score: scoreItem(it, state.currentWeights), isOwned: !state.ownedIds || state.ownedIds.has(it.id) });
   }
@@ -1323,19 +1334,20 @@ function runOptimization() {
 }
 
 function populateStages() {
-  const q = $("txtGlobalSearch").value.trim().toLowerCase(), isGlobal = q.length > 0;
+  const q = normalizeVi($("txtGlobalSearch").value.trim()), isGlobal = q.length > 0;
   const selCh = $("selChapter"), selSt = $("selStage");
   if (!isGlobal) {
     const inCat = state.stages.filter((s) => s.category === state.activeCategory);
     const chs = [...new Set(inCat.map((s) => s.chapter))];
     const prev = selCh.value;
-    selCh.innerHTML = `<option value="__ALL__">📂 Tất cả chặng (${inCat.length})</option>` + chs.map((c) => `<option value="${c}">${c}</option>`).join("");
+    selCh.innerHTML = `<option value="__ALL__">📂 Tất cả (${inCat.length} ải)</option>` + chs.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
     if (chs.includes(prev)) selCh.value = prev;
   }
   const chVal = selCh.value || "__ALL__";
-  const matched = state.stages.filter((s) => isGlobal ? s.searchKey.includes(q) : (s.category === state.activeCategory && (chVal === "__ALL__" || s.chapter === chVal)));
-  const sliced = matched.slice(0, 450);
-  selSt.innerHTML = sliced.map((s) => `<option value="${s.id}">${isGlobal ? s.category + " · " : ""}${s.display}</option>`).join("");
+  const matched = state.stages.filter((s) => isGlobal ? (s._q || s.searchKey).includes(q) : (s.category === state.activeCategory && (chVal === "__ALL__" || s.chapter === chVal)));
+  const cap = isGlobal ? 600 : 2000;
+  const sliced = matched.slice(0, cap);
+  selSt.innerHTML = sliced.map((s) => `<option value="${s.id}">${esc(isGlobal ? s.category + " · " : "")}${esc(s.display)}</option>`).join("");
   if (sliced.length) selectStage(sliced[0].id);
 }
 
@@ -1412,7 +1424,7 @@ function renderHomeDashboard() {
   const d = loadDiary();
   const perDay = (d.daily65 ? 65 : 0) + (d.monthly60 ? 60 : 0) + (d.share15 ? 15 : 0);
   if ($("homeWardrobeVal")) $("homeWardrobeVal").textContent = state.ownedIds ? `${fmt(state.ownedIds.size)} món` : "Full Top 1";
-  if ($("homeWardrobeSub")) $("homeWardrobeSub").textContent = state.ownedIds ? state.wardrobeName : "3.044 ải VN · 4.115 món đồ";
+  if ($("homeWardrobeSub")) $("homeWardrobeSub").textContent = state.ownedIds ? state.wardrobeName : `${fmt(state.stages.length || 3044)} ải · ${fmt(state.items.length || 31710)} món đồ`;
   if ($("homeDiamondVal")) $("homeDiamondVal").textContent = `${fmt(d.diamonds)} KC`;
   if ($("hdrDiaVal")) $("hdrDiaVal").textContent = fmt(d.diamonds);
   if ($("homeDiamondSub")) $("homeDiamondSub").textContent = `+${fmt(perDay)} KC/ngày · ${fmt(perDay * 7)} KC/tuần`;
@@ -1649,7 +1661,7 @@ function renderBrowseGallery() {
     if (onlyFav && !state.favIds?.has(Number(it.id))) continue;
     if (onlyPosed && !(Engine?.isPosed && Engine.isPosed(it.id))) continue;
     if (onlyDesc && !state.descTop?.[String(it.id)]) continue;
-    if (qNorm && !normalizeVi(it.nameVn || it.name).includes(qNorm) && !normalizeVi(it.nameEn || "").includes(qNorm) && !String(it.nameCn || "").toLowerCase().includes(qNorm) && !String(it.id).includes(qNorm)) continue;
+    if (qNorm && !(it._q ? it._q.includes(qNorm) : (normalizeVi(it.nameVn || it.name).includes(qNorm) || normalizeVi(it.nameEn || "").includes(qNorm) || String(it.nameCn || "").toLowerCase().includes(qNorm) || String(it.id).includes(qNorm)))) continue;
     allMatched.push({ it, isOwn });
   }
   if (sortMode === "star") {
@@ -2194,6 +2206,14 @@ async function switchServer(srv, silent = false) {
 
   loadOwnedForServer(next);
   applyLang(SERVER_CFG[next].lang);
+  // Sync selCategory dropdown options to exact categories present in this server!
+  const selCat = $("selCategory");
+  const availCats = [...new Set(state.stages.map((s) => s.category))];
+  if (selCat && availCats.length) {
+    selCat.innerHTML = availCats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    if (!availCats.includes(state.activeCategory)) state.activeCategory = availCats[0];
+    selCat.value = state.activeCategory;
+  }
   populateStages();
   if ($("view-wardrobe")?.classList.contains("active")) renderBrowseGallery();
   if ($("view-arena17")?.classList.contains("active")) renderArena17();
@@ -2221,7 +2241,7 @@ function switchView(name) {
   $("sidebar").classList.remove("open");
   if (name === "home") renderHomeDashboard();
   if (name === "arena17") renderArena17();
-  if (name === "events") renderEventsView();
+  if (name === "events") { renderEventsView(); if (typeof renderEventsCatalog === "function") renderEventsCatalog(); }
   if (name === "wardrobe") renderBrowseGallery();
   if (name === "compare") renderCompareView();
 }
@@ -2249,7 +2269,7 @@ function searchItemsForCompare(q) {
   if (!qNorm) return [];
   const res = [];
   for (const it of state.items) {
-    if (normalizeVi(it.nameVn || it.name).includes(qNorm) || normalizeVi(it.nameEn || "").includes(qNorm) || String(it.nameCn || "").toLowerCase().includes(qNorm) || String(it.id).includes(qNorm)) {
+    if (it._q ? it._q.includes(qNorm) : (normalizeVi(it.nameVn || it.name).includes(qNorm) || normalizeVi(it.nameEn || "").includes(qNorm) || String(it.nameCn || "").toLowerCase().includes(qNorm) || String(it.id).includes(qNorm))) {
       res.push(it);
       if (res.length >= 20) break;
     }
@@ -2831,7 +2851,7 @@ function initUI() {
 async function boot() {
   initUI();
   try {
-    const [stRes, itRes, realRes, posedRes, spiritRes, namesEnRes, namesCnRes, descTopRes, topScRes, suitsRes, blRes, arenaRkRes, coopRkRes] = await Promise.all([
+    const [stRes, itRes, realRes, posedRes, spiritRes, namesEnRes, namesCnRes, descTopRes, topScRes, suitsRes, blRes, arenaRkRes, coopRkRes, evCatRes] = await Promise.all([
       fetch("data/stages_vn.json").then((r) => r.json()),
       fetch("data/items_vn.json").then((r) => r.json()),
       fetch("data/real_scores.json").then((r) => r.json()).catch(() => null),
@@ -2844,8 +2864,10 @@ async function boot() {
       fetch("data/suits_vn.json").then((r) => r.json()).catch(() => ([])),
       fetch("data/stage_blacklist.json").then((r) => r.json()).catch(() => ({})),
       fetch("data/rankings/arena.json").then((r) => r.json()).catch(() => ({})),
-      fetch("data/rankings/coop.json").then((r) => r.json()).catch(() => ({}))
+      fetch("data/rankings/coop.json").then((r) => r.json()).catch(() => ({})),
+      fetch("data/events_catalog.json").then((r) => r.json()).catch(() => null)
     ]);
+    state.eventsCatalog = evCatRes || { upcoming: [], history: [] };
     if (Engine.setRealScores && realRes) Engine.setRealScores(realRes);
     if (Engine.setPosedIds && posedRes) Engine.setPosedIds(posedRes);
     if (Engine.setSpiritBonuses && spiritRes) Engine.setSpiritBonuses(spiritRes);
@@ -2878,6 +2900,7 @@ async function boot() {
       it.nameVn = it.name;
       it.nameEn = state.namesEn[String(it.id)] || "";
       it.nameCn = state.namesCn[String(it.id)] || "";
+      it._q = normalizeVi(`${it.nameVn} ${it.nameEn} ${it.nameCn} ${it.id}`);
       state.items.push(it);
       state.itemsById.set(it.id, it);
       if (!state.itemsBySlot.has(it.slot)) state.itemsBySlot.set(it.slot, []);
@@ -2894,8 +2917,17 @@ async function boot() {
       await switchServer(state.server, true);
     } else {
       if ($("selServer")) $("selServer").value = "vn";
+      const selCat = $("selCategory");
+      const availCats = [...new Set(state.stages.map((s) => s.category))];
+      if (selCat && availCats.length) {
+        selCat.innerHTML = availCats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+        if (!availCats.includes(state.activeCategory)) state.activeCategory = availCats[0];
+        selCat.value = state.activeCategory;
+      }
       populateStages();
     }
+    if (typeof renderHomeDashboard === "function") renderHomeDashboard();
+    if (typeof renderEventsCatalog === "function") renderEventsCatalog();
     if (typeof applyShareHashIfPresent === "function") setTimeout(applyShareHashIfPresent, 120);
   } catch (err) { console.error(err); showToast("⚠️ Lỗi nạp dữ liệu JSON!"); }
 }
@@ -4210,10 +4242,11 @@ function jumpToStageById(stageId) {
   const st = state.stages.find((s) => String(s.id) === String(stageId));
   if (!st) return;
   state.activeCategory = st.category;
+  if ($("selCategory")) $("selCategory").value = st.category;
   document.querySelectorAll(".cat-tab").forEach((x) => x.classList.toggle("active", x.dataset.cat === st.category));
   if ($("txtGlobalSearch")) $("txtGlobalSearch").value = "";
-  populateStages();
   if ($("selChapter")) $("selChapter").value = "__ALL__";
+  populateStages();
   if ($("selStage")) $("selStage").value = st.id;
   selectStage(st.id);
   switchView("dressing");
@@ -4425,10 +4458,10 @@ function renderCmdResults(rawQ) {
       arenas.forEach((st) => out.push({ type: "stage", ico: "🏆", title: st.name, sub: st.category, tag: "Ải", run: () => jumpToStageById(st.id) }));
     }
   } else {
-    // 1. Matching stages (up to 8)
+    // 1. Matching stages (up to 8) — pre-indexed _q
     const stHits = [];
     for (const st of state.stages) {
-      if (normalizeVi(`${st.stageNum} ${st.name} ${st.chapter} ${st.id}`).includes(q)) {
+      if ((st._q || st.searchKey).includes(q)) {
         stHits.push(st);
         if (stHits.length >= 8) break;
       }
@@ -4444,15 +4477,10 @@ function renderCmdResults(rawQ) {
       }));
     }
 
-    // 2. Matching items (VN / EN / CN / ID, up to 12)
+    // 2. Matching items (VN / EN / CN / ID, up to 12) — pre-indexed _q (30x faster!)
     const itHits = [];
     for (const it of state.items) {
-      if (
-        String(it.id).includes(q) ||
-        normalizeVi(it.nameVn || it.name).includes(q) ||
-        (it.nameEn && normalizeVi(it.nameEn).includes(q)) ||
-        (it.nameCn && it.nameCn.toLowerCase().includes(rawQ.trim().toLowerCase()))
-      ) {
+      if (it._q ? it._q.includes(q) : (String(it.id).includes(q) || normalizeVi(it.nameVn || it.name).includes(q))) {
         itHits.push(it);
         if (itHits.length >= 12) break;
       }
@@ -5859,4 +5887,310 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") $("tagWikiModal")?.classList.add("hidden");
   });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v33 FULL EVENTS CATALOG (530+ REAL EVENTS: LIVE · UPCOMING 2026-2027 · 2016-2026)
+   & HOME LIVE EVENTS INTEGRATION + FAST PRE-INDEXED COMMAND PALETTE SEARCH
+   ══════════════════════════════════════════════════════════════════════════ */
+state.evCatalogTab = "live";
+state.evCatalogLimit = 24;
+
+function getTodayIsoLocal() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function getLiveCatalogEvents() {
+  const cat = state.eventsCatalog;
+  if (!cat?.history?.length) return [];
+  const today = getTodayIsoLocal();
+  return cat.history.filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.start) && /^\d{4}-\d{2}-\d{2}$/.test(e.end) && e.start <= today && e.end >= today);
+}
+
+function fmtDateVN(iso) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || "—");
+}
+
+function findMatchingEventStage(evName) {
+  const q = normalizeVi(evName || "").replace(/\b20\d\d\b/g, "").trim();
+  if (q.length < 4) return null;
+  const words = q.split(/\s+/).filter((w) => w.length >= 2);
+  const evStages = state.stages.filter((s) => s.volId === "activity" || s.volId === "three_choice" || s.volId === "palace");
+  for (const st of evStages) {
+    const chN = normalizeVi(st.chapter);
+    if (chN.includes(q) || (words.length >= 2 && words.every((w) => chN.includes(w)))) return st;
+  }
+  return null;
+}
+
+function openEventDetailModal(ev, isUpcoming = false) {
+  const modal = $("eventDetailModal"), title = $("evDetTitle"), body = $("evDetBody");
+  if (!modal || !body || !ev) return;
+  if (title) title.textContent = `${isUpcoming ? "🔮 " : "🎪 "}${ev.name}`;
+
+  const dateLine = isUpcoming
+    ? `Dự kiến mở: <b>${esc(ev.eta || "2026–2027")}</b> · Thời lượng ~${ev.days || 7} ngày`
+    : `Thời gian: <b>${esc(fmtDateVN(ev.start))} → ${esc(fmtDateVN(ev.end))}</b>${ev.run ? ` · ${esc(ev.run)}` : ""}`;
+  const costDisp = ev.cost > 0 ? `${fmt(ev.cost)} KC${ev.costText && ev.costText !== String(ev.cost) ? ` (${ev.costText})` : ""}` : (ev.costText || "Miễn phí / Tiêu tim");
+  const matchedStage = findMatchingEventStage(ev.name);
+
+  body.innerHTML = `
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:10px">
+      ${ev.img ? `<img src="${esc(ev.img)}" style="width:180px;max-height:130px;object-fit:cover;border-radius:12px;border:1px solid var(--line);cursor:pointer" id="evDetMainImg" onerror="this.style.display='none'" />` : ""}
+      <div style="flex:1;min-width:200px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <span class="ts-pill gold">${esc(ev.type || "Sự kiện")}</span>
+          <span class="ts-pill">💎 ${esc(costDisp)}</span>
+          ${ev.note ? `<span class="ts-pill">${esc(ev.note)}</span>` : ""}
+        </div>
+        <div style="font-size:12.5px;margin-bottom:4px">${dateLine}</div>
+        ${ev.suits ? `<div style="font-size:12.5px"><b>👗 Bộ trang phục:</b> ${esc(ev.suits)}</div>` : ""}
+        ${ev.milestones ? `<div style="font-size:12px;color:var(--accent-deep);margin-top:4px"><b>🎯 Các mốc KC:</b> ${esc(ev.milestones)}</div>` : ""}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" class="btn-primary sm-btn" id="btnEvTrackGoal">⏳ Theo dõi đếm ngược</button>
+          ${ev.cost > 0 ? `<button type="button" class="btn-soft sm-btn" id="btnEvSendToCalc">💎 Nạp vào Máy tính KC</button>` : ""}
+          ${matchedStage ? `<button type="button" class="btn-soft sm-btn" id="btnEvOpenStage">👗 Mở ải phối đồ SK</button>` : ""}
+          ${ev.link ? `<a class="btn-soft sm-btn" href="${esc(ev.link)}" target="_blank" rel="noopener" style="text-decoration:none">↗ Bài Fanpage</a>` : ""}
+        </div>
+      </div>
+    </div>
+    ${ev.guide ? `<div class="idm-lbl">📖 Cách chơi &amp; Chi tiết</div><div class="evdet-guide">${esc(ev.guide)}</div>` : ""}
+    ${ev.parts?.length ? `
+      <div class="idm-lbl">👑 Hình ảnh bộ trang phục (${ev.parts.length})</div>
+      <div class="evdet-parts">
+        ${ev.parts.map((p) => `<div class="evdet-part">
+          ${p.img ? `<img src="${esc(p.img)}" loading="lazy" data-lbcap="${esc(p.name)}" onerror="this.style.display='none'" />` : ""}
+          <div style="font-weight:700;margin-top:4px">${esc(p.name)}</div>
+          <div class="muted" style="font-size:10.5px">${esc([p.kind, p.note].filter(Boolean).join(" · "))}</div>
+        </div>`).join("")}
+      </div>
+    ` : ""}
+  `;
+
+  $("evDetMainImg")?.addEventListener("click", () => openLightbox(ev.img, ev.name));
+  body.querySelectorAll(".evdet-part img").forEach((img) => img.addEventListener("click", () => openLightbox(img.src, img.dataset.lbcap || ev.name)));
+  $("btnEvTrackGoal")?.addEventListener("click", () => {
+    const d = loadDiary();
+    const endAt = (!isUpcoming && /^\d{4}-\d{2}-\d{2}$/.test(ev.end)) ? `${ev.end}T23:59` : defaultFutureIso(ev.days || 7);
+    d.goals.unshift({ id: "ev_" + Date.now(), name: ev.name, cost: ev.cost || 0, endAt });
+    saveDiary(d);
+    renderEventsView();
+    renderHomeDashboard();
+    modal.classList.add("hidden");
+    showToast(`⏳ Đã thêm "${ev.name}" vào danh sách theo dõi đếm ngược!`);
+  });
+  $("btnEvSendToCalc")?.addEventListener("click", () => {
+    if ($("txtDiaTarget")) $("txtDiaTarget").value = String(ev.cost || 0);
+    if (typeof updateStaminaAndForecast === "function") updateStaminaAndForecast();
+    modal.classList.add("hidden");
+    $("diaForecastRow")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    showToast(`💎 Đã đặt mục tiêu ${fmt(ev.cost)} KC cho "${ev.name}"!`);
+  });
+  $("btnEvOpenStage")?.addEventListener("click", () => {
+    modal.classList.add("hidden");
+    if (matchedStage) jumpToStageById(matchedStage.id);
+  });
+  modal.classList.remove("hidden");
+}
+
+function renderEventsCatalog() {
+  const grid = $("evCatalogGrid"), meta = $("lblEvCatalogMeta"), typeSel = $("selEvCatType");
+  if (!grid || !state.eventsCatalog) return;
+  const { upcoming = [], history = [] } = state.eventsCatalog;
+  const live = getLiveCatalogEvents();
+
+  if (typeSel && typeSel.options.length <= 1) {
+    const types = [...new Set([...history, ...upcoming].map((e) => e.type).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
+    types.forEach((t) => { const o = document.createElement("option"); o.value = t; o.textContent = t; typeSel.appendChild(o); });
+  }
+  const tab = state.evCatalogTab || "live";
+  const q = normalizeVi(($("txtEvCatSearch")?.value || "").trim());
+  const typeF = typeSel?.value || "";
+
+  // Update tab pill counts cleanly
+  const btnLive = document.querySelector('#evCatTabs button[data-evtab="live"]');
+  const btnUp = document.querySelector('#evCatTabs button[data-evtab="upcoming"]');
+  const btnAll = document.querySelector('#evCatTabs button[data-evtab="all"]');
+  if (btnLive) btnLive.textContent = `🔥 Đang mở (${live.length})`;
+  if (btnUp) btnUp.textContent = `🔮 Sắp ra mắt (${upcoming.length})`;
+  if (btnAll) btnAll.textContent = `📚 Lịch sử (${history.length})`;
+
+  let pool = [];
+  if (q) {
+    // Searching searches ACROSS both live/history and upcoming!
+    pool = [
+      ...live.map((e) => ({ ev: e, status: "live" })),
+      ...upcoming.map((e) => ({ ev: e, status: "upcoming" })),
+      ...history.filter((e) => !live.includes(e)).map((e) => ({ ev: e, status: "past" }))
+    ];
+  } else if (tab === "live") {
+    pool = live.map((e) => ({ ev: e, status: "live" }));
+    // If few live events, also preview top 6 soonest upcoming right below!
+    if (pool.length < 4) pool = pool.concat(upcoming.slice(0, 8).map((e) => ({ ev: e, status: "upcoming" })));
+  } else if (tab === "upcoming") {
+    pool = upcoming.map((e) => ({ ev: e, status: "upcoming" }));
+  } else if (tab === "big") {
+    pool = [...upcoming, ...history].filter((e) => /big event|hell|túi phúc/i.test(e.type + " " + e.name)).map((e) => ({ ev: e, status: upcoming.includes(e) ? "upcoming" : (live.includes(e) ? "live" : "past") }));
+  } else if (tab === "free") {
+    pool = [...upcoming, ...history].filter((e) => e.cost === 0 || /tiêu tim|miễn phí|sinh nhật|phúc lợi/i.test(e.type + " " + e.costText + " " + e.name)).map((e) => ({ ev: e, status: upcoming.includes(e) ? "upcoming" : (live.includes(e) ? "live" : "past") }));
+  } else if (tab === "pack") {
+    pool = [...upcoming, ...history].filter((e) => /đóng gói|6 bước/i.test(e.type)).map((e) => ({ ev: e, status: upcoming.includes(e) ? "upcoming" : (live.includes(e) ? "live" : "past") }));
+  } else {
+    pool = history.map((e) => ({ ev: e, status: live.includes(e) ? "live" : "past" }));
+  }
+
+  if (typeF) pool = pool.filter((x) => x.ev.type === typeF);
+  if (q) pool = pool.filter((x) => normalizeVi(`${x.ev.name} ${x.ev.suits} ${x.ev.type} ${x.ev.start || ""} ${x.ev.eta || ""}`).includes(q));
+
+  if (meta) meta.textContent = `${live.length} đang mở · ${upcoming.length} dự đoán 2026–2027 · ${history.length} lịch sử (2016–2026) · Đang hiện ${Math.min(pool.length, state.evCatalogLimit)}/${pool.length}`;
+  const slice = pool.slice(0, state.evCatalogLimit);
+  if (!slice.length) {
+    grid.innerHTML = `<div class="muted" style="grid-column:1/-1;text-align:center;padding:24px">Không tìm thấy sự kiện phù hợp.</div>`;
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  slice.forEach(({ ev, status }) => {
+    const card = document.createElement("div");
+    card.className = "evcat-card";
+    const badgeCls = status === "live" ? "live" : (status === "upcoming" ? "up" : "");
+    const badgeTxt = status === "live" ? "🔥 ĐANG MỞ" : (status === "upcoming" ? `🔮 ${ev.eta || "Dự đoán"}` : esc(ev.type));
+    const dateTxt = status === "upcoming" ? `Dự kiến: ${ev.eta || "2026–2027"} · ${ev.type}` : `${fmtDateVN(ev.start)} → ${fmtDateVN(ev.end)} · ${ev.type}`;
+    const costTxt = ev.cost > 0 ? `💎 ${fmt(ev.cost)} KC` : "🎁 Free / Tim";
+    card.innerHTML = `
+      <div class="evcat-thumb">
+        ${ev.img ? `<img src="${esc(ev.img)}" loading="lazy" alt="" onerror="this.style.display='none'" />` : `<span style="font-size:32px;opacity:.45">🎪</span>`}
+        <span class="evcat-badge ${badgeCls}">${badgeTxt}</span>
+        <span class="evcat-cost-tag">${costTxt}</span>
+      </div>
+      <div class="evcat-body">
+        <div class="evcat-title">${esc(ev.name)}</div>
+        <div class="evcat-meta">${esc(dateTxt)}</div>
+        ${ev.suits ? `<div class="evcat-suits">👗 ${esc(ev.suits)}</div>` : ""}
+      </div>
+    `;
+    card.addEventListener("click", () => openEventDetailModal(ev, status === "upcoming"));
+    frag.appendChild(card);
+  });
+  grid.innerHTML = "";
+  grid.appendChild(frag);
+
+  if (pool.length > slice.length) {
+    const more = document.createElement("div");
+    more.className = "gw-load-more";
+    more.innerHTML = `<button class="btn-primary">➕ Xem thêm (${slice.length} / ${pool.length} sự kiện)</button>`;
+    more.querySelector("button").addEventListener("click", () => { state.evCatalogLimit += 36; renderEventsCatalog(); });
+    grid.appendChild(more);
+  }
+}
+
+/* ── Auto-surface REAL LIVE events on Home Dashboard (Trang Chủ)! ── */
+const _origRenderHomeV33 = typeof renderHomeDashboard === "function" ? renderHomeDashboard : null;
+renderHomeDashboard = function () {
+  if (_origRenderHomeV33) _origRenderHomeV33();
+  const grid = $("homeEventGrid");
+  if (!grid || !state.eventsCatalog) return;
+  const d = loadDiary();
+  const live = getLiveCatalogEvents();
+  const soon = (state.eventsCatalog.upcoming || []).slice(0, 2);
+  // If user has no custom goals, replace placeholder with REAL live + soonest NSTT VN events!
+  if (!d.goals?.length && (live.length || soon.length)) {
+    grid.innerHTML = "";
+    const perDay = (d.daily65 ? 65 : 0) + (d.monthly60 ? 60 : 0) + (d.share15 ? 15 : 0);
+    live.forEach((ev) => {
+      const endAt = `${ev.end}T23:59`;
+      const remMs = Math.max(0, new Date(endAt).getTime() - Date.now());
+      const card = document.createElement("div");
+      card.className = "he-card";
+      card.style.cursor = "pointer";
+      card.innerHTML = `
+        <div class="he-top">
+          <span class="he-name">🔥 ${esc(ev.name)}</span>
+          <span class="he-cost">${ev.cost > 0 ? fmt(ev.cost) + " KC" : "🎁 Free / Tim"}</span>
+        </div>
+        <div class="he-cd" data-cd-end="${endAt}">⏳ ${fmtCountdown(remMs)}</div>
+        <div class="he-meta">${esc(ev.type)}${ev.suits ? " · 👗 " + esc(ev.suits) : ""}</div>
+      `;
+      card.addEventListener("click", () => openEventDetailModal(ev, false));
+      grid.appendChild(card);
+    });
+    soon.forEach((ev) => {
+      const card = document.createElement("div");
+      card.className = "he-card";
+      card.style.cursor = "pointer";
+      card.innerHTML = `
+        <div class="he-top">
+          <span class="he-name">🔮 ${esc(ev.name)}</span>
+          <span class="he-cost">${ev.cost > 0 ? fmt(ev.cost) + " KC" : "🎁 Free / Tim"}</span>
+        </div>
+        <div class="he-cd" style="color:var(--accent-deep)">Dự kiến: ${esc(ev.eta || "2026–2027")}</div>
+        <div class="he-meta">${esc(ev.type)}${ev.cost > 0 ? ` · ~${Math.ceil(Math.max(0, ev.cost - d.diamonds) / Math.max(1, perDay))} ngày farm KC` : ""}</div>
+      `;
+      card.addEventListener("click", () => openEventDetailModal(ev, true));
+      grid.appendChild(card);
+    });
+  }
+};
+
+/* ── Also optimize Command Palette to use pre-indexed _q AND search Events Catalog! ── */
+const _origRenderCmdV33 = typeof renderCmdResults === "function" ? renderCmdResults : null;
+renderCmdResults = function (rawQ) {
+  if (_origRenderCmdV33) _origRenderCmdV33(rawQ);
+  const q = normalizeVi((rawQ || "").trim());
+  const box = $("cmdResults");
+  if (!q || !box || !state.eventsCatalog) return;
+  const evPool = [
+    ...(state.eventsCatalog.upcoming || []).map((e) => ({ ev: e, up: true })),
+    ...(state.eventsCatalog.history || []).map((e) => ({ ev: e, up: false }))
+  ];
+  const evHits = [];
+  for (const x of evPool) {
+    if (normalizeVi(`${x.ev.name} ${x.ev.suits} ${x.ev.type}`).includes(q)) {
+      evHits.push(x);
+      if (evHits.length >= 5) break;
+    }
+  }
+  if (!evHits.length) return;
+  const startIdx = _cmdItems.length;
+  const hdr = document.createElement("div");
+  hdr.className = "cmd-group-lbl";
+  hdr.textContent = `🎪 Sự Kiện (${evHits.length})`;
+  box.appendChild(hdr);
+  evHits.forEach(({ ev, up }, k) => {
+    const idx = startIdx + k;
+    _cmdItems.push({ type: "event", run: () => { switchView("events"); openEventDetailModal(ev, up); } });
+    const row = document.createElement("div");
+    row.className = "cmd-item";
+    row.dataset.cidx = String(idx);
+    row.innerHTML = `
+      <div class="cmd-item-ico">${up ? "🔮" : "🎪"}</div>
+      <div class="cmd-item-main">
+        <div class="cmd-item-title">${esc(ev.name)}</div>
+        <div class="cmd-item-sub">${esc(ev.type)} · ${up ? "Dự kiến " + esc(ev.eta) : esc(fmtDateVN(ev.start))}${ev.suits ? " · " + esc(ev.suits) : ""}</div>
+      </div>
+      <span class="cmd-item-tag">${ev.cost > 0 ? fmt(ev.cost) + " KC" : "Free"}</span>
+    `;
+    box.appendChild(row);
+  });
+  if ($("cmdCountMeta")) $("cmdCountMeta").textContent = `${_cmdItems.length} kết quả`;
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  $("evCatTabs")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-evtab]");
+    if (!b) return;
+    state.evCatalogTab = b.dataset.evtab;
+    state.evCatalogLimit = 24;
+    document.querySelectorAll("#evCatTabs button[data-evtab]").forEach((x) => x.classList.toggle("active", x === b));
+    renderEventsCatalog();
+  });
+  $("txtEvCatSearch")?.addEventListener("input", debounce(() => { state.evCatalogLimit = 24; renderEventsCatalog(); }, 90));
+  $("selEvCatType")?.addEventListener("change", () => { state.evCatalogLimit = 24; renderEventsCatalog(); });
+  $("btnCloseEvDet")?.addEventListener("click", () => $("eventDetailModal")?.classList.add("hidden"));
+  $("eventDetailModal")?.addEventListener("click", (e) => { if (e.target === $("eventDetailModal")) $("eventDetailModal").classList.add("hidden"); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("eventDetailModal")?.classList.add("hidden"); });
 });

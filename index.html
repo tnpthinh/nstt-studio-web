@@ -109,7 +109,7 @@
             <div class="home-bento" id="homeCardWardrobe">
               <div class="hb-lbl">TỦ ĐỒ</div>
               <div class="hb-val" id="homeWardrobeVal">Full Top 1</div>
-              <div class="hb-sub" id="homeWardrobeSub">3.044 ải · 4.115 món</div>
+              <div class="hb-sub" id="homeWardrobeSub">3.044 ải · 31.710 món</div>
             </div>
             <div class="home-bento" id="homeCardDiamonds">
               <div class="hb-lbl">KIM CƯƠNG</div>
@@ -167,7 +167,9 @@
               <option value="📖 Quyển 2">📖 Quyển 2</option>
               <option value="📖 Quyển 3">📖 Quyển 3</option>
               <option value="✨ Hội Dệt Giấc Mơ">✨ Dệt Mơ</option>
-              <option value="🎪 Sự kiện & Khác">🎪 Sự Kiện</option>
+              <option value="🎪 Sự kiện">🎪 Sự Kiện (235)</option>
+              <option value="🎯 3 Chọn 1">🎯 3 Chọn 1 (29)</option>
+              <option value="🏯 Cố Cung 2.0">🏯 Cố Cung 2.0</option>
             </select>
             <select id="selChapter" class="game-select" style="max-width:210px"></select>
             <select id="selStage" class="game-select" style="flex:1"></select>
@@ -462,27 +464,6 @@
             <div class="timing-box" id="lblTimingGuide">🎯 Chọn ải để xem chiến thuật tung skill</div>
           </div>
 
-          <!-- TÍNH CHI PHÍ KIM CƯƠNG SỰ KIỆN (EVENT COST CALCULATOR) -->
-          <div class="clean-card" id="eventCostCard" style="margin-top:14px">
-            <div class="card-head-row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
-              <h3 class="sub-title" style="margin:0">💎 Tính Chi Phí Sự Kiện</h3>
-              <div style="display:flex;gap:5px;flex-wrap:wrap" id="evCostPresets">
-                <button type="button" class="st-tool-btn" data-evp="1500,0,5,5,7,30">👗 Ải 5 lượt (30 KC)</button>
-                <button type="button" class="st-tool-btn" data-evp="2100,0,5,5,7,24">🗺️ Map Ải (24 KC)</button>
-                <button type="button" class="st-tool-btn" data-evp="60,0,1,1,7,100">🎰 Rút Gacha (100 KC)</button>
-              </div>
-            </div>
-            <div class="evcost-grid">
-              <label>Tổng cần <input id="evNeed" type="number" class="clean-input sm num" value="1500" min="1" /></label>
-              <label>Hiện có <input id="evHave" type="number" class="clean-input sm num" value="0" min="0" /></label>
-              <label>Tiền/lượt <input id="evPerTry" type="number" class="clean-input sm num" value="5" min="1" /></label>
-              <label>Free/ngày <input id="evFreeDay" type="number" class="clean-input sm num" value="5" min="0" /></label>
-              <label>Số ngày <input id="evDays" type="number" class="clean-input sm num" value="7" min="1" /></label>
-              <label>Giá 1 lượt (KC) <input id="evCostTry" type="number" class="clean-input sm num" value="30" min="0" /></label>
-            </div>
-            <div id="evCostResult" class="evcost-res"></div>
-          </div>
-
           <div class="two-col-grid">
             <!-- Nhóm A: Phân bổ 5 thuộc tính & So điểm địch -->
             <div class="clean-card">
@@ -712,6 +693,30 @@
             <div id="eventGoalsList" class="goals-list"></div>
           </div>
 
+          <!-- KHO SỰ KIỆN TOÀN TẬP (530+ SỰ KIỆN NSTT VN: ĐANG MỞ · SẮP RA MẮT 2026-2027 · LỊCH SỬ 2016-2026) -->
+          <div class="clean-card" id="eventsCatalogCard" style="margin-top:14px">
+            <div class="card-head-row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+              <div>
+                <div class="eyebrow">📅 LỊCH SỰ KIỆN ĐẦY ĐỦ (2016 → 2027)</div>
+                <h3 class="sub-title" style="margin:0">🎪 Kho Sự Kiện Toàn Tập</h3>
+                <p class="muted" id="lblEvCatalogMeta" style="margin:2px 0 0;font-size:12px">Đang nạp danh sách sự kiện...</p>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <input id="txtEvCatSearch" class="clean-input sm" style="width:190px" placeholder="🔍 Tên sự kiện, bộ đồ, năm..." />
+                <select id="selEvCatType" class="clean-select sm" style="max-width:165px"><option value="">🏷️ Tất cả loại</option></select>
+              </div>
+            </div>
+            <div class="evcat-tabs" id="evCatTabs">
+              <button type="button" class="st-tool-btn active" data-evtab="live">🔥 Đang mở</button>
+              <button type="button" class="st-tool-btn" data-evtab="upcoming">🔮 Sắp ra mắt (2026–2027)</button>
+              <button type="button" class="st-tool-btn" data-evtab="all">📚 Toàn bộ (480)</button>
+              <button type="button" class="st-tool-btn" data-evtab="big">👑 Big Event</button>
+              <button type="button" class="st-tool-btn" data-evtab="free">🎁 Miễn phí / Tiêu tim</button>
+              <button type="button" class="st-tool-btn" data-evtab="pack">📦 Đóng gói / 6 Bước</button>
+            </div>
+            <div id="evCatalogGrid" class="evcat-grid"></div>
+          </div>
+
           <!-- ĐỒNG HỒ HỒI THỂ LỰC & GIỜ VÀNG -->
           <div class="clean-card" id="staminaCalcCard" style="margin-top:14px">
             <div class="card-head-row" style="margin-bottom:8px">
@@ -777,7 +782,7 @@
                 </div>
               </div>
               <div class="gw-prog-box">
-                <div class="gw-prog-head"><span>Tổng</span><strong id="gwTotCount">0/4115</strong></div>
+                <div class="gw-prog-head"><span>Tổng</span><strong id="gwTotCount">0/31710</strong></div>
                 <div class="gw-prog-row">
                   <div class="gw-prog-track"><div class="gw-prog-fill" id="gwTotFill" style="width:0%"></div></div>
                   <span class="gw-prog-pct" id="gwTotPct">0%</span>
@@ -1132,6 +1137,17 @@
         <button class="btn-icon-sm" id="btnCloseUpgradeRadar" title="Đóng">✕</button>
       </div>
       <div class="modal-body" id="upgradeRadarList" style="max-height:68vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL CHI TIẾT SỰ KIỆN (ẢNH BỘ ĐỒ · GIÁ KC · CÁC MỐC · CÁCH CHƠI) ═══ -->
+  <div id="eventDetailModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:740px;width:95vw">
+      <div class="modal-head">
+        <h3 id="evDetTitle">🎪 Chi Tiết Sự Kiện</h3>
+        <button class="btn-icon-sm" id="btnCloseEvDet" title="Đóng">✕</button>
+      </div>
+      <div class="modal-body" id="evDetBody" style="max-height:76vh;overflow-y:auto"></div>
     </div>
   </div>
 
@@ -1505,7 +1521,7 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="engine.js?v=32"></script>
-  <script src="app.js?v=32"></script>
+  <script src="engine.js?v=33"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>

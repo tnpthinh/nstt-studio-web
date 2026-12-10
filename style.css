@@ -3002,3 +3002,26 @@ body.fx-off *, body.fx-off *::before, body.fx-off *::after {
 .tw-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .suit-own-btn { position: absolute; top: 6px; left: 6px; padding: 2px 7px; height: 24px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); cursor: pointer; font-size: 11px; font-weight: 700; }
 .suit-own-btn.all-own { background: #D1FAE5; border-color: #10B981; color: #047857; }
+
+
+/* ==========================================================================
+   v33 EVENTS CATALOG (530+ EVENTS · LIVE · UPCOMING 2026-2027 · HISTORY 2016-2026)
+   ========================================================================== */
+.evcat-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.evcat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.evcat-card { display: flex; flex-direction: column; border-radius: 14px; border: 1px solid var(--line); background: var(--panel2); overflow: hidden; cursor: pointer; transition: transform 0.14s, border-color 0.14s; }
+.evcat-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.evcat-thumb { position: relative; height: 132px; background: linear-gradient(135deg, var(--bg2), color-mix(in srgb, var(--accent) 12%, var(--panel2))); display: grid; place-items: center; overflow: hidden; }
+.evcat-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.evcat-badge { position: absolute; top: 8px; left: 8px; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: rgba(255,255,255,0.92); color: #be185d; border: 1px solid rgba(236,72,153,0.3); }
+.evcat-badge.live { background: #ef4444; color: #fff; border-color: #ef4444; }
+.evcat-badge.up { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+.evcat-cost-tag { position: absolute; bottom: 8px; right: 8px; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: rgba(24, 18, 30, 0.82); color: #fcd34d; }
+.evcat-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.evcat-title { font-size: 13.5px; font-weight: 800; color: var(--ink); line-height: 1.3; }
+.evcat-meta { font-size: 11.5px; color: var(--muted); }
+.evcat-suits { font-size: 11.5px; color: var(--accent-deep); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.evdet-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; margin: 10px 0; }
+.evdet-part { border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); padding: 6px; text-align: center; font-size: 11.5px; }
+.evdet-part img { width: 100%; height: 120px; object-fit: contain; border-radius: 6px; cursor: pointer; background: var(--panel2); }
+.evdet-guide { white-space: pre-line; font-size: 12.5px; line-height: 1.6; padding: 10px 12px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); margin: 10px 0; }
